@@ -1,0 +1,89 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import DashboardLayout from '@/components/layout/DashboardLayout.vue'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/auth/LoginView.vue'),
+      meta: { requiresAuth: false },
+    },
+    {
+      path: '/',
+      component: DashboardLayout,
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          redirect: '/dashboard',
+        },
+        {
+          path: 'dashboard',
+          name: 'dashboard',
+          component: () => import('@/views/dashboard/DashboardView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'schedules',
+          name: 'schedules',
+          component: () => import('@/views/schedules/SchedulesListView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'schedules/weekly',
+          name: 'schedules-weekly',
+          component: () => import('@/views/schedules/WeeklyScheduleView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'documents',
+          name: 'documents',
+          component: () => import('@/views/documents/DocumentsView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'pilots',
+          name: 'pilots',
+          component: () => import('@/views/pilots/PilotsView.vue'),
+        },
+        {
+          path: 'aircraft',
+          name: 'aircraft',
+          component: () => import('@/views/aircraft/AircraftView.vue'),
+        },
+      ],
+    },
+  ],
+})
+
+// Navigation guard
+router.beforeEach(async (to, from, next) => {
+  const authStore = useAuthStore()
+
+  // Load user if authenticated but user data not loaded (do this FIRST)
+  if (authStore.token && !authStore.user) {
+    await authStore.checkAuth()
+  }
+
+  // Check if route requires authentication
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return next('/login')
+  }
+
+  // Check if route requires admin role
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    return next('/') // Redirect to home if not admin
+  }
+
+  // If going to login and already authenticated, redirect to dashboard
+  if (to.path === '/login' && authStore.isAuthenticated) {
+    return next('/dashboard')
+  }
+
+  next()
+})
+
+export default router
