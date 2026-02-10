@@ -11,6 +11,17 @@ export interface Farm {
   updated_at: string
 }
 
+export interface Pista {
+  id: number
+  name: string
+  sap_code?: string
+  location?: string
+  description?: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
 export interface Sector {
   id: number
   name: string

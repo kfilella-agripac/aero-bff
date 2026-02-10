@@ -128,14 +128,33 @@
         <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
           Pista (Runway) <span class="text-red-500">*</span>
         </label>
-        <InputText
+        <Dropdown
           id="pista"
-          v-model="formData.pista"
-          placeholder="e.g., Shell, Base Norte"
+          v-model="formData.pista_id"
+          :options="pistaOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select a pista"
           class="w-full"
-          :invalid="!!errors.pista"
-        />
-        <small v-if="errors.pista" class="text-red-500">{{ errors.pista }}</small>
+          :loading="pistasQuery.isLoading.value"
+          :invalid="!!errors.pista_id"
+          filter
+        >
+          <template #value="{ value }">
+            <div v-if="value" class="flex items-center gap-2">
+              <i class="pi pi-map text-purple-600"></i>
+              <span>{{ getPistaLabel(value) }}</span>
+            </div>
+            <span v-else class="text-slate-400">Select a pista</span>
+          </template>
+          <template #option="{ option }">
+            <div class="flex items-center gap-2">
+              <i class="pi pi-map text-purple-600"></i>
+              <span>{{ option.label }}</span>
+            </div>
+          </template>
+        </Dropdown>
+        <small v-if="errors.pista_id" class="text-red-500">{{ errors.pista_id }}</small>
       </div>
 
       <!-- Farm Selection -->
@@ -226,6 +245,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
 import { farmsApi } from '@/api/farms'
+import { pistasApi } from '@/api/pistas'
 import { schedulesApi } from '@/api/schedules'
 import { format } from 'date-fns'
 import Dialog from 'primevue/dialog'
@@ -261,7 +281,7 @@ const formData = ref({
   scheduled_date: null as Date | null,
   piloto_id: null as number | null,
   aeronave_id: null as number | null,
-  pista: '',
+  pista_id: null as number | null,
   finca_id: null as number | null,
   notes: '',
 })
@@ -292,6 +312,15 @@ const farmsQuery = useQuery({
   queryKey: ['farms'],
   queryFn: async () => {
     const response = await farmsApi.getAll()
+    return response.data
+  },
+})
+
+// Fetch pistas
+const pistasQuery = useQuery({
+  queryKey: ['pistas'],
+  queryFn: async () => {
+    const response = await pistasApi.getActive()
     return response.data
   },
 })
@@ -362,13 +391,21 @@ const farmOptions = computed(() => {
   }))
 })
 
+const pistaOptions = computed(() => {
+  if (!pistasQuery.data.value) return []
+  return pistasQuery.data.value.map((pista: any) => ({
+    value: pista.id,
+    label: pista.location ? `${pista.name} - ${pista.location}` : pista.name,
+  }))
+})
+
 const validationSummary = computed(() => {
   const errors: string[] = []
 
   if (!formData.value.scheduled_date) errors.push('Flight date is required')
   if (!formData.value.aeronave_id) errors.push('Aircraft is required')
   if (!formData.value.piloto_id) errors.push('Pilot is required')
-  if (!formData.value.pista) errors.push('Pista is required')
+  if (!formData.value.pista_id) errors.push('Pista is required')
   if (!formData.value.finca_id) errors.push('Farm is required')
 
   return {
@@ -401,9 +438,17 @@ function getFarmLabel(farmId: number) {
   return option?.label || ''
 }
 
+function getPistaLabel(pistaId: number) {
+  const option = pistaOptions.value.find((p) => p.value === pistaId)
+  return option?.label || ''
+}
+
 function formatDate(dateString?: string) {
   if (!dateString) return 'N/A'
-  return format(new Date(dateString), 'MMM dd, yyyy')
+  // Extract just the date portion (YYYY-MM-DD) to avoid timezone shifts
+  const datePart = dateString.split('T')[0]
+  const [year, month, day] = datePart.split('-').map(Number)
+  return format(new Date(year, month - 1, day), 'MMM dd, yyyy')
 }
 
 const createMutation = useMutation({
@@ -454,7 +499,7 @@ async function handleSubmit() {
         : '',
       piloto_id: formData.value.piloto_id,
       aeronave_id: formData.value.aeronave_id,
-      pista: formData.value.pista,
+      pista_id: formData.value.pista_id,
       finca_id: formData.value.finca_id,
       notes: formData.value.notes || undefined,
     }
@@ -475,7 +520,7 @@ function resetForm() {
     scheduled_date: null,
     piloto_id: null,
     aeronave_id: null,
-    pista: '',
+    pista_id: null,
     finca_id: null,
     notes: '',
   }

@@ -39,9 +39,9 @@
       <div v-if="schedulesQuery.isLoading.value" class="p-6">
         <Skeleton height="400px" borderRadius="12px" />
       </div>
-      <div v-else-if="schedulesQuery.data.value">
+      <div v-else>
         <DataTable
-          :value="schedulesQuery.data.value.schedules"
+          :value="schedules"
           :rows="20"
           :paginator="true"
           stripedRows
@@ -52,7 +52,7 @@
                 {{ formatDate(data.scheduled_date) }}
               </template>
             </Column>
-            <Column field="pista" header="Pista" sortable />
+            <Column field="pista.name" header="Pista" sortable />
             <Column field="piloto.name" header="Pilot" sortable />
             <Column field="aeronave.name" header="Aircraft" sortable />
             <Column field="finca.name" header="Farm" sortable />
@@ -141,11 +141,18 @@ const currentWeek = ref(getWeekNumber(currentDate))
 const currentYear = ref(currentDate.getFullYear())
 
 const schedulesQuery = useQuery({
-  queryKey: ['schedules', 'weekly', currentYear, currentWeek],
+  queryKey: computed(() => ['schedules', 'weekly', currentYear.value, currentWeek.value]),
   queryFn: async () => {
     const response = await schedulesApi.getWeekly(currentYear.value, currentWeek.value)
     return response.data
   },
+})
+
+const schedules = computed(() => {
+  const data = schedulesQuery.data.value?.schedules
+  if (!data) return []
+  // Handle case where backend returns object instead of array
+  return Array.isArray(data) ? data : Object.values(data)
 })
 
 function getWeekNumber(date: Date): number {
@@ -173,7 +180,10 @@ function nextWeek() {
 }
 
 function formatDate(dateString: string) {
-  return format(new Date(dateString), 'MMM dd, yyyy')
+  // Extract just the date portion (YYYY-MM-DD) to avoid timezone shifts
+  const datePart = dateString.split('T')[0]
+  const [year, month, day] = datePart.split('-').map(Number)
+  return format(new Date(year, month - 1, day), 'MMM dd, yyyy')
 }
 
 function getStatusSeverity(status: string) {
