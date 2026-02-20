@@ -1,0 +1,51 @@
+// Common types used across the application
+
+export interface Farm {
+  id: number
+  name: string
+  cliente_id: number
+  location_name: string
+  latitude?: number
+  longitude?: number
+  created_at: string
+  updated_at: string
+}
+
+export interface Pista {
+  id: number
+  name: string
+  sap_code?: string
+  location?: string
+  description?: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Sector {
+  id: number
+  name: string
+  zona_id: number
+  created_at: string
+  updated_at: string
+}
+
+export interface Client {
+  id: number
+  name: string
+  user_id: number
+  created_at: string
+  updated_at: string
+}
+
+export interface User {
+  id: number
+  name: string
+  email: string
+  role: 'piloto' | 'mecanico' | 'admin'
+  created_at: string
+  updated_at: string
+}
+
+export type StatusSeverity = 'success' | 'info' | 'warning' | 'danger'
+export type UrgencyLevel = 'ok' | 'medium' | 'high' | 'critical'
