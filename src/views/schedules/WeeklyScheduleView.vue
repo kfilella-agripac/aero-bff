@@ -2,12 +2,12 @@
   <div class="p-6">
     <div class="flex items-center justify-between mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-slate-800">Weekly Schedule</h1>
-        <p class="text-slate-600 mt-1">Manage flight schedules and assignments</p>
+        <h1 class="text-3xl font-bold text-slate-800">Horario Semanal</h1>
+        <p class="text-slate-600 mt-1">Administrar horarios de vuelo y asignaciones</p>
       </div>
       <div class="flex items-center gap-3">
         <Button
-          label="Create Flight"
+          label="Crear Vuelo"
           icon="pi pi-plus"
           @click="showCreateDialog = true"
           class="bg-blue-600 hover:bg-blue-700 border-blue-600"
@@ -23,8 +23,13 @@
         rounded
         class="border-slate-300"
       />
-      <div class="px-6 py-2 bg-white border border-slate-200 rounded-lg font-semibold text-slate-800">
-        Week {{ currentWeek }} - {{ currentYear }}
+      <div class="flex flex-col items-center gap-1">
+        <div class="px-6 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full">
+          Semana {{ currentWeek }}
+        </div>
+        <div class="px-6 py-2 bg-white border border-slate-200 rounded-lg font-semibold text-slate-800">
+          {{ weekRangeLabel }}
+        </div>
       </div>
       <Button
         icon="pi pi-chevron-right"
@@ -47,43 +52,43 @@
           stripedRows
           class="text-sm"
         >
-            <Column field="scheduled_date" header="Date" sortable>
+            <Column field="scheduled_date" header="Fecha" sortable>
               <template #body="{ data }">
                 {{ formatDate(data.scheduled_date) }}
               </template>
             </Column>
             <Column field="pista.name" header="Pista" sortable />
-            <Column field="piloto.name" header="Pilot" sortable />
-            <Column field="aeronave.name" header="Aircraft" sortable />
-            <Column field="finca.name" header="Farm" sortable />
-            <Column field="status" header="Status" sortable>
+            <Column field="piloto.name" header="Piloto" sortable />
+            <Column field="aeronave.name" header="Aeronave" sortable />
+            <Column field="finca.name" header="Finca" sortable />
+            <Column field="status" header="Estado" sortable>
               <template #body="{ data }">
                 <Tag :severity="getStatusSeverity(data.status)" :value="data.status" />
               </template>
             </Column>
-            <Column header="Validation">
+            <Column header="Validación">
               <template #body="{ data }">
                 <Tag
                   v-if="hasErrors(data)"
                   severity="danger"
-                  value="Invalid"
+                  value="Inválido"
                   icon="pi pi-times"
                 />
                 <Tag
                   v-else-if="hasWarnings(data)"
                   severity="warn"
-                  value="Warning"
+                  value="Advertencia"
                   icon="pi pi-exclamation-triangle"
                 />
                 <Tag
                   v-else
                   severity="success"
-                  value="Valid"
+                  value="Válido"
                   icon="pi pi-check"
                 />
               </template>
             </Column>
-            <Column header="Actions">
+            <Column header="Acciones">
               <template #body="{ data }">
                 <Button
                   icon="pi pi-pencil"
@@ -98,9 +103,9 @@
             <template #empty>
               <div class="text-center py-12">
                 <i class="pi pi-calendar text-6xl text-slate-300 mb-4 block"></i>
-                <p class="text-slate-500 font-medium mb-2">No schedules for this week</p>
+                <p class="text-slate-500 font-medium mb-2">No hay horarios para esta semana</p>
                 <Button
-                  label="Create Your First Flight"
+                  label="Crear Primer Vuelo"
                   icon="pi pi-plus"
                   @click="showCreateDialog = true"
                   outlined
@@ -111,10 +116,12 @@
         </div>
     </div>
 
-    <!-- Create Schedule Dialog -->
+    <!-- Create/Edit Schedule Dialog -->
     <CreateScheduleDialog
       v-model:visible="showCreateDialog"
+      :schedule="editingSchedule"
       @created="onScheduleCreated"
+      @updated="onScheduleUpdated"
     />
   </div>
 </template>
@@ -130,15 +137,28 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import CreateScheduleDialog from '@/components/schedules/CreateScheduleDialog.vue'
-import { useToast } from 'primevue/usetoast'
 import type { FlightSchedule } from '@/types/schedule'
 
-const toast = useToast()
 const showCreateDialog = ref(false)
+const editingSchedule = ref<FlightSchedule | undefined>(undefined)
 
 const currentDate = new Date()
 const currentWeek = ref(getWeekNumber(currentDate))
 const currentYear = ref(currentDate.getFullYear())
+
+const weekRangeLabel = computed(() => {
+  // Get the first day of the week (Monday)
+  const now = new Date(currentYear.value, 0, 1)
+  const dayOfWeek = now.getDay()
+  const mondayOffset = dayOfWeek <= 4 ? 1 - dayOfWeek : 8 - dayOfWeek
+  
+  const monday = new Date(currentYear.value, 0, 1 + mondayOffset + (currentWeek.value - 1) * 7)
+  const sunday = new Date(monday)
+  sunday.setDate(sunday.getDate() + 6)
+  
+  const formatOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
+  return `${format(monday, 'MMM d')} - ${format(sunday, 'MMM d, yyyy')}`
+})
 
 const schedulesQuery = useQuery({
   queryKey: computed(() => ['schedules', 'weekly', currentYear.value, currentWeek.value]),
@@ -205,18 +225,16 @@ function hasWarnings(schedule: FlightSchedule) {
 }
 
 function editSchedule(schedule: FlightSchedule) {
-  console.log('Edit schedule:', schedule)
-  toast.add({
-    severity: 'info',
-    summary: 'Coming Soon',
-    detail: 'Edit functionality will be implemented soon',
-    life: 3000,
-  })
+  editingSchedule.value = schedule
+  showCreateDialog.value = true
 }
 
 function onScheduleCreated() {
-  // The dialog will trigger a query invalidation
-  // Just show a success message
   showCreateDialog.value = false
+}
+
+function onScheduleUpdated() {
+  showCreateDialog.value = false
+  editingSchedule.value = undefined
 }
 </script>

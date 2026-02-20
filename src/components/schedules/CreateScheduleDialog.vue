@@ -9,11 +9,11 @@
     <template #header>
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-          <i class="pi pi-calendar-plus text-blue-600 text-xl"></i>
+          <i :class="isEditMode ? 'pi pi-pencil' : 'pi pi-calendar-plus'" class="text-blue-600 text-xl"></i>
         </div>
         <div>
-          <h2 class="text-xl font-bold text-slate-800">Create Flight Schedule</h2>
-          <p class="text-sm text-slate-500">Schedule a new flight with validation</p>
+          <h2 class="text-xl font-bold text-slate-800">{{ isEditMode ? 'Editar Horario de Vuelo' : 'Crear Horario de Vuelo' }}</h2>
+          <p class="text-sm text-slate-500">{{ isEditMode ? 'Modificar detalles del vuelo con validación' : 'Programar un nuevo vuelo con validación' }}</p>
         </div>
       </div>
     </template>
@@ -22,13 +22,13 @@
       <!-- Date Selection -->
       <div>
         <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
-          Flight Date <span class="text-red-500">*</span>
+          Fecha de Vuelo <span class="text-red-500">*</span>
         </label>
         <Calendar
           id="date"
           v-model="formData.scheduled_date"
           dateFormat="yy-mm-dd"
-          :minDate="new Date()"
+          :minDate="isEditMode ? undefined : new Date()"
           showIcon
           class="w-full"
           :invalid="!!errors.scheduled_date"
@@ -39,7 +39,7 @@
       <!-- Pilot Selection -->
       <div>
         <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
-          Pilot <span class="text-red-500">*</span>
+          Piloto <span class="text-red-500">*</span>
         </label>
         <Dropdown
           id="pilot"
@@ -47,7 +47,7 @@
           :options="validPilotsForAircraft"
           optionLabel="label"
           optionValue="value"
-          placeholder="Select a pilot"
+          placeholder="Seleccionar piloto"
           class="w-full"
           :loading="pilotsQuery.isLoading.value"
           :invalid="!!errors.piloto_id"
@@ -59,7 +59,7 @@
               <span>{{ getPilotLabel(value) }}</span>
             </div>
             <span v-else class="text-slate-400">
-              {{ formData.aeronave_id ? 'Select a pilot' : 'Select aircraft first' }}
+              {{ formData.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
             </span>
           </template>
           <template #option="{ option }">
@@ -68,21 +68,21 @@
                 <i class="pi pi-user text-blue-600"></i>
                 <span>{{ option.label }}</span>
               </div>
-              <Tag v-if="option.valid" severity="success" value="Valid" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Invalid" icon="pi pi-times" rounded />
+              <Tag v-if="option.valid" severity="success" value="Válido" icon="pi pi-check" rounded />
+              <Tag v-else severity="danger" value="Inválido" icon="pi pi-times" rounded />
             </div>
           </template>
         </Dropdown>
         <small v-if="errors.piloto_id" class="text-red-500">{{ errors.piloto_id }}</small>
         <small v-else-if="!formData.aeronave_id" class="text-slate-500">
-          Please select an aircraft first to see available pilots
+          Por favor seleccione una aeronave primero para ver los pilotos disponibles
         </small>
       </div>
 
       <!-- Aircraft Selection -->
       <div>
         <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
-          Aircraft <span class="text-red-500">*</span>
+          Aeronave <span class="text-red-500">*</span>
         </label>
         <Dropdown
           id="aircraft"
@@ -90,7 +90,7 @@
           :options="validAircraftOptions"
           optionLabel="label"
           optionValue="value"
-          placeholder="Select an aircraft"
+          placeholder="Seleccionar aeronave"
           class="w-full"
           :loading="aircraftQuery.isLoading.value"
           :invalid="!!errors.aeronave_id"
@@ -101,7 +101,7 @@
               <i class="pi pi-send text-green-600"></i>
               <span>{{ getAircraftLabel(value) }}</span>
             </div>
-            <span v-else class="text-slate-400">Select an aircraft</span>
+            <span v-else class="text-slate-400">Seleccionar aeronave</span>
           </template>
           <template #option="{ option }">
             <div class="flex items-center justify-between w-full">
@@ -112,21 +112,21 @@
                   <small class="text-slate-500">{{ option.type }} - {{ option.registration }}</small>
                 </div>
               </div>
-              <Tag v-if="option.valid" severity="success" value="Valid" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Expired" icon="pi pi-times" rounded />
+              <Tag v-if="option.valid" severity="success" value="Válida" icon="pi pi-check" rounded />
+              <Tag v-else severity="danger" value="Vencida" icon="pi pi-times" rounded />
             </div>
           </template>
         </Dropdown>
         <small v-if="errors.aeronave_id" class="text-red-500">{{ errors.aeronave_id }}</small>
         <small v-else-if="selectedAircraft" class="text-slate-500">
-          Registration expires: {{ formatDate(selectedAircraft.registration_expiry_date) }}
+          Registro vence: {{ formatDate(selectedAircraft.registration_expiry_date) }}
         </small>
       </div>
 
       <!-- Pista (Runway) -->
       <div>
         <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
-          Pista (Runway) <span class="text-red-500">*</span>
+          Pista <span class="text-red-500">*</span>
         </label>
         <Dropdown
           id="pista"
@@ -134,7 +134,7 @@
           :options="pistaOptions"
           optionLabel="label"
           optionValue="value"
-          placeholder="Select a pista"
+          placeholder="Seleccionar pista"
           class="w-full"
           :loading="pistasQuery.isLoading.value"
           :invalid="!!errors.pista_id"
@@ -145,7 +145,7 @@
               <i class="pi pi-map text-purple-600"></i>
               <span>{{ getPistaLabel(value) }}</span>
             </div>
-            <span v-else class="text-slate-400">Select a pista</span>
+            <span v-else class="text-slate-400">Seleccionar pista</span>
           </template>
           <template #option="{ option }">
             <div class="flex items-center gap-2">
@@ -160,7 +160,7 @@
       <!-- Farm Selection -->
       <div>
         <label for="farm" class="block text-sm font-semibold text-slate-700 mb-2">
-          Farm <span class="text-red-500">*</span>
+          Finca <span class="text-red-500">*</span>
         </label>
         <Dropdown
           id="farm"
@@ -168,7 +168,7 @@
           :options="farmOptions"
           optionLabel="label"
           optionValue="value"
-          placeholder="Select a farm"
+          placeholder="Seleccionar finca"
           class="w-full"
           :loading="farmsQuery.isLoading.value"
           :invalid="!!errors.finca_id"
@@ -179,7 +179,7 @@
               <i class="pi pi-map-marker text-orange-600"></i>
               <span>{{ getFarmLabel(value) }}</span>
             </div>
-            <span v-else class="text-slate-400">Select a farm</span>
+            <span v-else class="text-slate-400">Seleccionar finca</span>
           </template>
         </Dropdown>
         <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
@@ -188,13 +188,13 @@
       <!-- Notes -->
       <div>
         <label for="notes" class="block text-sm font-semibold text-slate-700 mb-2">
-          Notes (Optional)
+          Notas (Opcional)
         </label>
         <Textarea
           id="notes"
           v-model="formData.notes"
           rows="3"
-          placeholder="Add any additional notes..."
+          placeholder="Agregar notas adicionales..."
           class="w-full"
         />
       </div>
@@ -203,7 +203,7 @@
       <div v-if="validationSummary" class="mt-4">
         <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
           <div class="space-y-1">
-            <p class="font-semibold">Cannot create flight - validation errors:</p>
+            <p class="font-semibold">No se puede crear el vuelo - errores de validación:</p>
             <ul class="list-disc list-inside text-sm">
               <li v-for="(error, idx) in validationSummary.errors" :key="idx">{{ error }}</li>
             </ul>
@@ -212,7 +212,7 @@
         <Message v-else severity="success" :closable="false">
           <div class="flex items-center gap-2">
             <i class="pi pi-check-circle"></i>
-            <span class="font-semibold">Ready to create flight - all validations passed!</span>
+            <span class="font-semibold">Listo para crear vuelo - ¡todas las validaciones pasaron!</span>
           </div>
         </Message>
       </div>
@@ -221,14 +221,14 @@
     <template #footer>
       <div class="flex justify-end gap-3">
         <Button
-          label="Cancel"
+          label="Cancelar"
           severity="secondary"
           outlined
           @click="closeDialog"
           :disabled="isSubmitting"
         />
         <Button
-          label="Create Flight"
+          :label="isEditMode ? 'Guardar Cambios' : 'Crear Vuelo'"
           icon="pi pi-check"
           @click="handleSubmit"
           :loading="isSubmitting"
@@ -252,21 +252,23 @@ import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
-import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import type { Aircraft } from '@/types/aircraft'
 import type { Pilot } from '@/types/pilot'
+import type { FlightSchedule } from '@/types/schedule'
 
 const props = defineProps<{
   visible: boolean
+  schedule?: FlightSchedule
 }>()
 
 const emit = defineEmits<{
   'update:visible': [value: boolean]
   'created': []
+  'updated': []
 }>()
 
 const toast = useToast()
@@ -276,6 +278,8 @@ const visible = computed({
   get: () => props.visible,
   set: (value) => emit('update:visible', value),
 })
+
+const isEditMode = computed(() => !!props.schedule)
 
 const formData = ref({
   scheduled_date: null as Date | null,
@@ -402,11 +406,11 @@ const pistaOptions = computed(() => {
 const validationSummary = computed(() => {
   const errors: string[] = []
 
-  if (!formData.value.scheduled_date) errors.push('Flight date is required')
-  if (!formData.value.aeronave_id) errors.push('Aircraft is required')
-  if (!formData.value.piloto_id) errors.push('Pilot is required')
-  if (!formData.value.pista_id) errors.push('Pista is required')
-  if (!formData.value.finca_id) errors.push('Farm is required')
+  if (!formData.value.scheduled_date) errors.push('La fecha de vuelo es requerida')
+  if (!formData.value.aeronave_id) errors.push('La aeronave es requerida')
+  if (!formData.value.piloto_id) errors.push('El piloto es requerido')
+  if (!formData.value.pista_id) errors.push('La pista es requerida')
+  if (!formData.value.finca_id) errors.push('La finca es requerida')
 
   return {
     canCreate: errors.length === 0,
@@ -459,8 +463,8 @@ const createMutation = useMutation({
   onSuccess: () => {
     toast.add({
       severity: 'success',
-      summary: 'Success',
-      detail: 'Flight schedule created successfully',
+      summary: 'Éxito',
+      detail: 'Horario de vuelo creado exitosamente',
       life: 3000,
     })
     queryClient.invalidateQueries({ queryKey: ['schedules'] })
@@ -468,14 +472,67 @@ const createMutation = useMutation({
     closeDialog()
   },
   onError: (error: any) => {
+    const message = error.response?.data?.error?.message || 
+                    error.response?.data?.message || 
+                    'Error al crear el horario de vuelo'
     toast.add({
       severity: 'error',
       summary: 'Error',
-      detail: error.response?.data?.message || 'Failed to create flight schedule',
+      detail: message,
       life: 5000,
     })
   },
 })
+
+const updateMutation = useMutation({
+  mutationFn: async ({ id, data }: { id: number; data: any }) => {
+    const response = await schedulesApi.update(id, data)
+    return response.data
+  },
+  onSuccess: () => {
+    toast.add({
+      severity: 'success',
+      summary: 'Éxito',
+      detail: 'Horario de vuelo actualizado exitosamente',
+      life: 3000,
+    })
+    queryClient.invalidateQueries({ queryKey: ['schedules'] })
+    emit('updated')
+    closeDialog()
+  },
+  onError: (error: any) => {
+    const message = error.response?.data?.error?.message || 
+                    error.response?.data?.message || 
+                    'Error al actualizar el horario de vuelo'
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: message,
+      life: 5000,
+    })
+  },
+})
+
+async function checkConflicts() {
+  if (!formData.value.scheduled_date || !formData.value.piloto_id || 
+      !formData.value.aeronave_id || !formData.value.pista_id) {
+    return null
+  }
+
+  try {
+    const dateStr = format(formData.value.scheduled_date, 'yyyy-MM-dd')
+    const response = await schedulesApi.checkConflicts({
+      date: dateStr,
+      piloto_id: formData.value.piloto_id,
+      aeronave_id: formData.value.aeronave_id,
+      pista_id: formData.value.pista_id,
+      exclude_id: props.schedule?.id,
+    })
+    return response.data
+  } catch (error) {
+    return null
+  }
+}
 
 async function handleSubmit() {
   errors.value = {}
@@ -483,8 +540,8 @@ async function handleSubmit() {
   if (!validationSummary.value.canCreate) {
     toast.add({
       severity: 'warn',
-      summary: 'Validation Error',
-      detail: 'Please fill in all required fields',
+      summary: 'Error de Validación',
+      detail: 'Por favor complete todos los campos requeridos',
       life: 3000,
     })
     return
@@ -504,7 +561,30 @@ async function handleSubmit() {
       notes: formData.value.notes || undefined,
     }
 
-    await createMutation.mutateAsync(payload)
+    // Check for conflicts before saving
+    const conflictResult = await checkConflicts()
+    if (conflictResult?.has_conflicts) {
+      const conflictMessages = conflictResult.conflicts
+        .map((c: any) => c.message)
+        .join(', ')
+      toast.add({
+        severity: 'error',
+        summary: 'Conflicto de Horario',
+        detail: conflictMessages,
+        life: 5000,
+      })
+      isSubmitting.value = false
+      return
+    }
+
+    if (isEditMode.value && props.schedule) {
+      await updateMutation.mutateAsync({
+        id: props.schedule.id,
+        data: payload,
+      })
+    } else {
+      await createMutation.mutateAsync(payload)
+    }
   } finally {
     isSubmitting.value = false
   }
@@ -527,10 +607,31 @@ function resetForm() {
   errors.value = {}
 }
 
-// Reset form when dialog closes
+// Reset form when dialog closes or when schedule changes
 watch(visible, (newValue) => {
   if (!newValue) {
     resetForm()
+  } else if (props.schedule) {
+    // Populate form for edit mode - parse date avoiding timezone issues
+    const scheduleDateStr = props.schedule.scheduled_date
+    let scheduleDate: Date
+    
+    if (typeof scheduleDateStr === 'string') {
+      // Split the date string and create date to avoid timezone shift
+      const [year, month, day] = scheduleDateStr.split('T')[0].split('-').map(Number)
+      scheduleDate = new Date(year, month - 1, day)
+    } else {
+      scheduleDate = scheduleDateStr
+    }
+    
+    formData.value = {
+      scheduled_date: scheduleDate,
+      piloto_id: props.schedule.piloto_id,
+      aeronave_id: props.schedule.aeronave_id,
+      pista_id: props.schedule.pista_id,
+      finca_id: props.schedule.finca_id,
+      notes: props.schedule.notes || '',
+    }
   }
 })
 </script>

@@ -17,6 +17,12 @@ export const aircraftApi = {
   delete: (id: number) =>
     apiClient.delete(`/aeronaves/${id}`),
 
+  restore: (id: number) =>
+    apiClient.post<Aircraft>(`/aeronaves/${id}/restore`),
+
+  forceDelete: (id: number) =>
+    apiClient.delete(`/aeronaves/${id}/force`),
+
   validateDocuments: (id: number) =>
     apiClient.get<AircraftDocumentValidation>(`/aeronaves/${id}/validate-documents`),
 }

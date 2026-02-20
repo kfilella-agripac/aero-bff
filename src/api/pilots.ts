@@ -1,5 +1,5 @@
 import apiClient from './client'
-import type { Pilot, PilotDocumentValidation } from '@/types/pilot'
+import type { Pilot, PilotDocumentValidation, PilotLicense } from '@/types/pilot'
 
 export const pilotsApi = {
   getAll: (params?: Record<string, any>) =>
@@ -17,9 +17,31 @@ export const pilotsApi = {
   delete: (id: number) =>
     apiClient.delete(`/pilotos/${id}`),
 
+  restore: (id: number) =>
+    apiClient.post<Pilot>(`/pilotos/${id}/restore`),
+
+  forceDelete: (id: number) =>
+    apiClient.delete(`/pilotos/${id}/force`),
+
   validateDocuments: (id: number) =>
     apiClient.get<PilotDocumentValidation>(`/pilotos/${id}/validate-documents`),
 
   getAvailableForAircraft: (aeronaveId: number) =>
     apiClient.get<Pilot[]>(`/pilotos/available-for-aircraft/${aeronaveId}`),
+
+  // License methods
+  getLicenses: (pilotId: number) =>
+    apiClient.get<PilotLicense[]>(`/pilotos/${pilotId}/licenses`),
+
+  createLicense: (pilotId: number, data: any) =>
+    apiClient.post<PilotLicense>(`/pilotos/${pilotId}/licenses`, data),
+
+  updateLicense: (pilotId: number, licenseId: number, data: any) =>
+    apiClient.put<PilotLicense>(`/pilotos/${pilotId}/licenses/${licenseId}`, data),
+
+  deleteLicense: (pilotId: number, licenseId: number) =>
+    apiClient.delete(`/pilotos/${pilotId}/licenses/${licenseId}`),
+
+  restoreLicense: (pilotId: number, licenseId: number) =>
+    apiClient.post<PilotLicense>(`/pilotos/${pilotId}/licenses/${licenseId}/restore`),
 }

@@ -1,47 +1,209 @@
 <template>
-  <div class="p-4">
-    <h1 class="text-3xl font-bold mb-6">Aircraft Management</h1>
+  <div class="p-6">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-3xl font-bold text-slate-800">Gestión de Aeronaves</h1>
+        <p class="text-slate-600 mt-1">Administrar aeronaves y documentos</p>
+      </div>
+      <Button
+        label="Agregar Aeronave"
+        icon="pi pi-plus"
+        @click="openCreateDialog"
+        class="bg-blue-600 hover:bg-blue-700 border-blue-600"
+      />
+    </div>
 
-    <Card>
-      <template #content>
-        <DataTable
-          :value="aircraftQuery.data.value || []"
-          :loading="aircraftQuery.isLoading.value"
-          :rows="10"
-          :paginator="true"
-        >
-          <Column field="name" header="Name" sortable />
-          <Column field="registration" header="Registration" sortable />
-          <Column field="aircraft_type" header="Type" sortable>
-            <template #body="{ data }">
-              <Tag :value="data.aircraft_type" />
-            </template>
-          </Column>
-          <Column field="model" header="Model" sortable />
-          <Column field="registration_status" header="Status">
-            <template #body="{ data }">
-              <Tag :value="data.registration_status" />
-            </template>
-          </Column>
-          <Column header="Actions">
-            <template #body="{ data }">
-              <Button icon="pi pi-eye" text rounded />
-            </template>
-          </Column>
-        </DataTable>
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <DataTable
+        :value="aircraft"
+        :loading="aircraftQuery.isLoading.value"
+        :rows="10"
+        :paginator="true"
+        stripedRows
+        class="text-sm"
+      >
+        <Column field="name" header="Nombre" sortable />
+        <Column field="registration" header="Matrícula" sortable />
+        <Column field="aircraft_type" header="Tipo" sortable>
+          <template #body="{ data }">
+            <Tag :value="data.aircraft_type" />
+          </template>
+        </Column>
+        <Column field="model" header="Modelo" sortable />
+        <Column field="registration_status" header="Estado">
+          <template #body="{ data }">
+            <Tag :value="data.registration_status || 'desconocido'" :severity="getStatusSeverity(data)" />
+          </template>
+        </Column>
+        <Column header="Acciones">
+          <template #body="{ data }">
+            <div class="flex gap-2">
+              <Button
+                icon="pi pi-pencil"
+                text
+                rounded
+                severity="secondary"
+                @click="openEditDialog(data)"
+                v-tooltip.top="'Editar'"
+              />
+              <Button
+                v-if="!data.deleted_at"
+                icon="pi pi-trash"
+                text
+                rounded
+                severity="danger"
+                @click="confirmDeleteAircraft(data)"
+                v-tooltip.top="'Desactivar'"
+              />
+              <Button
+                v-else
+                icon="pi pi-refresh"
+                text
+                rounded
+                severity="info"
+                @click="restoreAircraft(data)"
+                v-tooltip.top="'Reactivar'"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
+    <!-- Create/Edit Dialog -->
+    <Dialog
+      v-model:visible="showDialog"
+      modal
+      :header="editingAircraft ? 'Editar Aeronave' : 'Agregar Nueva Aeronave'"
+      :style="{ width: '500px' }"
+    >
+      <form @submit.prevent="handleSubmit" class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Nombre *</label>
+            <InputText v-model="formData.name" class="w-full" placeholder="Nombre de la aeronave" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Modelo *</label>
+            <InputText v-model="formData.model" class="w-full" placeholder="ej., Cessna 206" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Tipo de Aeronave *</label>
+            <Dropdown v-model="formData.aircraft_type" :options="aircraftTypes" optionLabel="label" optionValue="value" placeholder="Seleccionar tipo" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Matrícula *</label>
+            <InputText v-model="formData.registration" class="w-full" placeholder="ej., HC-ABC" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Estado de Matrícula</label>
+            <Dropdown v-model="formData.registration_status" :options="registrationStatuses" optionLabel="label" optionValue="value" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Tacómetro *</label>
+            <InputText v-model="formData.tacometro" type="number" class="w-full" placeholder="Horas de vuelo" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Capacidad Combustible (gal) *</label>
+            <InputText v-model="formData.fuel_cap" type="number" class="w-full" placeholder="Galones" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Capacidad Agua (L) *</label>
+            <InputText v-model="formData.water_cap" type="number" class="w-full" placeholder="Litros" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Capacidad Mezcla (L) *</label>
+            <InputText v-model="formData.mixture_cap" type="number" class="w-full" placeholder="Litros" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Vencimiento de Matrícula</label>
+            <Calendar v-model="formData.registration_expiry_date" dateFormat="yy-mm-dd" showIcon class="w-full" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Vencimiento de Seguro</label>
+            <Calendar v-model="formData.insurance_expiry_date" dateFormat="yy-mm-dd" showIcon class="w-full" />
+          </div>
+        </div>
+      </form>
+      <template #footer>
+        <div class="flex justify-end gap-3">
+          <Button label="Cancelar" severity="secondary" outlined @click="closeDialog" :disabled="isSubmitting" />
+          <Button :label="editingAircraft ? 'Guardar Cambios' : 'Crear Aeronave'" icon="pi pi-check" @click="handleSubmit" :loading="isSubmitting" />
+        </div>
       </template>
-    </Card>
+    </Dialog>
+
+    <!-- Delete Confirmation -->
+    <Dialog v-model:visible="showDeleteDialog" modal header="Desactivar Aeronave" :style="{ width: '400px' }">
+      <div class="flex items-center gap-3 py-2">
+        <i class="pi pi-exclamation-triangle text-orange-500 text-2xl"></i>
+        <p>¿Está seguro que desea desactivar a <strong>{{ deletingAircraft?.name }}</strong>?</p>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-3">
+          <Button label="Cancelar" severity="secondary" outlined @click="showDeleteDialog = false" />
+          <Button label="Desactivar" severity="danger" icon="pi pi-trash" @click="deleteAircraft" :loading="isDeleting" />
+        </div>
+      </template>
+    </Dialog>
+
+    <Toast />
   </div>
 </template>
 
 <script setup lang="ts">
-import { useQuery } from '@tanstack/vue-query'
+import { ref, computed } from 'vue'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { aircraftApi } from '@/api/aircraft'
-import Card from 'primevue/card'
+import { useToast } from 'primevue/usetoast'
+import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
-import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
+import Calendar from 'primevue/calendar'
+import Dropdown from 'primevue/dropdown'
+import Toast from 'primevue/toast'
+import type { Aircraft } from '@/types/aircraft'
+
+const toast = useToast()
+const queryClient = useQueryClient()
+
+const showDialog = ref(false)
+const showDeleteDialog = ref(false)
+const editingAircraft = ref<Aircraft | null>(null)
+const deletingAircraft = ref<Aircraft | null>(null)
+const isSubmitting = ref(false)
+const isDeleting = ref(false)
+
+const formData = ref({
+  name: '',
+  model: '',
+  aircraft_type: '',
+  registration: '',
+  registration_status: 'active',
+  tacometro: '',
+  fuel_cap: '',
+  water_cap: '',
+  mixture_cap: '',
+  registration_expiry_date: null as Date | null,
+  insurance_expiry_date: null as Date | null,
+})
+
+const errors = ref<Record<string, string>>({})
+
+const aircraftTypes = [
+  { label: 'Cessna', value: 'cessna' },
+  { label: 'Thrush', value: 'thrush' },
+]
+
+const registrationStatuses = [
+  { label: 'Active', value: 'active' },
+  { label: 'Pending', value: 'pending' },
+  { label: 'Expired', value: 'expired' },
+  { label: 'Suspended', value: 'suspended' },
+]
 
 const aircraftQuery = useQuery({
   queryKey: ['aircraft'],
@@ -50,4 +212,128 @@ const aircraftQuery = useQuery({
     return response.data
   },
 })
+
+const aircraft = computed(() => aircraftQuery.data.value || [])
+
+function getStatusSeverity(aircraft: Aircraft) {
+  if (aircraft.registration_status === 'expired' || aircraft.registration_status === 'suspended') return 'danger'
+  if (aircraft.registration_status === 'pending') return 'warn'
+  if (aircraft.deleted_at) return 'danger'
+  return 'success'
+}
+
+function openCreateDialog() {
+  editingAircraft.value = null
+  formData.value = {
+    name: '', model: '', aircraft_type: '', registration: '',
+    registration_status: 'active', tacometro: '', fuel_cap: '', water_cap: '', mixture_cap: '',
+    registration_expiry_date: null, insurance_expiry_date: null,
+  }
+  errors.value = {}
+  showDialog.value = true
+}
+
+function openEditDialog(aircraft: Aircraft) {
+  editingAircraft.value = aircraft
+  formData.value = {
+    name: aircraft.name,
+    model: aircraft.model || '',
+    aircraft_type: aircraft.aircraft_type,
+    registration: aircraft.registration,
+    registration_status: aircraft.registration_status || 'active',
+    tacometro: aircraft.tacometro?.toString() || '',
+    fuel_cap: aircraft.fuel_cap?.toString() || '',
+    water_cap: aircraft.water_cap?.toString() || '',
+    mixture_cap: aircraft.mixture_cap?.toString() || '',
+    registration_expiry_date: aircraft.registration_expiry_date ? new Date(aircraft.registration_expiry_date) : null,
+    insurance_expiry_date: aircraft.insurance_expiry_date ? new Date(aircraft.insurance_expiry_date) : null,
+  }
+  errors.value = {}
+  showDialog.value = true
+}
+
+function closeDialog() {
+  showDialog.value = false
+  editingAircraft.value = null
+}
+
+async function handleSubmit() {
+  errors.value = {}
+  if (!formData.value.name) errors.value.name = 'El nombre es requerido'
+  if (!formData.value.model) errors.value.model = 'El modelo es requerido'
+  if (!formData.value.aircraft_type) errors.value.aircraft_type = 'El tipo es requerido'
+  if (!formData.value.registration) errors.value.registration = 'La matrícula es requerida'
+  if (!formData.value.tacometro) errors.value.tacometro = 'El tacómetro es requerido'
+  if (!formData.value.fuel_cap) errors.value.fuel_cap = 'La capacidad de combustible es requerida'
+  if (!formData.value.water_cap) errors.value.water_cap = 'La capacidad de agua es requerida'
+  if (!formData.value.mixture_cap) errors.value.mixture_cap = 'La capacidad de mezcla es requerida'
+
+  if (Object.keys(errors.value).length > 0) return
+
+  isSubmitting.value = true
+  try {
+    const payload = {
+      name: formData.value.name,
+      model: formData.value.model,
+      aircraft_type: formData.value.aircraft_type,
+      registration: formData.value.registration,
+      registration_status: formData.value.registration_status,
+      tacometro: formData.value.tacometro ? parseFloat(formData.value.tacometro) : 0,
+      fuel_cap: formData.value.fuel_cap ? parseFloat(formData.value.fuel_cap) : 0,
+      water_cap: formData.value.water_cap ? parseFloat(formData.value.water_cap) : 0,
+      mixture_cap: formData.value.mixture_cap ? parseFloat(formData.value.mixture_cap) : 0,
+      registration_expiry_date: formData.value.registration_expiry_date ? formatDateForApi(formData.value.registration_expiry_date) : null,
+      insurance_expiry_date: formData.value.insurance_expiry_date ? formatDateForApi(formData.value.insurance_expiry_date) : null,
+    }
+
+    if (editingAircraft.value) {
+      await aircraftApi.update(editingAircraft.value.id, payload)
+      toast.add({ severity: 'success', summary: 'Éxito', detail: 'Aeronave actualizada', life: 3000 })
+    } else {
+      await aircraftApi.create(payload)
+      toast.add({ severity: 'success', summary: 'Éxito', detail: 'Aeronave creada', life: 3000 })
+    }
+    queryClient.invalidateQueries({ queryKey: ['aircraft'] })
+    closeDialog()
+  } catch (error: any) {
+    toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Error al guardar aeronave', life: 5000 })
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+function confirmDeleteAircraft(aircraft: Aircraft) {
+  deletingAircraft.value = aircraft
+  showDeleteDialog.value = true
+}
+
+async function deleteAircraft() {
+  if (!deletingAircraft.value) return
+  isDeleting.value = true
+  try {
+    await aircraftApi.delete(deletingAircraft.value.id)
+    toast.add({ severity: 'success', summary: 'Éxito', detail: 'Aeronave desactivada', life: 3000 })
+    queryClient.invalidateQueries({ queryKey: ['aircraft'] })
+    showDeleteDialog.value = false
+  } catch (error: any) {
+    toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Error al desactivar', life: 5000 })
+  } finally {
+    isDeleting.value = false
+  }
+}
+
+async function restoreAircraft(aircraft: Aircraft) {
+  try {
+    await aircraftApi.restore(aircraft.id)
+    toast.add({ severity: 'success', summary: 'Éxito', detail: 'Aeronave reactivada', life: 3000 })
+    queryClient.invalidateQueries({ queryKey: ['aircraft'] })
+  } catch (error: any) {
+    toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Error al reactivar', life: 5000 })
+  }
+}
+
+function formatDateForApi(date: Date) {
+  if (!date) return ''
+  return date.toISOString().split('T')[0]
+}
 </script>

@@ -22,6 +22,7 @@ export interface Pilot {
   user_id: number
   user?: User
   licenses: PilotLicense[]
+  deleted_at?: string | null
   created_at: string
   updated_at: string
 }

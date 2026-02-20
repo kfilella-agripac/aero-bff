@@ -8,19 +8,19 @@
             <i class="pi pi-send text-blue-600 text-3xl"></i>
           </div>
           <h1 class="text-3xl font-bold text-white mb-1">Aero Agripac</h1>
-          <p class="text-blue-100">Flight Scheduling System</p>
+          <p class="text-blue-100">Sistema de Programación de Vuelos</p>
         </div>
 
         <!-- Form -->
         <div class="p-8">
           <form @submit.prevent="handleLogin" class="space-y-6">
             <div>
-              <label for="email" class="block text-sm font-semibold text-slate-700 mb-2">Email Address</label>
+              <label for="email" class="block text-sm font-semibold text-slate-700 mb-2">Correo Electrónico</label>
               <InputText
                 id="email"
                 v-model="email"
                 type="email"
-                placeholder="admin@example.com"
+                placeholder="admin@ejemplo.com"
                 class="w-full"
                 :invalid="!!authStore.error"
                 required
@@ -28,11 +28,11 @@
             </div>
 
             <div>
-              <label for="password" class="block text-sm font-semibold text-slate-700 mb-2">Password</label>
+              <label for="password" class="block text-sm font-semibold text-slate-700 mb-2">Contraseña</label>
               <Password
                 id="password"
                 v-model="password"
-                placeholder="Enter your password"
+                placeholder="Ingrese su contraseña"
                 :feedback="false"
                 toggleMask
                 class="w-full"
@@ -48,7 +48,7 @@
 
             <Button
               type="submit"
-              label="Sign In"
+              label="Iniciar Sesión"
               icon="pi pi-sign-in"
               class="w-full bg-blue-600 hover:bg-blue-700 border-blue-600 py-3 text-lg font-semibold"
               :loading="authStore.loading"
@@ -56,7 +56,7 @@
           </form>
 
           <div class="mt-6 text-center text-sm text-slate-500">
-            <p>Secure access for authorized personnel only</p>
+            <p>Acceso seguro solo para personal autorizado</p>
           </div>
         </div>
       </div>

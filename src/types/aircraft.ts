@@ -19,6 +19,7 @@ export interface Aircraft {
   vuelos?: number
   fuselaje?: string
   helice?: string
+  deleted_at?: string | null
   created_at: string
   updated_at: string
 }

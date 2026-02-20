@@ -23,6 +23,7 @@ export interface FlightSchedule {
   scheduled_date: string
   piloto_id: number
   aeronave_id: number
+  pista_id: number
   pista: string
   finca_id: number
   sector_id?: number | null
@@ -72,10 +73,15 @@ export interface ConflictCheckParams {
   date: string
   piloto_id: number
   aeronave_id: number
+  pista_id: number
   exclude_id?: number
 }
 
 export interface ConflictResponse {
   has_conflicts: boolean
-  conflicts: FlightSchedule[]
+  conflicts: Array<{
+    type: string
+    message: string
+    schedule: FlightSchedule
+  }>
 }

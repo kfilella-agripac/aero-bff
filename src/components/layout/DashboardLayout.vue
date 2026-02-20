@@ -17,7 +17,7 @@
             </div>
             <div>
               <h1 class="text-xl font-bold text-slate-800">Aero Agripac</h1>
-              <p class="text-xs text-slate-500">Flight Management</p>
+              <p class="text-xs text-slate-500">Gestión de Vuelos</p>
             </div>
           </div>
         </div>
@@ -29,7 +29,7 @@
           </div>
           <Button
             icon="pi pi-sign-out"
-            label="Logout"
+            label="Cerrar Sesión"
             severity="secondary"
             outlined
             rounded
@@ -55,7 +55,7 @@
                 :class="{ 'nav-link-active': $route.path === '/dashboard' }"
               >
                 <i class="pi pi-home text-lg"></i>
-                <span>Dashboard</span>
+                <span>Inicio</span>
               </router-link>
             </li>
             <li v-if="authStore.isAdmin">
@@ -65,7 +65,7 @@
                 :class="{ 'nav-link-active': $route.path.startsWith('/schedules') }"
               >
                 <i class="pi pi-calendar text-lg"></i>
-                <span>Schedules</span>
+                <span>Horarios</span>
               </router-link>
             </li>
             <li v-if="authStore.isAdmin">
@@ -75,7 +75,7 @@
                 :class="{ 'nav-link-active': $route.path === '/documents' }"
               >
                 <i class="pi pi-file text-lg"></i>
-                <span>Documents</span>
+                <span>Documentos</span>
               </router-link>
             </li>
             <li>
@@ -85,7 +85,7 @@
                 :class="{ 'nav-link-active': $route.path === '/pilots' }"
               >
                 <i class="pi pi-users text-lg"></i>
-                <span>Pilots</span>
+                <span>Pilotos</span>
               </router-link>
             </li>
             <li>
@@ -95,7 +95,7 @@
                 :class="{ 'nav-link-active': $route.path === '/aircraft' }"
               >
                 <i class="pi pi-send text-lg"></i>
-                <span>Aircraft</span>
+                <span>Aeronaves</span>
               </router-link>
             </li>
           </ul>
