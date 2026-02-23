@@ -1,0 +1,87 @@
+// Flight schedule-related types
+
+import type { Pilot } from './pilot'
+import type { Aircraft } from './aircraft'
+import type { Farm, Sector } from './common'
+
+export interface ValidationError {
+  field: string
+  type: 'pilot_license' | 'aircraft_registration' | 'conflict'
+  message: string
+  severity: 'error' | 'warning'
+  days_until_expiry?: number
+}
+
+export interface ValidationResult {
+  is_valid: boolean
+  errors: ValidationError[]
+  warnings: ValidationError[]
+}
+
+export interface FlightSchedule {
+  id: number
+  scheduled_date: string
+  piloto_id: number
+  aeronave_id: number
+  pista_id: number
+  pista: string
+  finca_id: number
+  sector_id?: number | null
+  status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
+  week_number: number
+  year: number
+  notes?: string
+  validation_errors?: ValidationError[] | null
+  validated_at?: string | null
+  piloto?: Pilot
+  aeronave?: Aircraft
+  finca?: Farm
+  sector?: Sector | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateScheduleDto {
+  scheduled_date: string
+  piloto_id: number
+  aeronave_id: number
+  pista: string
+  finca_id: number
+  sector_id?: number | null
+  notes?: string
+}
+
+export interface UpdateScheduleDto {
+  scheduled_date?: string
+  piloto_id?: number
+  aeronave_id?: number
+  pista?: string
+  finca_id?: number
+  sector_id?: number | null
+  status?: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
+  notes?: string
+}
+
+export interface WeeklyScheduleResponse {
+  week: number
+  year: number
+  schedules: FlightSchedule[]
+  grouped: Record<string, FlightSchedule[]>
+}
+
+export interface ConflictCheckParams {
+  date: string
+  piloto_id: number
+  aeronave_id: number
+  pista_id: number
+  exclude_id?: number
+}
+
+export interface ConflictResponse {
+  has_conflicts: boolean
+  conflicts: Array<{
+    type: string
+    message: string
+    schedule: FlightSchedule
+  }>
+}
