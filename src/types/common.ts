@@ -43,8 +43,8 @@ export interface User {
   name: string
   email: string
   role: 'piloto' | 'mecanico' | 'admin'
-  created_at: string
-  updated_at: string
+  created_at?: string
+  updated_at?: string
 }
 
 export type StatusSeverity = 'success' | 'info' | 'warning' | 'danger'

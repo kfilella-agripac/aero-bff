@@ -156,7 +156,6 @@ const weekRangeLabel = computed(() => {
   const sunday = new Date(monday)
   sunday.setDate(sunday.getDate() + 6)
   
-  const formatOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
   return `${format(monday, 'MMM d')} - ${format(sunday, 'MMM d, yyyy')}`
 })
 

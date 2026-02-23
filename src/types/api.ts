@@ -1,5 +1,7 @@
 // API-related types
 
+export type UserRole = 'piloto' | 'mecanico' | 'admin'
+
 export interface ApiError {
   message: string
   errors?: Record<string, string[]>
@@ -15,10 +17,10 @@ export interface LoginResponse {
     id: number
     name: string
     email: string
-    role: string
+    role: UserRole
   }
   api_token: string
-  role: string
+  role: UserRole
 }
 
 export interface ApiResponse<T> {

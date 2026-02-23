@@ -242,7 +242,6 @@
 import { ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { dashboardApi } from '@/api/dashboard'
-import Card from 'primevue/card'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'

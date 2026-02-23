@@ -4,7 +4,7 @@
 
     <TabView>
       <!-- Pilot Licenses Tab -->
-      <TabPanel header="Licencias de Pilotos">
+      <TabPanel value="0" header="Licencias de Pilotos">
         <Card>
           <template #content>
             <DataTable
@@ -55,7 +55,7 @@
       </TabPanel>
 
       <!-- Aircraft Documents Tab -->
-      <TabPanel header="Documentos de Aeronaves">
+      <TabPanel value="1" header="Documentos de Aeronaves">
         <Card>
           <template #content>
             <DataTable
@@ -336,27 +336,6 @@ const aircraftForm = ref({
   registration_issued_date: null as Date | null,
   registration_expiry_date: null as Date | null,
   insurance_expiry_date: null as Date | null,
-})
-
-// Create dialogs state
-const showCreatePilotDialog = ref(false)
-const showCreateAircraftDialog = ref(false)
-const isCreatingPilot = ref(false)
-const isCreatingAircraft = ref(false)
-
-const newPilotForm = ref({
-  name: '',
-  email: '',
-  password: '',
-})
-
-const newAircraftForm = ref({
-  name: '',
-  model: '',
-  aircraft_type: '',
-  registration: '',
-  registration_status: 'active',
-  fuel_cap: '',
 })
 
 // Options
