@@ -39,6 +39,15 @@
           <template #body="{ data }">
             <div class="flex gap-2">
               <Button
+                icon="pi pi-folder"
+                text
+                rounded
+                severity="secondary"
+                @click="openDocumentsDialog(data)"
+                v-tooltip.top="'Documentos'"
+                :disabled="!!data.deleted_at"
+              />
+              <Button
                 icon="pi pi-pencil"
                 text
                 rounded
@@ -147,6 +156,24 @@
       </template>
     </Dialog>
 
+    <!-- Documents Dialog -->
+    <Dialog v-model:visible="showDocumentsDialog" modal :header="`Documentos - ${selectedAircraftForDocuments?.name}`" :style="{ width: '600px' }">
+      <div v-if="selectedAircraftForDocuments" class="space-y-4">
+        <div class="flex justify-between items-center">
+          <p class="text-sm text-slate-600">Upload documents such as registration, insurance, maintenance records, etc.</p>
+        </div>
+        <DocumentUploader
+          documentable-type="App\\Models\\Aeronave"
+          :documentable-id="selectedAircraftForDocuments.id"
+          :initial-documents="aircraftDocuments"
+          @documents-updated="onAircraftDocumentsUpdated"
+        />
+      </div>
+      <template #footer>
+        <Button label="Cerrar" @click="showDocumentsDialog = false" />
+      </template>
+    </Dialog>
+
     <Toast />
   </div>
 </template>
@@ -155,6 +182,7 @@
 import { ref, computed } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { aircraftApi } from '@/api/aircraft'
+import { documentsApi, type Document } from '@/api/documents'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
@@ -165,6 +193,7 @@ import InputText from 'primevue/inputtext'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import Toast from 'primevue/toast'
+import DocumentUploader from '@/components/documents/DocumentUploader.vue'
 import type { Aircraft } from '@/types/aircraft'
 
 const toast = useToast()
@@ -172,8 +201,11 @@ const queryClient = useQueryClient()
 
 const showDialog = ref(false)
 const showDeleteDialog = ref(false)
+const showDocumentsDialog = ref(false)
 const editingAircraft = ref<Aircraft | null>(null)
 const deletingAircraft = ref<Aircraft | null>(null)
+const selectedAircraftForDocuments = ref<Aircraft | null>(null)
+const aircraftDocuments = ref<Document[]>([])
 const isSubmitting = ref(false)
 const isDeleting = ref(false)
 
@@ -199,10 +231,10 @@ const aircraftTypes = [
 ]
 
 const registrationStatuses = [
-  { label: 'Active', value: 'active' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Expired', value: 'expired' },
-  { label: 'Suspended', value: 'suspended' },
+  { label: 'Activa', value: 'active' },
+  { label: 'Pendiente', value: 'pending' },
+  { label: 'Expirada', value: 'expired' },
+  { label: 'Suspendida', value: 'suspended' },
 ]
 
 const aircraftQuery = useQuery({
@@ -330,6 +362,26 @@ async function restoreAircraft(aircraft: Aircraft) {
   } catch (error: any) {
     toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Error al reactivar', life: 5000 })
   }
+}
+
+async function openDocumentsDialog(aircraft: Aircraft) {
+  selectedAircraftForDocuments.value = aircraft
+  showDocumentsDialog.value = true
+  await loadAircraftDocuments(aircraft.id)
+}
+
+async function loadAircraftDocuments(aircraftId: number) {
+  try {
+    const response = await documentsApi.getDocuments('App\\Models\\Aeronave', aircraftId)
+    aircraftDocuments.value = response.data
+  } catch (error) {
+    console.error('Failed to load aircraft documents:', error)
+    aircraftDocuments.value = []
+  }
+}
+
+function onAircraftDocumentsUpdated(documents: Document[]) {
+  aircraftDocuments.value = documents
 }
 
 function formatDateForApi(date: Date) {

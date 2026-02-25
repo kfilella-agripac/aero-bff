@@ -115,109 +115,14 @@
     <Dialog
       v-model:visible="showPilotLicenseDialog"
       modal
-      :header="`Manage Licenses - ${selectedPilot?.name}`"
-      :style="{ width: '700px' }"
+      :header="`Gestionar Licencias - ${selectedPilot?.name}`"
+      :style="{ width: '800px' }"
     >
-      <div class="space-y-4">
-        <div class="flex justify-end">
-          <Button
-            label="Agregar Licencia"
-            icon="pi pi-plus"
-            size="small"
-            @click="openCreateLicenseDialog"
-            :disabled="!!editingLicense"
-          />
-        </div>
-
-        <!-- License Form -->
-        <div v-if="showLicenseForm" class="bg-slate-50 p-4 rounded-lg space-y-4">
-          <h4 class="font-semibold">{{ editingLicense ? 'Editar Licencia' : 'Nueva Licencia' }}</h4>
-          
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Número de Licencia *</label>
-              <InputText v-model="licenseForm.license_number" class="w-full" placeholder="LIC-001-2024" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Tipo de Aeronave *</label>
-              <Dropdown 
-                v-model="licenseForm.aircraft_type" 
-                :options="aircraftTypes" 
-                optionLabel="label" 
-                optionValue="value"
-                placeholder="Seleccionar tipo"
-                class="w-full" 
-              />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Modelo de Aeronave</label>
-              <InputText v-model="licenseForm.aircraft_model" class="w-full" placeholder="ej., Cessna 206" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Estado</label>
-              <Dropdown 
-                v-model="licenseForm.status" 
-                :options="licenseStatuses" 
-                optionLabel="label" 
-                optionValue="value"
-                placeholder="Seleccionar estado"
-                class="w-full" 
-              />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Emisión *</label>
-              <Calendar v-model="licenseForm.issued_date" dateFormat="yy-mm-dd" class="w-full" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Vencimiento *</label>
-              <Calendar v-model="licenseForm.expiry_date" dateFormat="yy-mm-dd" class="w-full" />
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2">
-            <Button label="Cancelar" severity="secondary" outlined size="small" @click="closeLicenseForm" />
-            <Button 
-              :label="editingLicense ? 'Actualizar' : 'Crear'" 
-              size="small" 
-              @click="handleLicenseSubmit" 
-              :loading="isLicenseSubmitting"
-            />
-          </div>
-        </div>
-
-        <!-- Licenses List -->
-        <DataTable :value="pilotLicenses" size="small" stripedRows>
-          <Column field="license_number" header="# Licencia" />
-          <Column field="aircraft_type" header="Tipo">
-            <template #body="{ data }">
-              <Tag :value="data.aircraft_type" :severity="getLicenseSeverity(data)" />
-            </template>
-          </Column>
-          <Column field="aircraft_model" header="Modelo" />
-          <Column field="expiry_date" header="Expira">
-            <template #body="{ data }">
-              {{ formatDate(data.expiry_date) }}
-            </template>
-          </Column>
-          <Column field="status" header="Estado">
-            <template #body="{ data }">
-              <Tag :value="data.status" :severity="data.status === 'active' ? 'success' : 'danger'" />
-            </template>
-          </Column>
-          <Column header="Acciones">
-            <template #body="{ data }">
-              <div class="flex gap-1">
-                <Button icon="pi pi-pencil" text rounded size="small" severity="secondary" @click="openEditLicenseDialog(data)" />
-                <Button icon="pi pi-trash" text rounded size="small" severity="danger" @click="confirmDeleteLicense(data)" />
-              </div>
-            </template>
-          </Column>
-          <template #empty>
-            <p class="text-center text-slate-500 py-4">No se encontraron licencias. Agregue una arriba.</p>
-          </template>
-        </DataTable>
-      </div>
-
+      <LicenseManager
+        v-if="selectedPilot"
+        :pilot-id="selectedPilot.id"
+        @licenses-updated="onLicensesUpdated"
+      />
       <template #footer>
         <Button label="Cerrar" @click="showPilotLicenseDialog = false" />
       </template>
@@ -228,64 +133,66 @@
       v-model:visible="showAircraftDialog"
       modal
       :header="`Editar Documentos - ${selectedAircraft?.name}`"
-      :style="{ width: '500px' }"
+      :style="{ width: '600px' }"
     >
-      <form @submit.prevent="handleAircraftSubmit" class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Estado de Registro</label>
-            <Dropdown 
-              v-model="aircraftForm.registration_status" 
-              :options="registrationStatuses" 
-              optionLabel="label" 
-              optionValue="value"
-              class="w-full" 
-            />
+      <div class="space-y-6">
+        <form @submit.prevent="handleAircraftSubmit" class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Estado de Registro</label>
+              <Dropdown 
+                v-model="aircraftForm.registration_status" 
+                :options="registrationStatuses" 
+                optionLabel="label" 
+                optionValue="value"
+                class="w-full" 
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Emisión del Registro</label>
+              <Calendar v-model="aircraftForm.registration_issued_date" dateFormat="yy-mm-dd" class="w-full" showIcon />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Vencimiento del Registro</label>
+              <Calendar v-model="aircraftForm.registration_expiry_date" dateFormat="yy-mm-dd" class="w-full" showIcon />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Vencimiento del Seguro</label>
+              <Calendar v-model="aircraftForm.insurance_expiry_date" dateFormat="yy-mm-dd" class="w-full" showIcon />
+            </div>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Emisión del Registro</label>
-            <Calendar v-model="aircraftForm.registration_issued_date" dateFormat="yy-mm-dd" class="w-full" showIcon />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Vencimiento del Registro</label>
-            <Calendar v-model="aircraftForm.registration_expiry_date" dateFormat="yy-mm-dd" class="w-full" showIcon />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Vencimiento del Seguro</label>
-            <Calendar v-model="aircraftForm.insurance_expiry_date" dateFormat="yy-mm-dd" class="w-full" showIcon />
-          </div>
+        </form>
+
+        <!-- Aircraft Documents Section -->
+        <div v-if="selectedAircraft" class="border-t pt-4">
+          <h4 class="font-semibold mb-3">Documentos Adjuntos</h4>
+          <DocumentUploader
+            documentable-type="App\\Models\\Aeronave"
+            :documentable-id="selectedAircraft.id"
+            :initial-documents="aircraftDocuments"
+            @documents-updated="onAircraftDocumentsUpdated"
+          />
         </div>
-      </form>
+      </div>
 
       <template #footer>
         <div class="flex justify-end gap-3">
           <Button label="Cancelar" severity="secondary" outlined @click="showAircraftDialog = false" />
           <Button label="Guardar Cambios" @click="handleAircraftSubmit" :loading="isAircraftSubmitting" />
         </div>
-      </template>
-    </Dialog>
-
-    <!-- Delete License Confirmation -->
-    <Dialog v-model:visible="showDeleteLicenseDialog" modal header="Eliminar Licencia" :style="{ width: '350px' }">
-      <div class="flex items-center gap-3 py-2">
-        <i class="pi pi-exclamation-triangle text-orange-500 text-xl"></i>
-        <p>Eliminar licencia <strong>{{ deletingLicense?.license_number }}</strong>?</p>
-      </div>
-      <template #footer>
-        <Button label="Cancelar" severity="secondary" outlined @click="showDeleteLicenseDialog = false" />
-        <Button label="Eliminar" severity="danger" @click="deleteLicense" :loading="isDeletingLicense" />
-      </template>
-    </Dialog>
+       </template>
+     </Dialog>
 
     <Toast />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
+import { documentsApi, type Document } from '@/api/documents'
 import { useToast } from 'primevue/usetoast'
 import { format } from 'date-fns'
 import Card from 'primevue/card'
@@ -296,10 +203,11 @@ import TabPanel from 'primevue/tabpanel'
 import Tag from 'primevue/tag'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import Toast from 'primevue/toast'
+import LicenseManager from '@/components/pilots/LicenseManager.vue'
+import DocumentUploader from '@/components/documents/DocumentUploader.vue'
 import type { Pilot, PilotLicense } from '@/types/pilot'
 import type { Aircraft } from '@/types/aircraft'
 
@@ -308,28 +216,13 @@ const queryClient = useQueryClient()
 
 // Pilot license dialog state
 const showPilotLicenseDialog = ref(false)
-const showLicenseForm = ref(false)
-const showDeleteLicenseDialog = ref(false)
 const selectedPilot = ref<Pilot | null>(null)
-const pilotLicenses = ref<PilotLicense[]>([])
-const editingLicense = ref<PilotLicense | null>(null)
-const deletingLicense = ref<PilotLicense | null>(null)
-const isLicenseSubmitting = ref(false)
-const isDeletingLicense = ref(false)
-
-const licenseForm = ref({
-  license_number: '',
-  aircraft_type: '',
-  aircraft_model: '',
-  issued_date: null as Date | null,
-  expiry_date: null as Date | null,
-  status: 'active',
-})
 
 // Aircraft dialog state
 const showAircraftDialog = ref(false)
 const selectedAircraft = ref<Aircraft | null>(null)
 const isAircraftSubmitting = ref(false)
+const aircraftDocuments = ref<Document[]>([])
 
 const aircraftForm = ref({
   registration_status: '',
@@ -338,23 +231,11 @@ const aircraftForm = ref({
   insurance_expiry_date: null as Date | null,
 })
 
-// Options
-const aircraftTypes = [
-  { label: 'Cessna', value: 'cessna' },
-  { label: 'Thrush', value: 'thrush' },
-]
-
-const licenseStatuses = [
-  { label: 'Active', value: 'active' },
-  { label: 'Expired', value: 'expired' },
-  { label: 'Suspended', value: 'suspended' },
-]
-
 const registrationStatuses = [
-  { label: 'Active', value: 'active' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Expired', value: 'expired' },
-  { label: 'Suspended', value: 'suspended' },
+  { label: 'Activa', value: 'active' },
+  { label: 'Pendiente', value: 'pending' },
+  { label: 'Expirada', value: 'expired' },
+  { label: 'Suspendida', value: 'suspended' },
 ]
 
 // Queries
@@ -376,14 +257,6 @@ const aircraftQuery = useQuery({
 
 const pilots = computed(() => pilotsQuery.data.value || [])
 const aircraft = computed(() => aircraftQuery.data.value || [])
-
-// Reset editingLicense when license dialog closes
-watch(showPilotLicenseDialog, (newValue) => {
-  if (!newValue) {
-    editingLicense.value = null
-    showLicenseForm.value = false
-  }
-})
 
 // Helper functions
 function formatDate(dateString: string) {
@@ -443,139 +316,18 @@ function getRegistrationSeverity(aircraft: Aircraft) {
   return 'success'
 }
 
-// Pilot License Management
+// Pilot License Management - delegate to shared component
 async function openPilotLicenseDialog(pilot: Pilot) {
   selectedPilot.value = pilot
   showPilotLicenseDialog.value = true
-  showLicenseForm.value = false
-  await loadLicenses(pilot.id)
 }
 
-async function loadLicenses(pilotId: number) {
-  try {
-    const response = await pilotsApi.getLicenses(pilotId)
-    pilotLicenses.value = response.data
-  } catch (error) {
-    console.error('Failed to load licenses:', error)
-  }
-}
-
-function openCreateLicenseDialog() {
-  editingLicense.value = null
-  licenseForm.value = {
-    license_number: '',
-    aircraft_type: '',
-    aircraft_model: '',
-    issued_date: null,
-    expiry_date: null,
-    status: 'active',
-  }
-  showLicenseForm.value = true
-}
-
-function openEditLicenseDialog(license: PilotLicense) {
-  editingLicense.value = license
-  // Parse date avoiding timezone shift
-  const issuedDateStr = license.issued_date
-  const expiryDateStr = license.expiry_date
-  let issuedDate: Date
-  let expiryDate: Date
-  
-  if (typeof issuedDateStr === 'string') {
-    const [year, month, day] = issuedDateStr.split('T')[0].split('-').map(Number)
-    issuedDate = new Date(year, month - 1, day)
-  } else {
-    issuedDate = issuedDateStr
-  }
-  
-  if (typeof expiryDateStr === 'string') {
-    const [year, month, day] = expiryDateStr.split('T')[0].split('-').map(Number)
-    expiryDate = new Date(year, month - 1, day)
-  } else {
-    expiryDate = expiryDateStr
-  }
-  
-  licenseForm.value = {
-    license_number: license.license_number,
-    aircraft_type: license.aircraft_type,
-    aircraft_model: license.aircraft_model || '',
-    issued_date: issuedDate,
-    expiry_date: expiryDate,
-    status: license.status,
-  }
-  showLicenseForm.value = true
-}
-
-function closeLicenseForm() {
-  showLicenseForm.value = false
-  editingLicense.value = null
-}
-
-async function handleLicenseSubmit() {
-  if (!selectedPilot.value) return
-  
-  if (!licenseForm.value.license_number || !licenseForm.value.aircraft_type ||
-      !licenseForm.value.issued_date || !licenseForm.value.expiry_date) {
-    toast.add({ severity: 'warn', summary: 'Error', detail: 'Por favor complete todos los campos requeridos', life: 3000 })
-    return
-  }
-
-  isLicenseSubmitting.value = true
-
-  try {
-    const data = {
-      license_number: licenseForm.value.license_number,
-      aircraft_type: licenseForm.value.aircraft_type,
-      aircraft_model: licenseForm.value.aircraft_model || null,
-      issued_date: formatDateForApi(licenseForm.value.issued_date),
-      expiry_date: formatDateForApi(licenseForm.value.expiry_date),
-      status: licenseForm.value.status,
-    }
-
-    if (editingLicense.value) {
-      await pilotsApi.updateLicense(selectedPilot.value.id, editingLicense.value.id, data)
-      toast.add({ severity: 'success', summary: 'Éxito', detail: 'Licencia actualizada', life: 3000 })
-    } else {
-      await pilotsApi.createLicense(selectedPilot.value.id, data)
-      toast.add({ severity: 'success', summary: 'Éxito', detail: 'Licencia creada', life: 3000 })
-    }
-
-    await loadLicenses(selectedPilot.value.id)
-    queryClient.invalidateQueries({ queryKey: ['pilots'] })
-    closeLicenseForm()
-  } catch (error: any) {
-    toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Error al guardar la licencia', life: 5000 })
-  } finally {
-    isLicenseSubmitting.value = false
-  }
-}
-
-function confirmDeleteLicense(license: PilotLicense) {
-  deletingLicense.value = license
-  showDeleteLicenseDialog.value = true
-}
-
-async function deleteLicense() {
-  if (!deletingLicense.value || !selectedPilot.value) return
-
-  isDeletingLicense.value = true
-
-  try {
-    await pilotsApi.deleteLicense(selectedPilot.value.id, deletingLicense.value.id)
-    toast.add({ severity: 'success', summary: 'Éxito', detail: 'Licencia eliminada', life: 3000 })
-    await loadLicenses(selectedPilot.value.id)
-    queryClient.invalidateQueries({ queryKey: ['pilots'] })
-    showDeleteLicenseDialog.value = false
-    deletingLicense.value = null
-  } catch (error: any) {
-    toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Error al eliminar la licencia', life: 5000 })
-  } finally {
-    isDeletingLicense.value = false
-  }
+function onLicensesUpdated() {
+  queryClient.invalidateQueries({ queryKey: ['pilots'] })
 }
 
 // Aircraft Document Management
-function openAircraftDialog(aircraft: Aircraft) {
+async function openAircraftDialog(aircraft: Aircraft) {
   selectedAircraft.value = aircraft
   aircraftForm.value = {
     registration_status: aircraft.registration_status || 'active',
@@ -584,6 +336,21 @@ function openAircraftDialog(aircraft: Aircraft) {
     insurance_expiry_date: aircraft.insurance_expiry_date ? new Date(aircraft.insurance_expiry_date) : null,
   }
   showAircraftDialog.value = true
+  await loadAircraftDocuments(aircraft.id)
+}
+
+async function loadAircraftDocuments(aircraftId: number) {
+  try {
+    const response = await documentsApi.getDocuments('App\\Models\\Aeronave', aircraftId)
+    aircraftDocuments.value = response.data
+  } catch (error) {
+    console.error('Failed to load aircraft documents:', error)
+    aircraftDocuments.value = []
+  }
+}
+
+function onAircraftDocumentsUpdated(documents: Document[]) {
+  aircraftDocuments.value = documents
 }
 
 async function handleAircraftSubmit() {
