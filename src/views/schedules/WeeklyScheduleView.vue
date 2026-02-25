@@ -122,6 +122,7 @@
       :schedule="editingSchedule"
       @created="onScheduleCreated"
       @updated="onScheduleUpdated"
+      @edit-schedule="onEditSchedule"
     />
   </div>
 </template>
@@ -230,6 +231,11 @@ function editSchedule(schedule: FlightSchedule) {
 
 function onScheduleCreated() {
   showCreateDialog.value = false
+}
+
+function onEditSchedule(schedule: FlightSchedule) {
+  editingSchedule.value = schedule
+  showCreateDialog.value = true
 }
 
 function onScheduleUpdated() {

@@ -125,7 +125,7 @@
         />
       </div>
       <DocumentUploader
-        documentable-type="App\\Models\\PilotLicense"
+        documentable-type="pilot_license"
         :documentable-id="selectedLicenseForDocuments.id"
         document-type="license"
         :initial-documents="licenseDocuments"
@@ -348,7 +348,7 @@ async function openLicenseDocuments(license: PilotLicense) {
 
 async function loadLicenseDocuments(licenseId: number) {
   try {
-    const response = await documentsApi.getDocuments('App\\Models\\PilotLicense', licenseId)
+    const response = await documentsApi.getDocuments('pilot_license', licenseId)
     licenseDocuments.value = response.data
   } catch (error) {
     console.error('Failed to load license documents:', error)

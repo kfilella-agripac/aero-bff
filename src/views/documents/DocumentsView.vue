@@ -167,7 +167,7 @@
         <div v-if="selectedAircraft" class="border-t pt-4">
           <h4 class="font-semibold mb-3">Documentos Adjuntos</h4>
           <DocumentUploader
-            documentable-type="App\\Models\\Aeronave"
+            documentable-type="aeronave"
             :documentable-id="selectedAircraft.id"
             :initial-documents="aircraftDocuments"
             @documents-updated="onAircraftDocumentsUpdated"
@@ -341,7 +341,7 @@ async function openAircraftDialog(aircraft: Aircraft) {
 
 async function loadAircraftDocuments(aircraftId: number) {
   try {
-    const response = await documentsApi.getDocuments('App\\Models\\Aeronave', aircraftId)
+    const response = await documentsApi.getDocuments('aeronave', aircraftId)
     aircraftDocuments.value = response.data
   } catch (error) {
     console.error('Failed to load aircraft documents:', error)

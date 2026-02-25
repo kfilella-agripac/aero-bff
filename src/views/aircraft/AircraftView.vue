@@ -163,7 +163,7 @@
           <p class="text-sm text-slate-600">Upload documents such as registration, insurance, maintenance records, etc.</p>
         </div>
         <DocumentUploader
-          documentable-type="App\\Models\\Aeronave"
+          documentable-type="aeronave"
           :documentable-id="selectedAircraftForDocuments.id"
           :initial-documents="aircraftDocuments"
           @documents-updated="onAircraftDocumentsUpdated"
@@ -372,7 +372,7 @@ async function openDocumentsDialog(aircraft: Aircraft) {
 
 async function loadAircraftDocuments(aircraftId: number) {
   try {
-    const response = await documentsApi.getDocuments('App\\Models\\Aeronave', aircraftId)
+    const response = await documentsApi.getDocuments('aeronave', aircraftId)
     aircraftDocuments.value = response.data
   } catch (error) {
     console.error('Failed to load aircraft documents:', error)
