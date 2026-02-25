@@ -80,6 +80,7 @@ import Button from 'primevue/button'
 import ProgressBar from 'primevue/progressbar'
 import Tooltip from 'primevue/tooltip'
 import SparkMD5 from 'spark-md5'
+import { documentsApi } from '@/api/documents'
 
 interface Document {
   id: number
@@ -216,7 +217,7 @@ async function uploadFile(file: File) {
   try {
     const md5Hash = await calculateMd5(file)
 
-    const { data } = await import('@/api/documents').then(m => m.documentsApi.getPresignedUrl({
+    const { data } = await documentsApi.getPresignedUrl({
       filename: file.name,
       mime_type: file.type,
       size: file.size,
@@ -224,7 +225,7 @@ async function uploadFile(file: File) {
       documentable_id: props.documentableId as number,
       type: props.documentType,
       md5_hash: md5Hash,
-    }))
+    })
 
     const uploadResponse = await fetch(data.upload_url, {
       method: 'PUT',
@@ -271,7 +272,7 @@ async function deleteDocument(doc: Document) {
   deletingId.value = doc.id
 
   try {
-    await import('@/api/documents').then(m => m.documentsApi.delete(doc.id))
+    await documentsApi.delete(doc.id)
     
     documents.value = documents.value.filter(d => d.id !== doc.id)
     emit('documents-updated', documents.value)
