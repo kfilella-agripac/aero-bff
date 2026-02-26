@@ -106,7 +106,7 @@ const props = withDefaults(defineProps<Props>(), {
   documentType: 'general',
   initialDocuments: () => [],
   acceptedTypes: '.pdf,.jpg,.jpeg,.png',
-  maxSize: 10 * 1024 * 1024,
+  maxSize: 75 * 1024 * 1024,
 })
 
 const emit = defineEmits<{
