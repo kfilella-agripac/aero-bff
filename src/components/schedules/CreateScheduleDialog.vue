@@ -22,6 +22,19 @@
       <TabView>
         <TabPanel header="Detalles del Vuelo">
           <form @submit.prevent="handleSubmit" class="space-y-4 pt-4">
+      <!-- Code -->
+      <div>
+        <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
+          Código de Solicitud
+        </label>
+        <InputText
+          id="code"
+          v-model="formData.code"
+          placeholder="ej. RQ-2026-001"
+          class="w-full"
+        />
+      </div>
+
       <!-- Date Selection -->
       <div>
         <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
@@ -186,6 +199,82 @@
           </template>
         </Dropdown>
         <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
+      </div>
+
+      <!-- Finca Sector (optional) -->
+      <div v-if="formData.finca_id">
+        <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
+          Sector de Finca (Opcional)
+        </label>
+        <Dropdown
+          id="fincaSector"
+          v-model="formData.finca_sector_id"
+          :options="fincaSectorOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Seleccionar sector"
+          class="w-full"
+          :loading="fincaSectorsQuery.isLoading.value"
+          showClear
+        >
+          <template #value="{ value }">
+            <div v-if="value" class="flex items-center gap-2">
+              <i class="pi pi-map text-teal-600"></i>
+              <span>{{ getFincaSectorLabel(value) }}</span>
+            </div>
+            <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
+          </template>
+          <template #option="{ option }">
+            <div class="flex items-center justify-between w-full">
+              <span>{{ option.label }}</span>
+              <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
+            </div>
+          </template>
+        </Dropdown>
+      </div>
+
+      <!-- Hectares -->
+      <div>
+        <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
+          Hectáreas
+        </label>
+        <InputNumber
+          id="hectares"
+          v-model="formData.hectares"
+          :min="0"
+          placeholder="0.00"
+          class="w-full"
+          suffix=" has"
+        />
+        <small class="text-slate-500">
+          {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
+        </small>
+      </div>
+
+      <!-- Zona (optional) -->
+      <div>
+        <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
+          Zona (Opcional)
+        </label>
+        <Dropdown
+          id="zona"
+          v-model="formData.zona_id"
+          :options="zonaOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Seleccionar zona"
+          class="w-full"
+          :loading="zonasQuery.isLoading.value"
+          showClear
+        >
+          <template #value="{ value }">
+            <div v-if="value" class="flex items-center gap-2">
+              <i class="pi pi-globe text-indigo-600"></i>
+              <span>{{ getZonaLabel(value) }}</span>
+            </div>
+            <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
+          </template>
+        </Dropdown>
       </div>
 
       <!-- Notes -->
@@ -238,6 +327,19 @@
 
     <div v-else>
       <form @submit.prevent="handleSubmit" class="space-y-4">
+      <!-- Code -->
+      <div>
+        <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
+          Código de Solicitud
+        </label>
+        <InputText
+          id="code"
+          v-model="formData.code"
+          placeholder="ej. RQ-2026-001"
+          class="w-full"
+        />
+      </div>
+
       <!-- Date Selection -->
       <div>
         <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
@@ -402,6 +504,82 @@
           </template>
         </Dropdown>
         <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
+      </div>
+
+      <!-- Finca Sector (optional) -->
+      <div v-if="formData.finca_id">
+        <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
+          Sector de Finca (Opcional)
+        </label>
+        <Dropdown
+          id="fincaSector"
+          v-model="formData.finca_sector_id"
+          :options="fincaSectorOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Seleccionar sector"
+          class="w-full"
+          :loading="fincaSectorsQuery.isLoading.value"
+          showClear
+        >
+          <template #value="{ value }">
+            <div v-if="value" class="flex items-center gap-2">
+              <i class="pi pi-map text-teal-600"></i>
+              <span>{{ getFincaSectorLabel(value) }}</span>
+            </div>
+            <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
+          </template>
+          <template #option="{ option }">
+            <div class="flex items-center justify-between w-full">
+              <span>{{ option.label }}</span>
+              <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
+            </div>
+          </template>
+        </Dropdown>
+      </div>
+
+      <!-- Hectares -->
+      <div>
+        <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
+          Hectáreas
+        </label>
+        <InputNumber
+          id="hectares"
+          v-model="formData.hectares"
+          :min="0"
+          placeholder="0.00"
+          class="w-full"
+          suffix=" has"
+        />
+        <small class="text-slate-500">
+          {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
+        </small>
+      </div>
+
+      <!-- Zona (optional) -->
+      <div>
+        <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
+          Zona (Opcional)
+        </label>
+        <Dropdown
+          id="zona"
+          v-model="formData.zona_id"
+          :options="zonaOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Seleccionar zona"
+          class="w-full"
+          :loading="zonasQuery.isLoading.value"
+          showClear
+        >
+          <template #value="{ value }">
+            <div v-if="value" class="flex items-center gap-2">
+              <i class="pi pi-globe text-indigo-600"></i>
+              <span>{{ getZonaLabel(value) }}</span>
+            </div>
+            <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
+          </template>
+        </Dropdown>
       </div>
 
       <!-- Notes -->
@@ -468,12 +646,16 @@ import { farmsApi } from '@/api/farms'
 import { pistasApi } from '@/api/pistas'
 import { schedulesApi } from '@/api/schedules'
 import { documentsApi } from '@/api/documents'
+import { zonaApi } from '@/api/zonas'
+import { fincaSectorsApi } from '@/api/fincaSectors'
 import { format } from 'date-fns'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import Textarea from 'primevue/textarea'
+import InputText from 'primevue/inputtext'
+import InputNumber from 'primevue/inputnumber'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import TabView from 'primevue/tabview'
@@ -528,12 +710,26 @@ function onDocumentsUpdated(updatedDocs: any[]) {
   documents.value = updatedDocs
 }
 
+async function loadFincaSectorsForEdit() {
+  if (!formData.value.finca_id) return
+  try {
+    const response = await fincaSectorsApi.getForFinca(formData.value.finca_id)
+    // This will automatically update the computed property
+  } catch (error) {
+    console.error('Failed to load FincaSectors:', error)
+  }
+}
+
 const formData = ref({
   scheduled_date: null as Date | null,
+  code: '',
   piloto_id: null as number | null,
   aeronave_id: null as number | null,
   pista_id: null as number | null,
   finca_id: null as number | null,
+  zona_id: null as number | null,
+  finca_sector_id: null as number | null,
+  hectares: null as number | null,
   notes: '',
 })
 
@@ -574,6 +770,26 @@ const pistasQuery = useQuery({
     const response = await pistasApi.getActive()
     return response.data
   },
+})
+
+// Fetch zonas
+const zonasQuery = useQuery({
+  queryKey: ['zonas'],
+  queryFn: async () => {
+    const response = await zonaApi.getAll()
+    return response.data
+  },
+})
+
+// Fetch FincaSectors (filtered by selected Finca)
+const fincaSectorsQuery = useQuery({
+  queryKey: ['fincaSectors', () => formData.value.finca_id],
+  queryFn: async () => {
+    if (!formData.value.finca_id) return []
+    const response = await fincaSectorsApi.getForFinca(formData.value.finca_id)
+    return response.data
+  },
+  enabled: computed(() => !!formData.value.finca_id),
 })
 
 // Filter ONLY valid aircraft (with valid registration)
@@ -639,7 +855,49 @@ const farmOptions = computed(() => {
   return farmsQuery.data.value.map((farm: any) => ({
     value: farm.id,
     label: `${farm.name} - ${farm.location_name}`,
+    has: farm.has,
   }))
+})
+
+const zonaOptions = computed(() => {
+  if (!zonasQuery.data.value) return []
+  return zonasQuery.data.value.map((zona: any) => ({
+    value: zona.id,
+    label: zona.name,
+  }))
+})
+
+const selectedFarm = computed(() => {
+  if (!formData.value.finca_id || !farmsQuery.data.value) return null
+  return farmsQuery.data.value.find((f: any) => f.id === formData.value.finca_id)
+})
+
+const fincaSectorOptions = computed(() => {
+  if (!fincaSectorsQuery.data.value) return []
+  return fincaSectorsQuery.data.value.map((sector: any) => ({
+    value: sector.id,
+    label: sector.name,
+    has: sector.has,
+  }))
+})
+
+const selectedFincaSector = computed(() => {
+  if (!formData.value.finca_sector_id || !fincaSectorsQuery.data.value) return null
+  return fincaSectorsQuery.data.value.find((s: any) => s.id === formData.value.finca_sector_id)
+})
+
+// Hectares autocomplete logic
+watch(() => formData.value.finca_id, (newFincaId) => {
+  if (newFincaId && selectedFarm.value?.has) {
+    formData.value.hectares = selectedFarm.value.has
+  }
+  formData.value.finca_sector_id = null
+})
+
+watch(() => formData.value.finca_sector_id, (newSectorId) => {
+  if (newSectorId && selectedFincaSector.value?.has) {
+    formData.value.hectares = selectedFincaSector.value.has
+  }
 })
 
 const pistaOptions = computed(() => {
@@ -692,6 +950,20 @@ function getFarmLabel(farmId: number) {
 function getPistaLabel(pistaId: number) {
   const option = pistaOptions.value.find((p) => p.value === pistaId)
   return option?.label || ''
+}
+
+function getZonaLabel(zonaId: number) {
+  const option = zonaOptions.value.find((z) => z.value === zonaId)
+  return option?.label || ''
+}
+
+function getFincaSectorLabel(sectorId: number) {
+  const option = fincaSectorOptions.value.find((s) => s.value === sectorId)
+  return option?.label || ''
+}
+
+function onFincaChange() {
+  formData.value.finca_sector_id = null
 }
 
 function formatDate(dateString?: string) {
@@ -806,10 +1078,14 @@ async function handleSubmit() {
       scheduled_date: formData.value.scheduled_date
         ? format(formData.value.scheduled_date, 'yyyy-MM-dd')
         : '',
+      code: formData.value.code || undefined,
       piloto_id: formData.value.piloto_id,
       aeronave_id: formData.value.aeronave_id,
       pista_id: formData.value.pista_id,
       finca_id: formData.value.finca_id,
+      zona_id: formData.value.zona_id || undefined,
+      finca_sector_id: formData.value.finca_sector_id || undefined,
+      hectares: formData.value.hectares || undefined,
       notes: formData.value.notes || undefined,
     }
 
@@ -850,10 +1126,14 @@ function closeDialog() {
 function resetForm() {
   formData.value = {
     scheduled_date: null,
+    code: '',
     piloto_id: null,
     aeronave_id: null,
     pista_id: null,
     finca_id: null,
+    zona_id: null,
+    finca_sector_id: null,
+    hectares: null,
     notes: '',
   }
   errors.value = {}
@@ -890,13 +1170,17 @@ async function populateFormForEdit() {
   
   formData.value = {
     scheduled_date: scheduleDate,
+    code: props.schedule.code || '',
     piloto_id: props.schedule.piloto_id,
     aeronave_id: props.schedule.aeronave_id,
     pista_id: props.schedule.pista_id,
     finca_id: props.schedule.finca_id,
+    zona_id: props.schedule.zona_id || null,
+    finca_sector_id: props.schedule.finca_sector_id || null,
+    hectares: props.schedule.hectares || null,
     notes: props.schedule.notes || '',
   }
   
-  await loadDocuments()
+  await loadFincaSectorsForEdit()
 }
 </script>

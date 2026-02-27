@@ -30,6 +30,24 @@ export interface Sector {
   updated_at: string
 }
 
+export interface FincaSector {
+  id: number
+  name: string
+  finca_id: number
+  has?: number
+  sap_code?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Zona {
+  id: number
+  name: string
+  sap_code?: string
+  created_at: string
+  updated_at: string
+}
+
 export interface Client {
   id: number
   name: string

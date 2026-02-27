@@ -2,7 +2,7 @@
 
 import type { Pilot } from './pilot'
 import type { Aircraft } from './aircraft'
-import type { Farm, Sector } from './common'
+import type { Farm, Sector, FincaSector, Zona } from './common'
 
 export interface ValidationError {
   field: string
@@ -21,12 +21,16 @@ export interface ValidationResult {
 export interface FlightSchedule {
   id: number
   scheduled_date: string
+  code?: string
   piloto_id: number
   aeronave_id: number
   pista_id: number
   pista: string
   finca_id: number
   sector_id?: number | null
+  finca_sector_id?: number | null
+  zona_id?: number | null
+  hectares?: number
   status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
   week_number: number
   year: number
@@ -37,27 +41,37 @@ export interface FlightSchedule {
   aeronave?: Aircraft
   finca?: Farm
   sector?: Sector | null
+  zona?: Zona | null
+  fincaSector?: FincaSector | null
   created_at: string
   updated_at: string
 }
 
 export interface CreateScheduleDto {
   scheduled_date: string
+  code?: string
   piloto_id: number
   aeronave_id: number
-  pista: string
+  pista_id: number
   finca_id: number
   sector_id?: number | null
+  finca_sector_id?: number | null
+  zona_id?: number | null
+  hectares?: number
   notes?: string
 }
 
 export interface UpdateScheduleDto {
   scheduled_date?: string
+  code?: string
   piloto_id?: number
   aeronave_id?: number
-  pista?: string
+  pista_id?: number
   finca_id?: number
   sector_id?: number | null
+  finca_sector_id?: number | null
+  zona_id?: number | null
+  hectares?: number
   status?: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
   notes?: string
 }
