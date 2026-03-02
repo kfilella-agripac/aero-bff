@@ -255,6 +255,8 @@ const overviewQuery = useQuery({
     const response = await dashboardApi.getOverview()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 const expiredQuery = useQuery({
@@ -263,6 +265,8 @@ const expiredQuery = useQuery({
     const response = await dashboardApi.getExpiredDocuments()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 const expiringQuery = useQuery({
@@ -271,5 +275,7 @@ const expiringQuery = useQuery({
     const response = await dashboardApi.getExpiringSoon(30)
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 </script>

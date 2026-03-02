@@ -256,6 +256,8 @@ const pilotsQuery = useQuery({
     const response = await pilotsApi.getAll()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 const pilots = computed(() => pilotsQuery.data.value || [])

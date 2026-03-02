@@ -39,6 +39,12 @@ const router = createRouter({
           meta: { requiresAdmin: true },
         },
         {
+          path: 'bitacora',
+          name: 'bitacora',
+          component: () => import('@/views/bitacora/BitacoraView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
           path: 'documents',
           name: 'documents',
           component: () => import('@/views/documents/DocumentsView.vue'),

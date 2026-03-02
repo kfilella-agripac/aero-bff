@@ -243,6 +243,8 @@ const aircraftQuery = useQuery({
     const response = await aircraftApi.getAll()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 const aircraft = computed(() => aircraftQuery.data.value || [])

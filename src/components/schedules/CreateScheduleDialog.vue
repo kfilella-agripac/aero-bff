@@ -743,6 +743,8 @@ const pilotsQuery = useQuery({
     const response = await pilotsApi.getAll()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 // Fetch aircraft
@@ -752,6 +754,8 @@ const aircraftQuery = useQuery({
     const response = await aircraftApi.getAll()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 // Fetch farms
@@ -761,6 +765,8 @@ const farmsQuery = useQuery({
     const response = await farmsApi.getAll()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 // Fetch pistas
@@ -770,6 +776,8 @@ const pistasQuery = useQuery({
     const response = await pistasApi.getActive()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 // Fetch zonas
@@ -779,6 +787,8 @@ const zonasQuery = useQuery({
     const response = await zonaApi.getAll()
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 // Fetch FincaSectors (filtered by selected Finca)
@@ -790,6 +800,8 @@ const fincaSectorsQuery = useQuery({
     return response.data
   },
   enabled: computed(() => !!formData.value.finca_id),
+  staleTime: 0,
+  gcTime: 0,
 })
 
 // Filter ONLY valid aircraft (with valid registration)

@@ -60,7 +60,21 @@
             <Column field="pista.name" header="Pista" sortable />
             <Column field="piloto.name" header="Piloto" sortable />
             <Column field="aeronave.name" header="Aeronave" sortable />
-            <Column field="finca.name" header="Finca" sortable />
+            <Column field="finca.name" header="Finca" sortable>
+              <template #body="{ data }">
+                <div class="flex items-center gap-1">
+                  <span>{{ data.finca?.name || '-' }}</span>
+                  <span v-if="data.finca_sector" class="text-slate-500 text-xs">
+                    ({{ data.finca_sector.name }})
+                  </span>
+                </div>
+              </template>
+            </Column>
+            <Column field="hectares" header="Hectáreas" sortable>
+              <template #body="{ data }">
+                {{ data.hectares ? `${data.hectares} has` : '-' }}
+              </template>
+            </Column>
             <Column field="status" header="Estado" sortable>
               <template #body="{ data }">
                 <Tag :severity="getStatusSeverity(data.status)" :value="data.status" />
@@ -68,17 +82,15 @@
             </Column>
             <Column header="Validación">
               <template #body="{ data }">
-                <Tag
+                <Button
                   v-if="hasErrors(data)"
+                  label="Inválido"
                   severity="danger"
-                  value="Inválido"
                   icon="pi pi-times"
-                />
-                <Tag
-                  v-else-if="hasWarnings(data)"
-                  severity="warn"
-                  value="Advertencia"
-                  icon="pi pi-exclamation-triangle"
+                  text
+                  rounded
+                  @click="showValidationDetails(data)"
+                  class="cursor-pointer"
                 />
                 <Tag
                   v-else
@@ -124,6 +136,40 @@
       @updated="onScheduleUpdated"
       @edit-schedule="onEditSchedule"
     />
+
+    <!-- Validation Details Dialog -->
+    <Dialog
+      v-model:visible="showValidationDialog"
+      modal
+      header="Detalles de Validación"
+      :closable="true"
+      :draggable="false"
+      class="w-full max-w-lg"
+    >
+      <div v-if="selectedSchedule" class="space-y-4">
+        <div class="flex items-center gap-2">
+          <i class="pi pi-times-circle text-red-600 text-xl"></i>
+          <span class="font-semibold text-red-700">Errores</span>
+        </div>
+
+        <div class="space-y-2">
+          <div
+            v-for="(error, index) in selectedSchedule.validation_errors"
+            :key="index"
+            class="p-3 rounded-lg bg-red-50 border border-red-200"
+          >
+            <div class="flex items-start gap-2">
+              <i class="pi pi-times text-red-600 text-sm mt-0.5"></i>
+              <p class="font-medium text-sm text-red-800">{{ error.message }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <Button label="Cerrar" @click="showValidationDialog = false" />
+      </template>
+    </Dialog>
   </div>
 </template>
 
@@ -136,12 +182,15 @@ import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
+import Dialog from 'primevue/dialog'
 import Skeleton from 'primevue/skeleton'
 import CreateScheduleDialog from '@/components/schedules/CreateScheduleDialog.vue'
 import type { FlightSchedule } from '@/types/schedule'
 
 const showCreateDialog = ref(false)
 const editingSchedule = ref<FlightSchedule | undefined>(undefined)
+const showValidationDialog = ref(false)
+const selectedSchedule = ref<FlightSchedule | null>(null)
 
 const currentDate = new Date()
 const currentWeek = ref(getWeekNumber(currentDate))
@@ -166,6 +215,8 @@ const schedulesQuery = useQuery({
     const response = await schedulesApi.getWeekly(currentYear.value, currentWeek.value)
     return response.data
   },
+  staleTime: 0,
+  gcTime: 0,
 })
 
 const schedules = computed(() => {
@@ -220,8 +271,9 @@ function hasErrors(schedule: FlightSchedule) {
   return schedule.validation_errors?.some(e => e.severity === 'error')
 }
 
-function hasWarnings(schedule: FlightSchedule) {
-  return schedule.validation_errors?.some(e => e.severity === 'warning')
+function showValidationDetails(schedule: FlightSchedule) {
+  selectedSchedule.value = schedule
+  showValidationDialog.value = true
 }
 
 function editSchedule(schedule: FlightSchedule) {

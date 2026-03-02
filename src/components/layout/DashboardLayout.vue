@@ -70,6 +70,16 @@
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
+                to="/bitacora"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/bitacora' }"
+              >
+                <i class="pi pi-book text-lg"></i>
+                <span>Bitácora</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
                 to="/documents"
                 class="nav-link"
                 :class="{ 'nav-link-active': $route.path === '/documents' }"
