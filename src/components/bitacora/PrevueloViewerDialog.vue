@@ -304,9 +304,11 @@ function formatDate(dateString: string) {
 
 function formatDateTime(dateString: string) {
   if (!dateString) return '-'
-  const datePart = dateString.split('T')[0]
+  const datePart = dateString.includes('T') ? dateString.split('T')[0] : dateString.split(' ')[0]
+  const timePart = dateString.includes('T') ? dateString.split('T')[1]?.split('.')[0] : dateString.split(' ')[1]
   const [year, month, day] = datePart.split('-').map(Number)
-  return format(new Date(year, month - 1, day), 'MMM dd, yyyy HH:mm')
+  const [hour, minute] = timePart ? timePart.split(':').map(Number) : [0, 0]
+  return format(new Date(year, month - 1, day, hour, minute), 'MMM dd, yyyy HH:mm')
 }
 
 function getStatusSeverity(status: string) {
