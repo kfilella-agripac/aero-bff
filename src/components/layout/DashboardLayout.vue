@@ -108,6 +108,59 @@
                 <span>Aeronaves</span>
               </router-link>
             </li>
+            <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Gestión de Base
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/clientes"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/clientes' }"
+              >
+                <i class="pi pi-building text-lg"></i>
+                <span>Clientes</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/pistas"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/pistas' }"
+              >
+                <i class="pi pi-map-marker text-lg"></i>
+                <span>Pistas</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/fincas"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/fincas' }"
+              >
+                <i class="pi pi-map text-lg"></i>
+                <span>Fincas</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/finca-sectors"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/finca-sectors' }"
+              >
+                <i class="pi pi-th-large text-lg"></i>
+                <span>Sectores</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/zonas"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/zonas' }"
+              >
+                <i class="pi pi-globe text-lg"></i>
+                <span>Zonas</span>
+              </router-link>
+            </li>
           </ul>
         </nav>
       </aside>

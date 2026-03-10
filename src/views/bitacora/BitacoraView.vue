@@ -97,7 +97,7 @@
             placeholder="Todas las fincas"
             class="w-full"
             showClear
-            :loading="farmsQuery.isLoading.value"
+            :loading="fincasQuery.isLoading.value"
           />
         </div>
 
@@ -275,7 +275,7 @@ import { format, subDays } from 'date-fns'
 import { schedulesApi } from '@/api/schedules'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
-import { farmsApi } from '@/api/farms'
+import { fincasApi } from '@/api/fincas'
 import { pistasApi } from '@/api/pistas'
 import { zonaApi } from '@/api/zonas'
 import { fincaSectorsApi } from '@/api/fincaSectors'
@@ -392,10 +392,10 @@ const aircraftOptions = computed(() => {
 })
 
 // Farms
-const farmsQuery = useQuery({
+const fincasQuery = useQuery({
   queryKey: ['farms'],
   queryFn: async () => {
-    const response = await farmsApi.getAll()
+    const response = await fincasApi.getAll()
     return response.data
   },
   staleTime: 0,
@@ -403,8 +403,8 @@ const farmsQuery = useQuery({
 })
 
 const fincaOptions = computed(() => {
-  if (!farmsQuery.data.value) return []
-  return farmsQuery.data.value.map((f: any) => ({
+  if (!fincasQuery.data.value) return []
+  return fincasQuery.data.value.map((f: any) => ({
     value: f.id,
     label: `${f.name} - ${f.location_name || f.location || ''}`,
   }))

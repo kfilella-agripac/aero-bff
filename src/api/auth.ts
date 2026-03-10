@@ -1,4 +1,4 @@
-import apiClient from './client'
+import apiClient from './apiClient'
 import type { LoginRequest, LoginResponse } from '@/types/api'
 
 export const authApi = {

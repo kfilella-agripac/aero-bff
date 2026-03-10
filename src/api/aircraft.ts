@@ -1,4 +1,4 @@
-import apiClient from './client'
+import apiClient from './apiClient'
 import type { Aircraft, AircraftDocumentValidation } from '@/types/aircraft'
 
 export const aircraftApi = {

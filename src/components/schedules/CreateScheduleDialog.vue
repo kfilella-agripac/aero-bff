@@ -186,7 +186,7 @@
           optionValue="value"
           placeholder="Seleccionar finca"
           class="w-full"
-          :loading="farmsQuery.isLoading.value"
+          :loading="fincasQuery.isLoading.value"
           :invalid="!!errors.finca_id"
           filter
         >
@@ -491,7 +491,7 @@
           optionValue="value"
           placeholder="Seleccionar finca"
           class="w-full"
-          :loading="farmsQuery.isLoading.value"
+          :loading="fincasQuery.isLoading.value"
           :invalid="!!errors.finca_id"
           filter
         >
@@ -642,7 +642,7 @@ import { ref, computed, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
-import { farmsApi } from '@/api/farms'
+import { fincasApi } from '@/api/fincas'
 import { pistasApi } from '@/api/pistas'
 import { schedulesApi } from '@/api/schedules'
 import { documentsApi } from '@/api/documents'
@@ -759,10 +759,10 @@ const aircraftQuery = useQuery({
 })
 
 // Fetch farms
-const farmsQuery = useQuery({
+const fincasQuery = useQuery({
   queryKey: ['farms'],
   queryFn: async () => {
-    const response = await farmsApi.getAll()
+    const response = await fincasApi.getAll()
     return response.data
   },
   staleTime: 0,
@@ -863,8 +863,8 @@ const validPilotsForAircraft = computed(() => {
 })
 
 const farmOptions = computed(() => {
-  if (!farmsQuery.data.value) return []
-  return farmsQuery.data.value.map((farm: any) => ({
+  if (!fincasQuery.data.value) return []
+  return fincasQuery.data.value.map((farm: any) => ({
     value: farm.id,
     label: `${farm.name} - ${farm.location_name}`,
     has: farm.has,
@@ -880,8 +880,8 @@ const zonaOptions = computed(() => {
 })
 
 const selectedFarm = computed(() => {
-  if (!formData.value.finca_id || !farmsQuery.data.value) return null
-  return farmsQuery.data.value.find((f: any) => f.id === formData.value.finca_id)
+  if (!formData.value.finca_id || !fincasQuery.data.value) return null
+  return fincasQuery.data.value.find((f: any) => f.id === formData.value.finca_id)
 })
 
 const fincaSectorOptions = computed(() => {
