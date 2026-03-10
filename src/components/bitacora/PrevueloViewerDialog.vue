@@ -262,8 +262,8 @@ async function loadPrevuelo() {
 
   loading.value = true
   try {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
-    const token = localStorage.getItem('token')
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'
+    const token = localStorage.getItem('auth_token')
     
     const response = await fetch(`${baseUrl}/flight-schedules/${props.scheduleId}/prevuelo`, {
       headers: {

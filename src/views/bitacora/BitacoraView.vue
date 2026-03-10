@@ -173,13 +173,18 @@
       <div v-else>
         <DataTable
           :value="schedules"
-          :rows="20"
+          :rows="pagination.perPage"
           :paginator="true"
           :rowsPerPageOptions="[10, 20, 50, 100]"
+          :totalRecords="pagination.total"
+          :lazy="true"
+          :first="(pagination.page - 1) * pagination.perPage"
+          @page="onPage"
+          @sort="onSort"
+          :sortField="sorting.sortField"
+          :sortOrder="sorting.sortOrder"
           stripedRows
           class="text-sm"
-          sortField="scheduled_date"
-          :sortOrder="-1"
         >
           <Column field="scheduled_date" header="Fecha" sortable>
             <template #body="{ data }">
@@ -236,17 +241,25 @@
               <Tag :severity="getStatusSeverity(data.status)" :value="getStatusLabel(data.status)" />
             </template>
           </Column>
-          <Column header="Prevuelo">
+<Column header="Prevuelo">
             <template #body="{ data }">
-              <Button
-                icon="pi pi-eye"
-                text
-                rounded
+              <div 
+                v-if="data.airworthiness === 'ok'" 
+                class="flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-medium cursor-pointer hover:bg-green-200 transition-colors"
                 @click="viewPrevuelo(data)"
-                severity="info"
-                v-tooltip.top="'Ver Pre-Vuelo'"
-                :disabled="!data.aeronave"
-              />
+              >
+                <i class="pi pi-check-circle text-xs"></i>
+                Apto
+              </div>
+              <div 
+                v-else-if="data.airworthiness === 'not_ok'" 
+                class="flex items-center gap-1 px-2 py-1 rounded-full bg-red-100 text-red-700 text-xs font-medium cursor-pointer hover:bg-red-200 transition-colors"
+                @click="viewPrevuelo(data)"
+              >
+                <i class="pi pi-times-circle text-xs"></i>
+                No Apto
+              </div>
+              <span v-else class="text-slate-400 text-xs">N/A</span>
             </template>
           </Column>
 
@@ -292,6 +305,17 @@ import type { FlightSchedule } from '@/types/schedule'
 const showPrevueloDialog = ref(false)
 const selectedScheduleId = ref<number | null>(null)
 
+const pagination = ref({
+  page: 1,
+  perPage: 20,
+  total: 0,
+})
+
+const sorting = ref({
+  sortField: 'scheduled_date',
+  sortOrder: -1,
+})
+
 const filters = ref({
   date_from: subDays(new Date(), 7) as Date | null,
   date_to: new Date() as Date | null,
@@ -312,7 +336,7 @@ const statusOptions = [
 ]
 
 const schedulesQuery = useQuery({
-  queryKey: computed(() => ['schedules', 'bitacora', filters.value]),
+  queryKey: computed(() => ['schedules', 'bitacora', filters.value, pagination.value.page, pagination.value.perPage, sorting.value]),
   queryFn: async () => {
     const params: Record<string, any> = {}
     
@@ -344,8 +368,14 @@ const schedulesQuery = useQuery({
       params.status = filters.value.status
     }
     
+    params.page = pagination.value.page
+    params.per_page = pagination.value.perPage
+    params.sort_field = sorting.value.sortField
+    params.sort_order = sorting.value.sortOrder === 1 ? 'asc' : 'desc'
+    
     const response = await schedulesApi.getAll(params)
-    return response.data
+    pagination.value.total = response.data.total
+    return response.data.data
   },
   staleTime: 0,
   gcTime: 0,
@@ -468,6 +498,7 @@ const sectorOptions = computed(() => {
 })
 
 function applyFilters() {
+  pagination.value.page = 1
   schedulesQuery.refetch()
 }
 
@@ -483,6 +514,20 @@ function clearFilters() {
     finca_sector_id: null,
     status: null,
   }
+  pagination.value.page = 1
+  schedulesQuery.refetch()
+}
+
+function onPage(event: any) {
+  pagination.value.page = event.page + 1
+  pagination.value.perPage = event.rows
+  schedulesQuery.refetch()
+}
+
+function onSort(event: any) {
+  sorting.value.sortField = event.sortField
+  sorting.value.sortOrder = event.sortOrder
+  pagination.value.page = 1
   schedulesQuery.refetch()
 }
 
