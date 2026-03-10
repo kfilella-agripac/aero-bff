@@ -91,7 +91,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div v-for="(value, key) in cessnaFields" :key="key" class="flex items-center gap-2 p-2 bg-slate-50 rounded">
             <i 
-              :class="prevueloData[key] ? 'pi pi-check text-green-600' : 'pi pi-times text-red-600'"
+              :class="prevueloData[key] === 'sat' ? 'pi pi-check text-green-600' : 'pi pi-times text-red-600'"
               class="text-sm"
             ></i>
             <span class="text-sm text-slate-700">{{ value }}</span>
@@ -106,7 +106,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div v-for="(value, key) in thrushFields" :key="key" class="flex items-center gap-2 p-2 bg-slate-50 rounded">
             <i 
-              :class="prevueloData[key] ? 'pi pi-check text-green-600' : 'pi pi-times text-red-600'"
+              :class="prevueloData[key] === 'sat' ? 'pi pi-check text-green-600' : 'pi pi-times text-red-600'"
               class="text-sm"
             ></i>
             <span class="text-sm text-slate-700">{{ value }}</span>
