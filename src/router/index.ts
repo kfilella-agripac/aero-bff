@@ -90,12 +90,6 @@ const router = createRouter({
           component: () => import('@/views/zonas/ZonasView.vue'),
           meta: { requiresAdmin: true },
         },
-        {
-          path: 'sectors',
-          name: 'sectors',
-          component: () => import('@/views/sectors/SectorsView.vue'),
-          meta: { requiresAdmin: true },
-        },
       ],
     },
   ],
