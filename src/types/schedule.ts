@@ -18,6 +18,19 @@ export interface ValidationResult {
   warnings: ValidationError[]
 }
 
+export interface Flight {
+  id: number
+  flight_schedule_id: number
+  flight_number: number
+  tacometro_salida: number
+  tacometro_llegada: number
+  duration?: number
+  hectares?: number
+  notes?: string
+  created_at: string
+  updated_at: string
+}
+
 export interface FlightSchedule {
   id: number
   scheduled_date: string
@@ -43,6 +56,10 @@ export interface FlightSchedule {
   sector?: Sector | null
   zona?: Zona | null
   fincaSector?: FincaSector | null
+  flights?: Flight[]
+  prevuelo_cessna?: any
+  prevuelo_thrush?: any
+  airworthiness?: 'ok' | 'not_ok' | null
   created_at: string
   updated_at: string
 }

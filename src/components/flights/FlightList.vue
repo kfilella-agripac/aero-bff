@@ -1,0 +1,126 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { Flight } from '@/types/schedule'
+import Button from 'primevue/button'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import FlightDialog from './FlightDialog.vue'
+import { flightsApi } from '@/api/flights'
+import { useToast } from 'primevue/usetoast'
+
+const props = defineProps<{
+  scheduleId: number
+  flights: Flight[]
+}>()
+
+const emit = defineEmits(['updated'])
+const toast = useToast()
+
+const showDialog = ref(false)
+const selectedFlight = ref<Flight | null>(null)
+const loading = ref(false)
+
+function formatDuration(decimal: number): string {
+  if (!decimal || decimal < 0) return '00:00'
+  const totalMinutes = Math.round(decimal * 60)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+}
+
+function minutesToHHmm(minutes: number): string {
+  if (minutes === undefined || minutes === null || minutes < 0) return '00:00'
+  const h = Math.floor(minutes / 60)
+  const m = Math.round(minutes % 60)
+  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
+}
+
+function openCreate() {
+  selectedFlight.value = null
+  showDialog.value = true
+}
+
+function openEdit(flight: Flight) {
+  selectedFlight.value = flight
+  showDialog.value = true
+}
+
+async function confirmDelete(flight: Flight) {
+  if (!confirm('¿Está seguro de eliminar este vuelo?')) return
+  
+  loading.value = true
+  try {
+    await flightsApi.delete(flight.id)
+    toast.add({
+      severity: 'success',
+      summary: 'Éxito',
+      detail: 'Vuelo eliminado correctamente',
+      life: 3000
+    })
+    emit('updated')
+  } catch (error) {
+    console.error(error)
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: 'No se pudo eliminar el vuelo',
+      life: 3000
+    })
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="mt-4">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-semibold text-slate-800">Vuelos de la Jornada</h3>
+      <Button 
+        label="Agregar Vuelo" 
+        icon="pi pi-plus" 
+        size="small" 
+        severity="info" 
+        @click="openCreate"
+      />
+    </div>
+
+    <DataTable :value="flights" stripedRows size="small" class="text-sm" sortField="tacometro_salida" :sortOrder="1">
+      <Column field="flight_number" header="#" style="width: 50px" />
+      <Column field="tacometro_salida" header="Taco. Salida" sortable />
+      <Column field="tacometro_llegada" header="Taco. Llegada" sortable />
+      <Column field="hectares" header="Hectáreas">
+        <template #body="{ data }">
+          {{ data.hectares || '-' }}
+        </template>
+      </Column>
+      <Column header="Duración">
+        <template #body="{ data }">
+          {{ data.duration ? minutesToHHmm(data.duration) : formatDuration(data.tacometro_llegada - data.tacometro_salida) }}
+        </template>
+      </Column>
+      <Column field="notes" header="Notas" />
+      <Column header="Acciones" style="width: 100px">
+        <template #body="{ data }">
+          <div class="flex gap-2">
+            <Button icon="pi pi-pencil" text rounded size="small" @click="openEdit(data)" />
+            <Button icon="pi pi-trash" text rounded size="small" severity="danger" @click="confirmDelete(data)" />
+          </div>
+        </template>
+      </Column>
+      <template #empty>
+        <div class="text-center p-4 text-slate-500">
+          No hay vuelos registrados para esta jornada.
+        </div>
+      </template>
+    </DataTable>
+
+    <FlightDialog
+      v-if="showDialog"
+      v-model:visible="showDialog"
+      :schedule-id="scheduleId"
+      :flight="selectedFlight"
+      @saved="emit('updated')"
+    />
+  </div>
+</template>

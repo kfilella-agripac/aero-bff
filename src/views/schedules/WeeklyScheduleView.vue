@@ -51,7 +51,9 @@
           :paginator="true"
           stripedRows
           class="text-sm"
+          v-model:expandedRows="expandedRows"
         >
+            <Column expander style="width: 3rem" />
             <Column field="scheduled_date" header="Fecha" sortable>
               <template #body="{ data }">
                 {{ formatDate(data.scheduled_date) }}
@@ -78,6 +80,16 @@
             <Column field="status" header="Estado" sortable>
               <template #body="{ data }">
                 <Tag :severity="getStatusSeverity(data.status)" :value="data.status" />
+              </template>
+            </Column>
+            <Column header="Prevuelo">
+              <template #body="{ data }">
+                <Tag 
+                  v-if="data.airworthiness" 
+                  :severity="data.airworthiness === 'ok' ? 'success' : 'danger'" 
+                  :value="data.airworthiness === 'ok' ? 'Apto' : 'No Apto'" 
+                />
+                <Tag v-else severity="secondary" value="Pendiente" />
               </template>
             </Column>
             <Column header="Validación">
@@ -121,6 +133,15 @@
                   icon="pi pi-plus"
                   @click="showCreateDialog = true"
                   outlined
+                />
+              </div>
+            </template>
+            <template #expansion="slotProps">
+              <div class="p-4 bg-slate-50 border-b border-slate-200">
+                <FlightList 
+                  :schedule-id="slotProps.data.id" 
+                  :flights="slotProps.data.flights || []" 
+                  @updated="schedulesQuery.refetch()"
                 />
               </div>
             </template>
@@ -185,12 +206,14 @@ import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import Skeleton from 'primevue/skeleton'
 import CreateScheduleDialog from '@/components/schedules/CreateScheduleDialog.vue'
+import FlightList from '@/components/flights/FlightList.vue'
 import type { FlightSchedule } from '@/types/schedule'
 
 const showCreateDialog = ref(false)
 const editingSchedule = ref<FlightSchedule | undefined>(undefined)
 const showValidationDialog = ref(false)
 const selectedSchedule = ref<FlightSchedule | null>(null)
+const expandedRows = ref([])
 
 const currentDate = new Date()
 const currentWeek = ref(getWeekNumber(currentDate))

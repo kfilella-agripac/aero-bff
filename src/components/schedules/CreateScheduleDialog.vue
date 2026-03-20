@@ -735,6 +735,7 @@ const formData = ref({
 
 const errors = ref<Record<string, string>>({})
 const isSubmitting = ref(false)
+const isInternalChange = ref(false)
 
 // Fetch pilots
 const pilotsQuery = useQuery({
@@ -900,13 +901,20 @@ const selectedFincaSector = computed(() => {
 
 // Hectares autocomplete logic
 watch(() => formData.value.finca_id, (newFincaId) => {
+  if (isInternalChange.value) return
+  
   if (newFincaId && selectedFarm.value?.has) {
-    formData.value.hectares = selectedFarm.value.has
+    // Only overwrite if hectares is empty/null or if we want to reset it
+    if (!formData.value.hectares || formData.value.hectares === 0) {
+      formData.value.hectares = selectedFarm.value.has
+    }
   }
   formData.value.finca_sector_id = null
 })
 
 watch(() => formData.value.finca_sector_id, (newSectorId) => {
+  if (isInternalChange.value) return
+
   if (newSectorId && selectedFincaSector.value?.has) {
     formData.value.hectares = selectedFincaSector.value.has
   }
@@ -1170,6 +1178,8 @@ watch(() => props.schedule, async (newSchedule) => {
 async function populateFormForEdit() {
   if (!props.schedule) return
   
+  isInternalChange.value = true
+  
   const scheduleDateStr = props.schedule.scheduled_date
   let scheduleDate: Date
   
@@ -1194,5 +1204,12 @@ async function populateFormForEdit() {
   }
   
   await loadFincaSectorsForEdit()
+  
+  // Use setTimeout to ensure watches triggered by the assignment above are processed 
+  // before we reset the flag, although since they check the flag synchronously 
+  // they should have already bailed out.
+  setTimeout(() => {
+    isInternalChange.value = false
+  }, 0)
 }
 </script>
