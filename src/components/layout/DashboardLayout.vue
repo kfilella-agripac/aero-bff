@@ -80,6 +80,16 @@
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
+                to="/reports"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path.startsWith('/reports') }"
+              >
+                <i class="pi pi-chart-bar text-lg"></i>
+                <span>Reportes</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
                 to="/documents"
                 class="nav-link"
                 :class="{ 'nav-link-active': $route.path === '/documents' }"

@@ -90,6 +90,12 @@ const router = createRouter({
           component: () => import('@/views/zonas/ZonasView.vue'),
           meta: { requiresAdmin: true },
         },
+        {
+          path: 'reports',
+          name: 'reports',
+          component: () => import('@/views/reports/ReportsLayoutView.vue'),
+          meta: { requiresAdmin: true },
+        },
       ],
     },
   ],
