@@ -7,6 +7,12 @@
       </div>
       <div class="flex items-center gap-3">
         <Button
+          label="Vista de Lista"
+          icon="pi pi-list"
+          @click="$router.push('/schedules')"
+          outlined
+        />
+        <Button
           label="Crear Vuelo"
           icon="pi pi-plus"
           @click="showCreateDialog = true"
