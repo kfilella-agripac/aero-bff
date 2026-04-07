@@ -1,6 +1,7 @@
 import apiClient from './apiClient'
 import type {
   FlightSchedule,
+  FlightScheduleSync,
   CreateScheduleDto,
   UpdateScheduleDto,
   ValidationResult,
@@ -36,4 +37,23 @@ export const schedulesApi = {
 
   bulkCreate: (schedules: CreateScheduleDto[]) =>
     apiClient.post('/flight-schedules/bulk', { schedules }),
+
+  // Approval endpoints
+  getApprovalStatus: (id: number) =>
+    apiClient.get<{ schedule: FlightSchedule; flight_count: number }>(`/flight-schedules/${id}/approve`),
+
+  confirmApproval: (id: number) =>
+    apiClient.post<{ schedule: FlightSchedule; sync_record: FlightScheduleSync; message: string }>(
+      `/flight-schedules/${id}/approve`
+    ),
+
+  retrySync: (id: number) =>
+    apiClient.post<{ sync_record: FlightScheduleSync; message: string }>(`/flight-schedules/${id}/retry-sync`),
+
+  getSyncHistory: (id: number) =>
+    apiClient.get<{ schedule_id: number; sync_history: FlightScheduleSync[] }>(`/flight-schedules/${id}/sync-history`),
+
+  // Sync records list
+  getSyncRecords: (scheduleId: number, params?: Record<string, any>) =>
+    apiClient.get<FlightScheduleSync[]>(`/flight-schedules/${scheduleId}/syncs`, { params }),
 }
