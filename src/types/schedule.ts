@@ -18,6 +18,29 @@ export interface ValidationResult {
   warnings: ValidationError[]
 }
 
+export type ApprovalStatus = 'pending' | 'approved' | 'synced'
+
+export interface FlightScheduleSync {
+  id: number
+  flight_schedule_id: number
+  request_url: string
+  request_method: string
+  request_payload: Record<string, unknown>
+  request_headers?: Record<string, string> | null
+  response_status_code?: number | null
+  response_payload?: Record<string, unknown> | null
+  response_headers?: Record<string, string> | null
+  response_time_ms?: number | null
+  status: 'pending' | 'success' | 'failed'
+  retry_count: number
+  error_message?: string | null
+  error_type?: string | null
+  attempted_at?: string | null
+  completed_at?: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface Flight {
   id: number
   flight_schedule_id: number
@@ -45,6 +68,10 @@ export interface FlightSchedule {
   zona_id?: number | null
   hectares?: number
   status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
+  approval_status: ApprovalStatus
+  approved_at?: string | null
+  approved_by_user_id?: number | null
+  sap_code?: string | null
   week_number: number
   year: number
   notes?: string
@@ -57,6 +84,8 @@ export interface FlightSchedule {
   zona?: Zona | null
   fincaSector?: FincaSector | null
   flights?: Flight[]
+  sync_requests?: FlightScheduleSync[]
+  approvedByUser?: { id: number; name: string; email: string } | null
   prevuelo_cessna?: any
   prevuelo_thrush?: any
   airworthiness?: 'ok' | 'not_ok' | null
@@ -90,6 +119,7 @@ export interface UpdateScheduleDto {
   zona_id?: number | null
   hectares?: number
   status?: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
+  approval_status?: ApprovalStatus
   notes?: string
 }
 
