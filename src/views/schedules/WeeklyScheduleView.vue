@@ -83,19 +83,16 @@
                 {{ data.hectares ? `${data.hectares} has` : '-' }}
               </template>
             </Column>
-            <Column field="status" header="Estado" sortable>
-              <template #body="{ data }">
-                <Tag :severity="getStatusSeverity(data.status)" :value="data.status" />
-              </template>
-            </Column>
             <Column header="Prevuelo">
               <template #body="{ data }">
-                <Tag 
-                  v-if="data.airworthiness" 
-                  :severity="data.airworthiness === 'ok' ? 'success' : 'danger'" 
-                  :value="data.airworthiness === 'ok' ? 'Apto' : 'No Apto'" 
-                />
-                <Tag v-else severity="secondary" value="Pendiente" />
+                <div class="cursor-pointer" @click="showPrevueloDetail(data)">
+                  <Tag 
+                    v-if="data.airworthiness" 
+                    :severity="data.airworthiness === 'ok' ? 'success' : 'danger'" 
+                    :value="data.airworthiness === 'ok' ? 'Apto' : 'No Apto'" 
+                  />
+                  <Tag v-else severity="secondary" value="Pendiente" />
+                </div>
               </template>
             </Column>
             <Column header="Validación">
@@ -164,6 +161,12 @@
       @edit-schedule="onEditSchedule"
     />
 
+    <!-- Pre-flight Details Dialog -->
+    <PreFlightDetailDialog
+      v-model:visible="showPrevueloDialog"
+      :schedule="selectedSchedule"
+    />
+
     <!-- Validation Details Dialog -->
     <Dialog
       v-model:visible="showValidationDialog"
@@ -174,9 +177,19 @@
       class="w-full max-w-lg"
     >
       <div v-if="selectedSchedule" class="space-y-4">
-        <div class="flex items-center gap-2">
-          <i class="pi pi-times-circle text-red-600 text-xl"></i>
-          <span class="font-semibold text-red-700">Errores</span>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="pi pi-times-circle text-red-600 text-xl"></i>
+            <span class="font-semibold text-red-700">Errores Detectados</span>
+          </div>
+          <Button 
+            label="Re-validar" 
+            icon="pi pi-refresh" 
+            size="small" 
+            outlined 
+            @click="revalidateSchedule(selectedSchedule)"
+            :loading="isValidating"
+          />
         </div>
 
         <div class="space-y-2">
@@ -212,14 +225,17 @@ import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import Skeleton from 'primevue/skeleton'
 import CreateScheduleDialog from '@/components/schedules/CreateScheduleDialog.vue'
+import PreFlightDetailDialog from '@/components/schedules/PreFlightDetailDialog.vue'
 import FlightList from '@/components/flights/FlightList.vue'
 import type { FlightSchedule } from '@/types/schedule'
 
 const showCreateDialog = ref(false)
 const editingSchedule = ref<FlightSchedule | undefined>(undefined)
 const showValidationDialog = ref(false)
+const showPrevueloDialog = ref(false)
 const selectedSchedule = ref<FlightSchedule | null>(null)
 const expandedRows = ref([])
+const isValidating = ref(false)
 
 const currentDate = new Date()
 const currentWeek = ref(getWeekNumber(currentDate))
@@ -252,7 +268,15 @@ const schedules = computed(() => {
   const data = schedulesQuery.data.value?.schedules
   if (!data) return []
   // Handle case where backend returns object instead of array
-  return Array.isArray(data) ? data : Object.values(data)
+  const list = (Array.isArray(data) ? data : Object.values(data)) as FlightSchedule[]
+  
+  // Sort by date then by id
+  return [...list].sort((a, b) => {
+    const dateA = new Date(a.scheduled_date).getTime()
+    const dateB = new Date(b.scheduled_date).getTime()
+    if (dateA !== dateB) return dateA - dateB
+    return a.id - b.id
+  })
 })
 
 function getWeekNumber(date: Date): number {
@@ -286,16 +310,6 @@ function formatDate(dateString: string) {
   return format(new Date(year, month - 1, day), 'MMM dd, yyyy')
 }
 
-function getStatusSeverity(status: string) {
-  const severityMap: Record<string, string> = {
-    scheduled: 'info',
-    in_progress: 'warn',
-    completed: 'success',
-    cancelled: 'danger',
-  }
-  return severityMap[status] || 'info'
-}
-
 function hasErrors(schedule: FlightSchedule) {
   return schedule.validation_errors?.some(e => e.severity === 'error')
 }
@@ -305,6 +319,28 @@ function showValidationDetails(schedule: FlightSchedule) {
   showValidationDialog.value = true
 }
 
+async function revalidateSchedule(schedule: FlightSchedule) {
+  isValidating.value = true
+  try {
+    const response = await schedulesApi.validate(schedule.id)
+    // Update local state in the dialog
+    if (selectedSchedule.value && selectedSchedule.value.id === schedule.id) {
+      selectedSchedule.value.validation_errors = response.data.errors
+    }
+    // Refresh the whole table to update the "Válido/Inválido" indicators
+    await schedulesQuery.refetch()
+  } catch (error) {
+    console.error('Error revalidating:', error)
+  } finally {
+    isValidating.value = false
+  }
+}
+
+function showPrevueloDetail(schedule: FlightSchedule) {
+  selectedSchedule.value = schedule
+  showPrevueloDialog.value = true
+}
+
 function editSchedule(schedule: FlightSchedule) {
   editingSchedule.value = schedule
   showCreateDialog.value = true
@@ -312,6 +348,7 @@ function editSchedule(schedule: FlightSchedule) {
 
 function onScheduleCreated() {
   showCreateDialog.value = false
+  schedulesQuery.refetch()
 }
 
 function onEditSchedule(schedule: FlightSchedule) {
@@ -322,5 +359,6 @@ function onEditSchedule(schedule: FlightSchedule) {
 function onScheduleUpdated() {
   showCreateDialog.value = false
   editingSchedule.value = undefined
+  schedulesQuery.refetch()
 }
 </script>
