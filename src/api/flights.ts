@@ -24,4 +24,15 @@ export const flightsApi = {
 
   delete: (id: number) =>
     apiClient.delete<{ success: boolean, message: string }>(`/flights/${id}`),
+
+  latestTacometer: (scheduleId: number) =>
+    apiClient.get<{
+      success: boolean,
+      data: {
+        aeronave_tacometer: number,
+        last_flight_tacometer: number | null,
+        aeronave_name: string,
+        registration: string
+      }
+    }>(`/flight-schedules/${scheduleId}/flights/latest-tacometer`),
 }

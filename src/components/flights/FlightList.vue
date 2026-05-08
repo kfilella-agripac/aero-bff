@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import type { Flight } from '@/types/schedule'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
+import Message from 'primevue/message'
 import FlightDialog from './FlightDialog.vue'
 import { flightsApi } from '@/api/flights'
 import { useToast } from 'primevue/usetoast'
@@ -19,6 +20,26 @@ const toast = useToast()
 const showDialog = ref(false)
 const selectedFlight = ref<Flight | null>(null)
 const loading = ref(false)
+const fetchingStatus = ref(false)
+const canAddFlights = ref(true)
+
+onMounted(async () => {
+  await checkStatus()
+})
+
+async function checkStatus() {
+  fetchingStatus.value = true
+  try {
+    const response = await flightsApi.latestTacometer(props.scheduleId)
+    if (response.data.success) {
+      canAddFlights.value = response.data.data.can_add_flights
+    }
+  } catch (error) {
+    console.error('Error checking flight schedule status:', error)
+  } finally {
+    fetchingStatus.value = false
+  }
+}
 
 function formatDuration(decimal: number): string {
   if (!decimal || decimal < 0) return '00:00'
@@ -75,13 +96,21 @@ async function confirmDelete(flight: Flight) {
 <template>
   <div class="mt-4">
     <div class="flex items-center justify-between mb-4">
-      <h3 class="text-lg font-semibold text-slate-800">Vuelos de la Jornada</h3>
+      <div class="flex flex-col">
+        <h3 class="text-lg font-semibold text-slate-800">Vuelos de la Jornada</h3>
+        <p v-if="!canAddFlights && !fetchingStatus" class="text-amber-600 text-xs font-medium flex items-center gap-1">
+          <i class="pi pi-lock text-[10px]"></i>
+          Bloqueado: existen registros de vuelo en programaciones posteriores.
+        </p>
+      </div>
       <Button 
         label="Agregar Vuelo" 
         icon="pi pi-plus" 
         size="small" 
         severity="info" 
         @click="openCreate"
+        :disabled="!canAddFlights || fetchingStatus"
+        :loading="fetchingStatus"
       />
     </div>
 
@@ -103,8 +132,23 @@ async function confirmDelete(flight: Flight) {
       <Column header="Acciones" style="width: 100px">
         <template #body="{ data }">
           <div class="flex gap-2">
-            <Button icon="pi pi-pencil" text rounded size="small" @click="openEdit(data)" />
-            <Button icon="pi pi-trash" text rounded size="small" severity="danger" @click="confirmDelete(data)" />
+            <Button 
+              icon="pi pi-pencil" 
+              text 
+              rounded 
+              size="small" 
+              @click="openEdit(data)" 
+              :disabled="!canAddFlights"
+            />
+            <Button 
+              icon="pi pi-trash" 
+              text 
+              rounded 
+              size="small" 
+              severity="danger" 
+              @click="confirmDelete(data)" 
+              :disabled="!canAddFlights"
+            />
           </div>
         </template>
       </Column>
