@@ -12,6 +12,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    host: true, // Recommended: Expose the server to the local network
+    allowedHosts: [
+      'kfilella-frontend.sape-tunel.org'
+    ],
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
