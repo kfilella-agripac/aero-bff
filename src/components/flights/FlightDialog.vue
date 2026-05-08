@@ -20,8 +20,10 @@ const emit = defineEmits(['update:visible', 'saved'])
 const toast = useToast()
 
 const loading = ref(false)
+const fetchingTaco = ref(false)
 const errors = ref<any>(null)
 const warnings = ref<string[]>([])
+const suggestedTacometro = ref<number | null>(null)
 
 const form = reactive({
   tacometro_salida: null as number | null,
@@ -29,6 +31,20 @@ const form = reactive({
   duration: '00:00',
   hectares: null as number | null,
   notes: '',
+})
+
+// Validation for manual change warning
+const showManualTacoWarning = ref(false)
+
+watch(() => form.tacometro_salida, (newVal) => {
+  if (suggestedTacometro.value !== null && newVal !== null) {
+    // Only show warning if creating a new flight
+    if (!props.flight) {
+      showManualTacoWarning.value = Math.abs(newVal - suggestedTacometro.value) > 0.001
+    }
+  } else {
+    showManualTacoWarning.value = false
+  }
 })
 
 // Conversion Helpers
@@ -66,10 +82,27 @@ watch(() => props.flight, (val) => {
     form.duration = val.duration ? minutesToHHmm(val.duration) : decimalToHHmm(val.tacometro_llegada - val.tacometro_salida)
     form.hectares = val.hectares || null
     form.notes = val.notes || ''
+    suggestedTacometro.value = null // Reset for edit mode
   } else {
     resetForm()
+    fetchSuggestedTachometer()
   }
 }, { immediate: true })
+
+async function fetchSuggestedTachometer() {
+  fetchingTaco.value = true
+  try {
+    const response = await flightsApi.latestTacometer(props.scheduleId)
+    if (response.data.success) {
+      suggestedTacometro.value = response.data.data.aeronave_tacometer
+      form.tacometro_salida = suggestedTacometro.value
+    }
+  } catch (error) {
+    console.error('Error fetching suggested tachometer:', error)
+  } finally {
+    fetchingTaco.value = false
+  }
+}
 
 // Reactive calculation logic
 const isUpdatingFromTaco = ref(false)
@@ -168,7 +201,10 @@ async function handleSave() {
   >
     <div class="flex flex-col gap-4 mt-2">
       <div class="field">
-        <label for="tacometro_salida" class="block font-semibold mb-1">Tacómetro Salida</label>
+        <div class="flex justify-between items-center mb-1">
+          <label for="tacometro_salida" class="block font-semibold">Tacómetro Salida</label>
+          <i v-if="fetchingTaco" class="pi pi-spin pi-spinner text-gray-400 text-sm"></i>
+        </div>
         <InputNumber 
           id="tacometro_salida" 
           v-model="form.tacometro_salida" 
@@ -180,6 +216,12 @@ async function handleSave() {
           placeholder="0.00"
         />
         <small v-if="errors?.tacometro_salida" class="text-red-500">{{ errors.tacometro_salida[0] }}</small>
+        
+        <div v-if="showManualTacoWarning" class="mt-1">
+          <Message severity="warn" :closable="false" class="m-0 py-1 px-2 text-xs">
+            Diferente al valor actual de la aeronave ({{ suggestedTacometro }}).
+          </Message>
+        </div>
       </div>
 
       <div class="field">
