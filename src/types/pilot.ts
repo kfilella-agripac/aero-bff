@@ -5,13 +5,17 @@ import type { User } from './common'
 export interface PilotLicense {
   id: number
   pilot_id: number
-  license_number: string
   aircraft_type: 'cessna' | 'thrush'
-  aircraft_model: string
+  issued_date: string
+  created_at: string
+  updated_at: string
+}
+
+export interface PilotMedicalCertificate {
+  id: number
+  pilot_id: number
   issued_date: string
   expiry_date: string
-  status: 'active' | 'expired' | 'suspended'
-  photo_url?: string
   created_at: string
   updated_at: string
 }
@@ -22,6 +26,7 @@ export interface Pilot {
   user_id: number
   user?: User
   licenses: PilotLicense[]
+  medical_certificates?: PilotMedicalCertificate[]
   deleted_at?: string | null
   created_at: string
   updated_at: string
@@ -29,12 +34,17 @@ export interface Pilot {
 
 export interface PilotLicenseValidation {
   license_id: number
-  license_number: string
   aircraft_type: string
-  aircraft_model: string
+  issued_date: string
+  is_active: boolean
+  urgency: 'ok' | 'warning' | 'critical'
+  message: string
+}
+
+export interface PilotMedicalCertificateValidation {
+  certificate_id: number
   issued_date: string
   expiry_date: string
-  status: string
   is_active: boolean
   is_expired: boolean
   days_until_expiry: number
@@ -46,11 +56,12 @@ export interface PilotDocumentValidation {
   pilot_id: number
   pilot_name: string
   licenses: PilotLicenseValidation[]
+  medical_certificates: PilotMedicalCertificateValidation[]
+  has_active_medical_certificate: boolean
   summary: {
     total_licenses: number
-    active_licenses: number
-    expired_licenses: number
-    expiring_soon: number
+    has_medical_certificate: boolean
+    is_medical_certificate_active: boolean
   }
   authorized_aircraft_types: string[]
 }

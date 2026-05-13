@@ -3,8 +3,8 @@
     <h1 class="text-3xl font-bold mb-6">Verificación de Documentos</h1>
 
     <TabView>
-      <!-- Pilot Licenses Tab -->
-      <TabPanel value="0" header="Licencias de Pilotos">
+      <!-- Pilot Documents Tab -->
+      <TabPanel value="0" header="Documentos de Pilotos">
         <Card>
           <template #content>
             <DataTable
@@ -15,16 +15,31 @@
             >
               <Column field="name" header="Nombre del Piloto" sortable />
               <Column field="user.email" header="Correo" />
-              <Column header="Licencias">
+              <Column header="Documentos">
                 <template #body="{ data }">
-                  <div class="flex gap-1 flex-wrap">
-                    <Tag
-                      v-for="license in data.licenses"
-                      :key="license.id"
-                      :value="license.aircraft_type"
-                      :severity="getLicenseSeverity(license)"
-                    />
-                    <span v-if="!data.licenses?.length" class="text-slate-400 text-sm">Sin licencias</span>
+                  <div class="space-y-2">
+                    <div class="flex gap-1 flex-wrap items-center">
+                      <span class="text-xs font-semibold text-slate-500 uppercase">Habilitaciones:</span>
+                      <Tag
+                        v-for="license in data.licenses"
+                        :key="license.id"
+                        :value="license.aircraft_type.toUpperCase()"
+                        severity="info"
+                      />
+                      <span v-if="!data.licenses?.length" class="text-slate-400 text-xs italic">Sin habilitaciones</span>
+                    </div>
+                    <div class="flex gap-1 flex-wrap items-center">
+                      <span class="text-xs font-semibold text-slate-500 uppercase">Cert. Médico:</span>
+                      <template v-if="data.medical_certificates?.length">
+                        <Tag
+                          v-for="cert in data.medical_certificates"
+                          :key="cert.id"
+                          :value="formatDate(cert.expiry_date)"
+                          :severity="getCertSeverity(cert)"
+                        />
+                      </template>
+                      <span v-else class="text-slate-400 text-xs italic">Sin certificado</span>
+                    </div>
                   </div>
                 </template>
               </Column>
@@ -111,18 +126,27 @@
       </TabPanel>
     </TabView>
 
-    <!-- Pilot License Management Dialog -->
+    <!-- Pilot Document Management Dialog -->
     <Dialog
       v-model:visible="showPilotLicenseDialog"
       modal
-      :header="`Gestionar Licencias - ${selectedPilot?.name}`"
-      :style="{ width: '800px' }"
+      :header="`Gestionar Documentos - ${selectedPilot?.name}`"
+      :style="{ width: '850px' }"
     >
-      <LicenseManager
-        v-if="selectedPilot"
-        :pilot-id="selectedPilot.id"
-        @licenses-updated="onLicensesUpdated"
-      />
+      <TabView v-if="selectedPilot">
+        <TabPanel header="Habilitaciones">
+          <LicenseManager
+            :pilot-id="selectedPilot.id"
+            @licenses-updated="onLicensesUpdated"
+          />
+        </TabPanel>
+        <TabPanel header="Certificado Médico">
+          <MedicalCertificateManager
+            :pilot-id="selectedPilot.id"
+            @certificates-updated="onLicensesUpdated"
+          />
+        </TabPanel>
+      </TabView>
       <template #footer>
         <Button label="Cerrar" @click="showPilotLicenseDialog = false" />
       </template>
@@ -207,8 +231,9 @@ import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import Toast from 'primevue/toast'
 import LicenseManager from '@/components/pilots/LicenseManager.vue'
+import MedicalCertificateManager from '@/components/pilots/MedicalCertificateManager.vue'
 import DocumentUploader from '@/components/documents/DocumentUploader.vue'
-import type { Pilot, PilotLicense } from '@/types/pilot'
+import type { Pilot, PilotMedicalCertificate } from '@/types/pilot'
 import type { Aircraft } from '@/types/aircraft'
 
 const toast = useToast()
@@ -242,7 +267,7 @@ const registrationStatuses = [
 const pilotsQuery = useQuery({
   queryKey: ['pilots'],
   queryFn: async () => {
-    const response = await pilotsApi.getAll()
+    const response = await pilotsApi.getAll({ with: 'licenses,medical_certificates' })
     return response.data
   },
   staleTime: 0,
@@ -286,13 +311,15 @@ function getDateClass(dateString: string) {
   return 'text-green-600'
 }
 
-function getLicenseSeverity(license: PilotLicense) {
-  if (license.status !== 'active') return 'danger'
+function getCertSeverity(cert: PilotMedicalCertificate) {
   // Parse date avoiding timezone shift
-  const datePart = license.expiry_date.split('T')[0]
+  const datePart = cert.expiry_date.split('T')[0]
   const [year, month, day] = datePart.split('-').map(Number)
   const expiryDate = new Date(year, month - 1, day)
   const now = new Date()
+  now.setHours(0, 0, 0, 0)
+  expiryDate.setHours(0, 0, 0, 0)
+  
   const daysUntilExpiry = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
 
   if (daysUntilExpiry < 0) return 'danger'
