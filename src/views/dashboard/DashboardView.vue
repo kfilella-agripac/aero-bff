@@ -78,15 +78,15 @@
         </div>
         <div v-if="expiredQuery.data.value && expiredQuery.data.value.total_expired > 0" class="space-y-3">
           <div
-            v-for="license in expiredQuery.data.value.pilot_licenses"
-            :key="'pl-' + license.pilot_id + '-' + license.license_number"
+            v-for="cert in expiredQuery.data.value.medical_certificates"
+            :key="'mc-' + cert.pilot_id"
             class="p-4 bg-red-50 rounded-lg border border-red-200 hover:shadow-sm transition-shadow cursor-pointer"
             @click="$router.push('/documents')"
           >
             <div class="flex items-center justify-between">
               <div>
-                <p class="font-semibold text-slate-800">{{ license.pilot_name }}</p>
-                <p class="text-sm text-slate-600">Licencia {{ license.aircraft_type }} - {{ license.license_number }}</p>
+                <p class="font-semibold text-slate-800">{{ cert.pilot_name }}</p>
+                <p class="text-sm text-slate-600">Certificado Médico</p>
               </div>
               <Tag severity="danger" value="Vencida" rounded />
             </div>
@@ -124,17 +124,17 @@
         </div>
         <div v-if="expiringQuery.data.value && expiringQuery.data.value.total_expiring > 0" class="space-y-3">
           <div
-            v-for="license in expiringQuery.data.value.pilot_licenses"
-            :key="'pl-' + license.pilot_id + '-' + license.license_number"
+            v-for="cert in expiringQuery.data.value.medical_certificates"
+            :key="'mc-' + cert.pilot_id"
             class="p-4 bg-amber-50 rounded-lg border border-amber-200 hover:shadow-sm transition-shadow cursor-pointer"
             @click="$router.push('/documents')"
           >
             <div class="flex items-center justify-between">
               <div>
-                <p class="font-semibold text-slate-800">{{ license.pilot_name }}</p>
-                <p class="text-sm text-slate-600">Licencia {{ license.aircraft_type }}</p>
+                <p class="font-semibold text-slate-800">{{ cert.pilot_name }}</p>
+                <p class="text-sm text-slate-600">Certificado Médico</p>
               </div>
-              <Tag severity="warn" :value="`${Math.round(license.days_until_expiry)} días`" rounded />
+              <Tag severity="warn" :value="`${Math.round(cert.days_until_expiry)} días`" rounded />
             </div>
           </div>
           <div
@@ -195,14 +195,14 @@
         
         <div v-if="expiredQuery.data.value && expiredQuery.data.value.total_expired > 0" class="space-y-3">
           <div
-            v-for="license in expiredQuery.data.value.pilot_licenses"
-            :key="'dal-' + license.pilot_id + '-' + license.license_number"
+            v-for="cert in expiredQuery.data.value.medical_certificates"
+            :key="'dal-' + cert.pilot_id"
             class="p-3 bg-red-50 rounded-lg border border-red-200"
           >
             <div class="flex items-center justify-between">
               <div>
-                <p class="font-semibold text-slate-800">{{ license.pilot_name }}</p>
-                <p class="text-sm text-slate-600">Licencia {{ license.aircraft_type }}</p>
+                <p class="font-semibold text-slate-800">{{ cert.pilot_name }}</p>
+                <p class="text-sm text-slate-600">Certificado Médico</p>
               </div>
               <Tag severity="danger" value="Vencida" rounded />
             </div>

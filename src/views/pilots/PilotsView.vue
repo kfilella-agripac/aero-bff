@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-3xl font-bold text-slate-800">Gestión de Pilotos</h1>
-        <p class="text-slate-600 mt-1">Administrar cuentas y licencias de pilotos</p>
+        <p class="text-slate-600 mt-1">Administrar cuentas y documentos de pilotos</p>
       </div>
       <Button
         label="Agregar Piloto"
@@ -32,16 +32,16 @@
             />
           </template>
         </Column>
-        <Column header="Licencias">
+        <Column header="Documentos">
           <template #body="{ data }">
             <div class="flex gap-1 flex-wrap items-center">
               <Tag
                 v-for="license in data.licenses"
                 :key="license.id"
-                :value="license.aircraft_type"
-                :severity="getLicenseSeverity(license)"
+                :value="license.aircraft_type.toUpperCase()"
+                severity="info"
               />
-              <span v-if="!data.licenses?.length" class="text-slate-400 text-sm">Sin licencias</span>
+              <span v-if="!data.licenses?.length" class="text-slate-400 text-sm">Sin habilitaciones</span>
               <Button
                 v-if="!data.deleted_at"
                 icon="pi pi-plus-circle"
@@ -50,7 +50,7 @@
                 size="small"
                 severity="info"
                 @click="openLicenseDialog(data)"
-                v-tooltip.top="'Gestionar Licencias'"
+                v-tooltip.top="'Gestionar Documentos'"
                 class="ml-2"
               />
             </div>
@@ -194,18 +194,27 @@
       </template>
     </Dialog>
 
-    <!-- License Management Dialog -->
+    <!-- License & Medical Certificate Management Dialog -->
     <Dialog
       v-model:visible="showLicenseDialog"
       modal
-      :header="`Gestionar Licencias - ${selectedPilotForLicenses?.name}`"
-      :style="{ width: '800px' }"
+      :header="`Gestionar Documentos - ${selectedPilotForLicenses?.name}`"
+      :style="{ width: '850px' }"
     >
-      <LicenseManager
-        v-if="selectedPilotForLicenses"
-        :pilot-id="selectedPilotForLicenses.id"
-        @licenses-updated="onLicensesUpdated"
-      />
+      <TabView v-if="selectedPilotForLicenses">
+        <TabPanel header="Habilitaciones">
+          <LicenseManager
+            :pilot-id="selectedPilotForLicenses.id"
+            @licenses-updated="onLicensesUpdated"
+          />
+        </TabPanel>
+        <TabPanel header="Certificado Médico">
+          <MedicalCertificateManager
+            :pilot-id="selectedPilotForLicenses.id"
+            @certificates-updated="onLicensesUpdated"
+          />
+        </TabPanel>
+      </TabView>
       <template #footer>
         <Button label="Cerrar" @click="showLicenseDialog = false" />
       </template>
@@ -226,8 +235,11 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import TabView from 'primevue/tabview'
+import TabPanel from 'primevue/tabpanel'
 import Toast from 'primevue/toast'
 import LicenseManager from '@/components/pilots/LicenseManager.vue'
+import MedicalCertificateManager from '@/components/pilots/MedicalCertificateManager.vue'
 import type { Pilot } from '@/types/pilot'
 
 const toast = useToast()
@@ -263,18 +275,7 @@ const pilotsQuery = useQuery({
 const pilots = computed(() => pilotsQuery.data.value || [])
 
 function getLicenseSeverity(license: any) {
-  if (!license.status || license.status !== 'active') return 'danger'
-  if (license.expiry_date) {
-    // Parse date avoiding timezone shift
-    const datePart = license.expiry_date.split('T')[0]
-    const [year, month, day] = datePart.split('-').map(Number)
-    const expiry = new Date(year, month - 1, day)
-    const now = new Date()
-    const daysUntil = Math.floor((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-    if (daysUntil < 0) return 'danger'
-    if (daysUntil <= 30) return 'warn'
-  }
-  return 'success'
+  return 'info'
 }
 
 function openCreateDialog() {
