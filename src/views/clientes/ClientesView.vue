@@ -99,6 +99,32 @@
             placeholder="Ingrese código SAP"
           />
         </div>
+
+        <div v-if="!formData.sap_code">
+          <label class="block text-sm font-semibold text-slate-700 mb-2">
+            Justificación Cliente Temporal <span class="text-red-500">*</span>
+          </label>
+          <Textarea
+            v-model="formData.justificacion_temporal"
+            class="w-full"
+            rows="3"
+            placeholder="Justifique por qué este cliente no tiene código SAP"
+            :invalid="!!errors.justificacion_temporal"
+          />
+          <small v-if="errors.justificacion_temporal" class="text-red-500">
+            {{ errors.justificacion_temporal }}
+          </small>
+        </div>
+
+        <div v-if="editingCliente" class="border-t pt-4">
+          <h4 class="text-sm font-semibold text-slate-700 mb-3">Evidencia de Justificación</h4>
+          <DocumentUploader
+            documentable-type="cliente"
+            :documentable-id="editingCliente.id"
+            :initial-documents="clienteDocuments"
+            @documents-updated="onDocumentsUpdated"
+          />
+        </div>
       </div>
 
       <template #footer>
@@ -167,8 +193,10 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import Toast from 'primevue/toast'
-import type { Client } from '@/types/common'
+import DocumentUploader from '@/components/documents/DocumentUploader.vue'
+import type { Document } from '@/api/documents'
 
 const toast = useToast()
 const queryClient = useQueryClient()
@@ -179,10 +207,12 @@ const editingCliente = ref<any | null>(null)
 const deletingCliente = ref<any | null>(null)
 const isSubmitting = ref(false)
 const isDeleting = ref(false)
+const clienteDocuments = ref<Document[]>([])
 
 const formData = ref({
   name: '',
   sap_code: '',
+  justificacion_temporal: '',
 })
 
 const errors = ref<Record<string, string>>({})
@@ -204,19 +234,34 @@ function openCreateDialog() {
   formData.value = {
     name: '',
     sap_code: '',
+    justificacion_temporal: '',
   }
+  clienteDocuments.value = []
   errors.value = {}
   showDialog.value = true
 }
 
-function openEditDialog(cliente: any) {
+async function openEditDialog(cliente: any) {
   editingCliente.value = cliente
   formData.value = {
     name: cliente.name,
     sap_code: cliente.sap_code || '',
+    justificacion_temporal: cliente.justificacion_temporal || '',
   }
   errors.value = {}
   showDialog.value = true
+  
+  try {
+    const response = await clientesApi.getDocuments(cliente.id)
+    clienteDocuments.value = response.data
+  } catch (error) {
+    console.error('Error al cargar documentos:', error)
+    clienteDocuments.value = []
+  }
+}
+
+function onDocumentsUpdated(docs: Document[]) {
+  clienteDocuments.value = docs
 }
 
 function closeDialog() {
@@ -229,6 +274,10 @@ async function handleSubmit() {
   
   if (!formData.value.name.trim()) {
     errors.value.name = 'El nombre es requerido'
+  }
+
+  if (!formData.value.sap_code && !formData.value.justificacion_temporal?.trim()) {
+    errors.value.justificacion_temporal = 'La justificación es obligatoria si no hay código SAP'
   }
 
   if (Object.keys(errors.value).length > 0) return

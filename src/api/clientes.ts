@@ -19,4 +19,12 @@ export const clientesApi = {
 
   restore: (id: number) =>
     apiClient.post(`/clientes/${id}/restore`),
+
+  getDocuments: (id: number) =>
+    apiClient.get(`/documents`, {
+      params: {
+        documentable_type: 'cliente',
+        documentable_id: id,
+      },
+    }),
 }
