@@ -6,17 +6,15 @@ export interface DashboardOverview {
   flights_this_week: number
   flights_today: number
   flights_completed_today: number
-  expired_pilot_licenses: number
+  expired_medical_certificates: number
   expired_aircraft_registrations: number
   critical_alerts: number
 }
 
-export interface ExpiredPilotLicense {
-  type: 'pilot_license'
+export interface ExpiredMedicalCertificate {
+  type: 'medical_certificate'
   pilot_name: string
   pilot_id: number
-  license_number: string
-  aircraft_type: string
   expiry_date: string
   days_expired: number
 }
@@ -32,17 +30,15 @@ export interface ExpiredAircraftRegistration {
 }
 
 export interface ExpiredDocuments {
-  pilot_licenses: ExpiredPilotLicense[]
+  medical_certificates: ExpiredMedicalCertificate[]
   aircraft_registrations: ExpiredAircraftRegistration[]
   total_expired: number
 }
 
-export interface ExpiringPilotLicense {
-  type: 'pilot_license'
+export interface ExpiringMedicalCertificate {
+  type: 'medical_certificate'
   pilot_name: string
   pilot_id: number
-  license_number: string
-  aircraft_type: string
   expiry_date: string
   days_until_expiry: number
   urgency: 'critical' | 'high' | 'medium'
@@ -60,7 +56,7 @@ export interface ExpiringAircraftRegistration {
 }
 
 export interface ExpiringDocuments {
-  pilot_licenses: ExpiringPilotLicense[]
+  medical_certificates: ExpiringMedicalCertificate[]
   aircraft_registrations: ExpiringAircraftRegistration[]
   total_expiring: number
   days: number

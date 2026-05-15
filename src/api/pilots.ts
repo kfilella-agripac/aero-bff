@@ -1,5 +1,5 @@
 import apiClient from './apiClient'
-import type { Pilot, PilotDocumentValidation, PilotLicense } from '@/types/pilot'
+import type { Pilot, PilotDocumentValidation, PilotLicense, PilotMedicalCertificate } from '@/types/pilot'
 
 export const pilotsApi = {
   getAll: (params?: Record<string, any>) =>
@@ -44,4 +44,20 @@ export const pilotsApi = {
 
   restoreLicense: (pilotId: number, licenseId: number) =>
     apiClient.post<PilotLicense>(`/pilotos/${pilotId}/licenses/${licenseId}/restore`),
+
+  // Medical Certificate methods
+  getMedicalCertificates: (pilotId: number) =>
+    apiClient.get<PilotMedicalCertificate[]>(`/pilotos/${pilotId}/medical-certificates`),
+
+  createMedicalCertificate: (pilotId: number, data: any) =>
+    apiClient.post<PilotMedicalCertificate>(`/pilotos/${pilotId}/medical-certificates`, data),
+
+  updateMedicalCertificate: (pilotId: number, certId: number, data: any) =>
+    apiClient.put<PilotMedicalCertificate>(`/pilotos/${pilotId}/medical-certificates/${certId}`, data),
+
+  deleteMedicalCertificate: (pilotId: number, certId: number) =>
+    apiClient.delete(`/pilotos/${pilotId}/medical-certificates/${certId}`),
+
+  restoreMedicalCertificate: (pilotId: number, certId: number) =>
+    apiClient.post<PilotMedicalCertificate>(`/pilotos/${pilotId}/medical-certificates/${certId}/restore`),
 }
