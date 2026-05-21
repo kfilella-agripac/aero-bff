@@ -7,6 +7,7 @@ import Column from 'primevue/column'
 import Message from 'primevue/message'
 import FlightDialog from './FlightDialog.vue'
 import { flightsApi } from '@/api/flights'
+import { schedulesApi } from '@/api/schedules'
 import { useToast } from 'primevue/usetoast'
 
 const props = defineProps<{
@@ -22,6 +23,8 @@ const selectedFlight = ref<Flight | null>(null)
 const loading = ref(false)
 const fetchingStatus = ref(false)
 const canAddFlights = ref(true)
+const isAuthorized = ref(true)
+const operationWarnings = ref<string[]>([])
 
 onMounted(async () => {
   await checkStatus()
@@ -30,10 +33,17 @@ onMounted(async () => {
 async function checkStatus() {
   fetchingStatus.value = true
   try {
-    const response = await flightsApi.latestTacometer(props.scheduleId)
-    if (response.data.success) {
-      canAddFlights.value = response.data.data.can_add_flights
+    const [tacoResponse, opResponse] = await Promise.all([
+      flightsApi.latestTacometer(props.scheduleId),
+      schedulesApi.getOperationStatus(props.scheduleId)
+    ])
+
+    if (tacoResponse.data.success) {
+      canAddFlights.value = tacoResponse.data.data.can_add_flights
     }
+
+    isAuthorized.value = opResponse.data.is_authorized
+    operationWarnings.value = opResponse.data.warnings
   } catch (error) {
     console.error('Error checking flight schedule status:', error)
   } finally {
@@ -95,6 +105,17 @@ async function confirmDelete(flight: Flight) {
 
 <template>
   <div class="mt-4">
+    <div v-if="!isAuthorized" class="mb-4">
+      <Message severity="warn" icon="pi pi-exclamation-triangle" :closable="false">
+        <div class="flex flex-col gap-1">
+          <span class="font-bold">Advertencia de Operación:</span>
+          <ul class="list-disc list-inside m-0 text-sm">
+            <li v-for="w in operationWarnings" :key="w">{{ w }}</li>
+          </ul>
+        </div>
+      </Message>
+    </div>
+
     <div class="flex items-center justify-between mb-4">
       <div class="flex flex-col">
         <h3 class="text-lg font-semibold text-slate-800">Vuelos de la Jornada</h3>
@@ -109,7 +130,7 @@ async function confirmDelete(flight: Flight) {
         size="small" 
         severity="info" 
         @click="openCreate"
-        :disabled="!canAddFlights || fetchingStatus"
+        :disabled="!canAddFlights || !isAuthorized || fetchingStatus"
         :loading="fetchingStatus"
       />
     </div>

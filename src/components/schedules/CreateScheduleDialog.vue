@@ -844,14 +844,18 @@ const validPilotsForAircraft = computed(() => {
 
   return pilotsQuery.data.value
     .map((pilot: Pilot) => {
-      const license = pilot.licenses?.find(
+      // 1. Must have a license for the specific aircraft type (permanent since May 2026)
+      const hasLicense = pilot.licenses?.some(
         (l) => l.aircraft_type === aircraftType
       )
 
-      const isValid = license &&
-        license.status === 'active' &&
-        license.expiry_date &&
-        new Date(license.expiry_date) > new Date()
+      // 2. Must have at least one active medical certificate
+      const hasMedical = pilot.medical_certificates?.some((cert) => {
+        const expiryDate = new Date(cert.expiry_date)
+        return expiryDate >= new Date()
+      })
+
+      const isValid = hasLicense && hasMedical
 
       return {
         value: pilot.id,

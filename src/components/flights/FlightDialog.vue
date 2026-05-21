@@ -7,6 +7,7 @@ import InputText from 'primevue/inputtext'
 import InputMask from 'primevue/inputmask'
 import Message from 'primevue/message'
 import { flightsApi } from '@/api/flights'
+import { schedulesApi } from '@/api/schedules'
 import { useToast } from 'primevue/usetoast'
 import type { Flight } from '@/types/schedule'
 
@@ -21,8 +22,11 @@ const toast = useToast()
 
 const loading = ref(false)
 const fetchingTaco = ref(false)
+const fetchingStatus = ref(false)
 const errors = ref<any>(null)
 const warnings = ref<string[]>([])
+const operationWarnings = ref<string[]>([])
+const isAuthorized = ref(true)
 const suggestedTacometro = ref<number | null>(null)
 
 const form = reactive({
@@ -83,11 +87,28 @@ watch(() => props.flight, (val) => {
     form.hectares = val.hectares || null
     form.notes = val.notes || ''
     suggestedTacometro.value = null // Reset for edit mode
+    isAuthorized.value = true // Always authorized for edits
+    operationWarnings.value = []
   } else {
     resetForm()
     fetchSuggestedTachometer()
+    fetchOperationStatus()
   }
 }, { immediate: true })
+
+async function fetchOperationStatus() {
+  if (!props.scheduleId) return
+  fetchingStatus.value = true
+  try {
+    const response = await schedulesApi.getOperationStatus(props.scheduleId)
+    isAuthorized.value = response.data.is_authorized
+    operationWarnings.value = response.data.warnings
+  } catch (error) {
+    console.error('Error fetching operation status:', error)
+  } finally {
+    fetchingStatus.value = false
+  }
+}
 
 async function fetchSuggestedTachometer() {
   fetchingTaco.value = true
@@ -199,6 +220,15 @@ async function handleSave() {
     modal 
     :style="{ width: '450px' }"
   >
+    <div v-if="!isAuthorized && !flight" class="mb-4">
+      <Message severity="error" icon="pi pi-ban" :closable="false">
+        <div class="font-bold mb-1">Operación no autorizada</div>
+        <ul class="list-disc list-inside text-sm m-0">
+          <li v-for="w in operationWarnings" :key="w">{{ w }}</li>
+        </ul>
+      </Message>
+    </div>
+
     <div class="flex flex-col gap-4 mt-2">
       <div class="field">
         <div class="flex justify-between items-center mb-1">
@@ -282,7 +312,13 @@ async function handleSave() {
 
     <template #footer>
       <Button label="Cancelar" icon="pi pi-times" text @click="emit('update:visible', false)" />
-      <Button label="Guardar" icon="pi pi-check" :loading="loading" @click="handleSave" />
+      <Button 
+        label="Guardar" 
+        icon="pi pi-check" 
+        :loading="loading" 
+        :disabled="!isAuthorized && !flight"
+        @click="handleSave" 
+      />
     </template>
   </Dialog>
 </template>

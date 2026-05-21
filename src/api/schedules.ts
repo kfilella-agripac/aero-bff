@@ -32,6 +32,9 @@ export const schedulesApi = {
   validate: (id: number) =>
     apiClient.get<ValidationResult>(`/flight-schedules/${id}/validate`),
 
+  getOperationStatus: (id: number) =>
+    apiClient.get<{ is_authorized: boolean; warnings: string[] }>(`/flight-schedules/${id}/operation-status`),
+
   checkConflicts: (params: ConflictCheckParams) =>
     apiClient.get<ConflictResponse>('/flight-schedules/conflicts', { params }),
 
