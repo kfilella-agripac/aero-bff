@@ -165,113 +165,142 @@
       </div>
     </div>
 
-    <!-- Data Table -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-      <div v-if="schedulesQuery.isLoading.value" class="p-6">
-        <Skeleton height="400px" borderRadius="12px" />
-      </div>
-      <div v-else>
+    <!-- Data Display (Grouped) -->
+    <div v-if="schedulesQuery.isLoading.value" class="p-6 bg-white rounded-xl border border-slate-200">
+      <Skeleton height="400px" borderRadius="12px" />
+    </div>
+    <div v-else-if="schedulesQuery.isError.value" class="bg-white rounded-xl border border-red-200 p-12 text-center">
+      <i class="pi pi-exclamation-circle text-6xl text-red-300 mb-4 block"></i>
+      <h3 class="text-xl font-bold text-slate-800 mb-2">Error al cargar la bitácora</h3>
+      <p class="text-slate-600 mb-6">{{ (schedulesQuery.error.value as any)?.message || 'Ha ocurrido un error inesperado al recuperar los datos.' }}</p>
+      <Button label="Reintentar" icon="pi pi-refresh" @click="schedulesQuery.refetch()" />
+    </div>
+    <div v-else-if="groupedSchedules.length > 0" class="flex flex-col gap-8">
+      <div v-for="group in groupedSchedules" :key="group.date" class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+        <!-- Group Header (Date) -->
+        <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="pi pi-calendar text-blue-600 font-bold"></i>
+            <h2 class="text-lg font-bold text-slate-800">{{ group.humanDate }}</h2>
+          </div>
+          <Tag :value="`${group.items.length} ${group.items.length === 1 ? 'Vuelo' : 'Vuelos'}`" severity="secondary" rounded />
+        </div>
+
+        <!-- Group Table -->
         <DataTable
-          :value="schedules"
-          :rows="pagination.perPage"
-          :paginator="true"
-          :rowsPerPageOptions="[10, 20, 50, 100]"
-          :totalRecords="pagination.total"
-          :lazy="true"
-          :first="(pagination.page - 1) * pagination.perPage"
-          @page="onPage"
-          @sort="onSort"
-          :sortField="sorting.sortField"
-          :sortOrder="sorting.sortOrder"
+          :value="group.items"
           stripedRows
-          class="text-sm"
+          class="text-sm border-none"
+          responsiveLayout="scroll"
         >
-          <Column field="scheduled_date" header="Fecha" sortable>
+          <Column header="Piloto" class="w-1/4">
             <template #body="{ data }">
-              {{ formatDate(data.scheduled_date) }}
+              <span class="font-bold text-blue-700 text-base">{{ data.piloto?.name || '-' }}</span>
             </template>
           </Column>
-          <Column field="code" header="Código" sortable>
+          <Column header="Aeronave" class="w-1/4">
             <template #body="{ data }">
-              {{ data.code || '-' }}
-            </template>
-          </Column>
-          <Column field="pista.name" header="Pista" sortable>
-            <template #body="{ data }">
-              {{ data.pista?.name || '-' }}
-            </template>
-          </Column>
-          <Column field="piloto.name" header="Piloto" sortable>
-            <template #body="{ data }">
-              {{ data.piloto?.name || '-' }}
-            </template>
-          </Column>
-          <Column field="aeronave.name" header="Aeronave" sortable>
-            <template #body="{ data }">
-              <div class="flex items-center gap-2">
-                <span>{{ data.aeronave?.name || '-' }}</span>
-                <span v-if="data.aeronave?.registration" class="text-xs text-slate-500">
-                  ({{ data.aeronave.registration }})
+              <div class="flex flex-col">
+                <span class="font-bold text-slate-800">{{ data.aeronave?.name || '-' }}</span>
+                <span v-if="data.aeronave?.registration" class="text-xs text-slate-500 font-semibold">
+                  {{ data.aeronave.registration }}
                 </span>
               </div>
             </template>
           </Column>
-          <Column header="Finca" sortable field="finca.name">
+          <Column field="pista.name" header="Pista">
             <template #body="{ data }">
               <div class="flex items-center gap-1">
-                <span>{{ data.finca?.name || '-' }}</span>
-                <span v-if="data.finca_sector" class="text-slate-500 text-xs">
-                  ({{ data.finca_sector.name }})
+                <i class="pi pi-map text-slate-400 text-xs"></i>
+                <span>{{ data.pista?.name || '-' }}</span>
+              </div>
+            </template>
+          </Column>
+          <Column header="Finca">
+            <template #body="{ data }">
+              <div class="flex flex-col">
+                <div class="flex items-center gap-1 text-slate-700">
+                  <i class="pi pi-map-marker text-slate-400 text-xs"></i>
+                  <span>{{ data.finca?.name || '-' }}</span>
+                </div>
+                <span v-if="data.finca_sector" class="text-slate-500 text-[11px] ml-4 italic">
+                  Sector: {{ data.finca_sector.name }}
                 </span>
               </div>
             </template>
           </Column>
-          <Column field="hectares" header="Hectáreas" sortable>
+          <Column header="Hectáreas">
             <template #body="{ data }">
-              {{ data.hectares ? `${data.hectares} has` : '-' }}
+              <span v-if="data.hectares" class="font-medium text-slate-600">{{ data.hectares }} has</span>
+              <span v-else class="text-slate-400">-</span>
             </template>
           </Column>
-          <Column field="zona.name" header="Zona" sortable>
-            <template #body="{ data }">
-              {{ data.zona?.name || '-' }}
-            </template>
-          </Column>
-          <Column field="status" header="Estado" sortable>
-            <template #body="{ data }">
-              <Tag :severity="getStatusSeverity(data.status)" :value="getStatusLabel(data.status)" />
-            </template>
-          </Column>
-<Column header="Prevuelo">
+          <Column header="Vuelos" class="text-center" style="width: 100px">
             <template #body="{ data }">
               <div 
-                v-if="data.airworthiness === 'ok'" 
-                class="flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-medium cursor-pointer hover:bg-green-200 transition-colors"
-                @click="viewPrevuelo(data)"
+                class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold cursor-pointer hover:bg-blue-100 transition-all border border-blue-100 shadow-sm"
+                @click="viewFlightLogs(data)"
               >
-                <i class="pi pi-check-circle text-xs"></i>
-                Apto
+                <i class="pi pi-map"></i>
+                <span>{{ data.flights?.length || 0 }}</span>
               </div>
-              <div 
-                v-else-if="data.airworthiness === 'not_ok'" 
-                class="flex items-center gap-1 px-2 py-1 rounded-full bg-red-100 text-red-700 text-xs font-medium cursor-pointer hover:bg-red-200 transition-colors"
-                @click="viewPrevuelo(data)"
-              >
-                <i class="pi pi-times-circle text-xs"></i>
-                No Apto
-              </div>
-              <span v-else class="text-slate-400 text-xs">N/A</span>
             </template>
           </Column>
-
-          <template #empty>
-            <div class="text-center py-12">
-              <i class="pi pi-book text-6xl text-slate-300 mb-4 block"></i>
-              <p class="text-slate-500 font-medium">No hay registros para los filtros seleccionados</p>
-            </div>
-          </template>
+          <Column header="Prevuelo" style="width: 80px" class="text-center">
+            <template #body="{ data }">
+              <div class="flex justify-center">
+                <div 
+                  v-if="data.airworthiness === 'ok'" 
+                  class="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 text-green-700 cursor-pointer hover:bg-green-200 transition-colors shadow-sm"
+                  v-tooltip.top="'Prevuelo Apto - Ver detalles'"
+                  @click="viewPrevuelo(data)"
+                >
+                  <i class="pi pi-eye text-sm"></i>
+                </div>
+                <div 
+                  v-else-if="data.airworthiness === 'not_ok'" 
+                  class="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-700 cursor-pointer hover:bg-red-200 transition-colors shadow-sm"
+                  v-tooltip.top="'Prevuelo No Apto - Ver detalles'"
+                  @click="viewPrevuelo(data)"
+                >
+                  <i class="pi pi-eye text-sm"></i>
+                </div>
+                <span v-else class="text-slate-300">
+                  <i class="pi pi-eye text-sm"></i>
+                </span>
+              </div>
+            </template>
+          </Column>
         </DataTable>
       </div>
+
+      <!-- Main Paginator -->
+      <div class="bg-white rounded-xl border border-slate-200 p-2 flex justify-center shadow-sm">
+        <Paginator
+          :first="(pagination.page - 1) * pagination.perPage"
+          :rows="pagination.perPage"
+          :totalRecords="pagination.total"
+          :rowsPerPageOptions="[5, 10, 20, 30]"
+          @page="onPage"
+          template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
+          currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} días con vuelos"
+        />
+      </div>
     </div>
+
+    <!-- Empty State -->
+    <div v-else class="bg-white rounded-xl border border-slate-200 py-16 text-center">
+      <i class="pi pi-book text-6xl text-slate-200 mb-4 block"></i>
+      <p class="text-slate-500 font-medium">No hay registros para los filtros seleccionados</p>
+    </div>
+
+    <!-- Flight Logs Viewer Dialog -->
+    <FlightLogsViewerDialog
+      v-model:visible="showFlightLogsDialog"
+      :flights="selectedFlights"
+      :pilot-name="selectedPilotName"
+      :aircraft-name="selectedAircraftName"
+    />
 
     <!-- Prevuelo Viewer Dialog -->
     <PrevueloViewerDialog
@@ -285,6 +314,7 @@
 import { ref, computed, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { format, subDays } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { schedulesApi } from '@/api/schedules'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
@@ -299,15 +329,21 @@ import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
+import Paginator from 'primevue/paginator'
 import PrevueloViewerDialog from '@/components/bitacora/PrevueloViewerDialog.vue'
-import type { FlightSchedule } from '@/types/schedule'
+import FlightLogsViewerDialog from '@/components/bitacora/FlightLogsViewerDialog.vue'
+import type { FlightSchedule, Flight } from '@/types/schedule'
 
 const showPrevueloDialog = ref(false)
+const showFlightLogsDialog = ref(false)
 const selectedScheduleId = ref<number | null>(null)
+const selectedFlights = ref<Flight[]>([])
+const selectedPilotName = ref('')
+const selectedAircraftName = ref('')
 
 const pagination = ref({
   page: 1,
-  perPage: 20,
+  perPage: 5, // Default to 5 days per page
   total: 0,
 })
 
@@ -317,7 +353,7 @@ const sorting = ref({
 })
 
 const filters = ref({
-  date_from: subDays(new Date(), 7) as Date | null,
+  date_from: subDays(new Date(), 30) as Date | null, // Increase range to 30 days
   date_to: new Date() as Date | null,
   piloto_id: null as number | null,
   aeronave_id: null as number | null,
@@ -372,8 +408,10 @@ const schedulesQuery = useQuery({
     params.per_page = pagination.value.perPage
     params.sort_field = sorting.value.sortField
     params.sort_order = sorting.value.sortOrder === 1 ? 'asc' : 'desc'
+    params.paginate_by_date = true
     
     const response = await schedulesApi.getAll(params)
+    console.log('Bitacora API Response:', response.data)
     pagination.value.total = response.data.total
     return response.data.data
   },
@@ -382,6 +420,53 @@ const schedulesQuery = useQuery({
 })
 
 const schedules = computed(() => schedulesQuery.data.value || [])
+
+const groupedSchedules = computed(() => {
+  if (!schedules.value || !schedules.value.length) return []
+
+  const groups: Record<string, any> = {}
+
+  schedules.value.forEach((s: FlightSchedule) => {
+    if (!s.scheduled_date) return
+    
+    const dateKey = s.scheduled_date.split('T')[0]
+    if (!groups[dateKey]) {
+      groups[dateKey] = {
+        date: dateKey,
+        humanDate: formatHumanDate(dateKey),
+        items: []
+      }
+    }
+    groups[dateKey].items.push(s)
+  })
+
+  // Sort groups by date descending
+  const sortedGroups = Object.values(groups).sort((a, b) => b.date.localeCompare(a.date))
+
+  // Sort items within each group: Pilot ASC, then Aircraft ASC
+  sortedGroups.forEach(group => {
+    group.items.sort((a: FlightSchedule, b: FlightSchedule) => {
+      const pilotA = a.piloto?.name || ''
+      const pilotB = b.piloto?.name || ''
+      const pilotCmp = pilotA.localeCompare(pilotB)
+      
+      if (pilotCmp !== 0) return pilotCmp
+
+      const aircraftA = a.aeronave?.name || ''
+      const aircraftB = b.aeronave?.name || ''
+      return aircraftA.localeCompare(aircraftB)
+    })
+  })
+
+  return sortedGroups
+})
+
+function formatHumanDate(dateString: string) {
+  const [year, month, day] = dateString.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  const formatted = format(date, "eeee dd 'de' MMMM 'del' yyyy", { locale: es })
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+}
 
 // Pilots
 const pilotsQuery = useQuery({
@@ -534,6 +619,13 @@ function onSort(event: any) {
 function viewPrevuelo(schedule: FlightSchedule) {
   selectedScheduleId.value = schedule.id
   showPrevueloDialog.value = true
+}
+
+function viewFlightLogs(schedule: FlightSchedule) {
+  selectedFlights.value = schedule.flights || []
+  selectedPilotName.value = schedule.piloto?.name || '-'
+  selectedAircraftName.value = `${schedule.aeronave?.name} (${schedule.aeronave?.registration})`
+  showFlightLogsDialog.value = true
 }
 
 function formatDate(dateString: string) {
