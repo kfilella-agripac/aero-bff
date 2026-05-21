@@ -14,6 +14,9 @@
       <TabPanel header="Operaciones">
         <OperationsReports />
       </TabPanel>
+      <TabPanel header="Planificación">
+        <PlanningReport />
+      </TabPanel>
     </TabView>
   </div>
 </template>
@@ -25,6 +28,7 @@ import ReportsDashboard from './ReportsDashboardView.vue'
 import AircraftReports from './AircraftReportsView.vue'
 import PilotReports from './PilotReportsView.vue'
 import OperationsReports from './OperationsReportsView.vue'
+import PlanningReport from './PlanningReportView.vue'
 </script>
 
 <style scoped>

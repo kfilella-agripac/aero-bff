@@ -121,6 +121,64 @@ export interface ProductivityData {
   }>
 }
 
+export interface PlanningFilters {
+  date_from?: string
+  date_to?: string
+  aeronave_ids?: number[]
+  piloto_ids?: number[]
+  cliente_ids?: number[]
+  finca_ids?: number[]
+  sector_ids?: number[]
+  zona_ids?: number[]
+}
+
+export interface PlanningSchedule {
+  id: number
+  scheduled_date: string
+  code: string
+  piloto_id: number
+  aeronave_id: number
+  finca_id: number
+  sector_id: number | null
+  finca_sector_id: number | null
+  zona_id: number | null
+  hectares: string | number
+  status: string
+  piloto?: { name: string }
+  aeronave?: { name: string; registration: string }
+  finca?: { name: string; cliente?: { name: string } }
+  finca_sector?: { name: string }
+  sector?: { name: string }
+  zona?: { name: string }
+}
+
+export interface PlanningChartData {
+  date: string
+  hectares: number
+  piloto_id?: number
+  piloto_name?: string
+  aeronave_id?: number
+  aeronave_name?: string
+  cliente_id?: number
+  cliente_name?: string
+}
+
+export interface PlanningReportResponse {
+  success: boolean
+  data: {
+    schedules: PlanningSchedule[]
+    charts: {
+      by_pilot: PlanningChartData[]
+      by_aircraft: PlanningChartData[]
+      by_client: PlanningChartData[]
+    }
+  }
+  period: {
+    from: string
+    to: string
+  }
+}
+
 export const reportsApi = {
   // Aircraft Reports
   getAircraftSummary(filters?: ReportFilters) {
@@ -167,6 +225,14 @@ export const reportsApi = {
 
   getProductivityReport(filters?: ReportFilters) {
     return apiClient.get('/reports/operations/productivity', { params: filters })
+  },
+
+  getPlanningReport(filters?: PlanningFilters): Promise<PlanningReportResponse> {
+    return apiClient.get('/reports/planning', { params: filters })
+  },
+
+  downloadPlanningPdf(data: any): Promise<any> {
+    return apiClient.post('/reports/planning/pdf', data, { responseType: 'blob' })
   },
 
   // Dashboard
