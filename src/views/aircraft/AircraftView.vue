@@ -90,19 +90,23 @@
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Nombre *</label>
-            <InputText v-model="formData.name" class="w-full" placeholder="Nombre de la aeronave" />
+            <InputText v-model="formData.name" :invalid="!!errors.name" class="w-full" placeholder="Nombre de la aeronave" />
+            <small v-if="errors.name" class="text-red-500 block mt-1">{{ errors.name }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Modelo *</label>
-            <InputText v-model="formData.model" class="w-full" placeholder="ej., Cessna 206" />
+            <InputText v-model="formData.model" :invalid="!!errors.model" class="w-full" placeholder="ej., Cessna 206" />
+            <small v-if="errors.model" class="text-red-500 block mt-1">{{ errors.model }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Tipo de Aeronave *</label>
-            <Dropdown v-model="formData.aircraft_type" :options="aircraftTypes" optionLabel="label" optionValue="value" placeholder="Seleccionar tipo" class="w-full" />
+            <Dropdown v-model="formData.aircraft_type" :invalid="!!errors.aircraft_type" :options="aircraftTypes" optionLabel="label" optionValue="value" placeholder="Seleccionar tipo" class="w-full" />
+            <small v-if="errors.aircraft_type" class="text-red-500 block mt-1">{{ errors.aircraft_type }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Matrícula *</label>
-            <InputText v-model="formData.registration" class="w-full" placeholder="ej., HC-ABC" />
+            <InputText v-model="formData.registration" :invalid="!!errors.registration" class="w-full" placeholder="ej., HC-ABC" />
+            <small v-if="errors.registration" class="text-red-500 block mt-1">{{ errors.registration }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Estado de Matrícula</label>
@@ -110,19 +114,23 @@
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Tacómetro *</label>
-            <InputText v-model="formData.tacometro" type="number" class="w-full" placeholder="Horas de vuelo" />
+            <InputText v-model="formData.tacometro" type="number" :invalid="!!errors.tacometro" class="w-full" placeholder="Horas de vuelo" />
+            <small v-if="errors.tacometro" class="text-red-500 block mt-1">{{ errors.tacometro }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Capacidad Combustible (gal) *</label>
-            <InputText v-model="formData.fuel_cap" type="number" class="w-full" placeholder="Galones" />
+            <InputText v-model="formData.fuel_cap" type="number" :invalid="!!errors.fuel_cap" class="w-full" placeholder="Galones" />
+            <small v-if="errors.fuel_cap" class="text-red-500 block mt-1">{{ errors.fuel_cap }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Capacidad Agua (L) *</label>
-            <InputText v-model="formData.water_cap" type="number" class="w-full" placeholder="Litros" />
+            <InputText v-model="formData.water_cap" type="number" :invalid="!!errors.water_cap" class="w-full" placeholder="Litros" />
+            <small v-if="errors.water_cap" class="text-red-500 block mt-1">{{ errors.water_cap }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Capacidad Mezcla (L) *</label>
-            <InputText v-model="formData.mixture_cap" type="number" class="w-full" placeholder="Litros" />
+            <InputText v-model="formData.mixture_cap" type="number" :invalid="!!errors.mixture_cap" class="w-full" placeholder="Litros" />
+            <small v-if="errors.mixture_cap" class="text-red-500 block mt-1">{{ errors.mixture_cap }}</small>
           </div>
           <div>
             <label class="block text-sm font-semibold text-slate-700 mb-2">Vencimiento de Matrícula</label>
@@ -330,6 +338,12 @@ async function handleSubmit() {
     queryClient.invalidateQueries({ queryKey: ['aircraft'] })
     closeDialog()
   } catch (error: any) {
+    if (error.response?.status === 422 && error.response?.data?.errors) {
+      const apiErrors = error.response.data.errors
+      Object.keys(apiErrors).forEach((key) => {
+        errors.value[key] = apiErrors[key][0]
+      })
+    }
     toast.add({ severity: 'error', summary: 'Error', detail: error.response?.data?.message || 'Error al guardar aeronave', life: 5000 })
   } finally {
     isSubmitting.value = false
