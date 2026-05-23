@@ -17,6 +17,9 @@
       <TabPanel header="Planificación">
         <PlanningReport />
       </TabPanel>
+      <TabPanel header="Cumplimiento Pistas">
+        <PistaPlanningReport />
+      </TabPanel>
     </TabView>
   </div>
 </template>
@@ -29,6 +32,7 @@ import AircraftReports from './AircraftReportsView.vue'
 import PilotReports from './PilotReportsView.vue'
 import OperationsReports from './OperationsReportsView.vue'
 import PlanningReport from './PlanningReportView.vue'
+import PistaPlanningReport from './PistaPlanningReport.vue'
 </script>
 
 <style scoped>

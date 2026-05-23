@@ -91,6 +91,12 @@ const router = createRouter({
           meta: { requiresAdmin: true },
         },
         {
+          path: 'settings',
+          name: 'settings',
+          component: () => import('@/views/SettingsView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
           path: 'reports',
           name: 'reports',
           component: () => import('@/views/reports/ReportsLayoutView.vue'),
