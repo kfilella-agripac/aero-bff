@@ -2,39 +2,51 @@
   <div class="pista-planning-report">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
       <div>
-        <h2 class="text-xl font-bold text-slate-800">Cumplimiento por Pistas</h2>
-        <p class="text-sm text-slate-500">Planificado vs Ejecutado y diferencia de hectáreas</p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex flex-col">
-          <label class="text-xs font-semibold text-slate-500 mb-1">Desde</label>
-          <Calendar v-model="filters.date_from" dateFormat="yy-mm-dd" class="w-40" />
-        </div>
-        <div class="flex flex-col">
-          <label class="text-xs font-semibold text-slate-500 mb-1">Hasta</label>
-          <Calendar v-model="filters.date_to" dateFormat="yy-mm-dd" class="w-40" />
-        </div>
-        <div class="flex flex-col">
-          <label class="text-xs font-semibold text-slate-500 mb-1">Pistas</label>
-          <MultiSelect
-            v-model="filters.pista_ids"
-            :options="pistasOptions"
-            optionLabel="name"
-            optionValue="id"
-            placeholder="Todas las pistas"
-            class="w-64"
-          />
-        </div>
-        <Button
-          label="Filtrar"
-          icon="pi pi-filter"
-          @click="loadReport"
-          :loading="loading"
-          class="mt-auto"
-        />
+        <h2 class="text-2xl font-black text-slate-800 tracking-tight">Cumplimiento por Pistas</h2>
+        <p class="text-sm text-slate-500 font-medium">Análisis de ejecución planificada vs real</p>
       </div>
     </div>
+
+    <!-- Filters Section -->
+    <Card class="mb-6 shadow-sm border border-slate-200 overflow-hidden">
+      <template #content>
+        <div class="space-y-6">
+          <!-- Date Range Selector -->
+          <div>
+            <label class="text-sm font-bold text-slate-700 mb-3 block uppercase tracking-wider">Selección de Periodo</label>
+            <DateRangeSelector v-model="dateRange" @apply="loadReport" />
+          </div>
+
+          <!-- Other Filters -->
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex flex-wrap items-end gap-4">
+              <div class="flex flex-col gap-2 min-w-[300px]">
+                <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Filtrar por Pistas</label>
+                <MultiSelect
+                  v-model="filters.pista_ids"
+                  :options="pistasOptions"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Todas las pistas"
+                  display="chip"
+                  filter
+                  class="w-full p-fluid"
+                  @change="loadReport"
+                />
+              </div>
+              <Button
+                label="Actualizar Reporte"
+                icon="pi pi-refresh"
+                @click="loadReport"
+                :loading="loading"
+                severity="primary"
+                class="font-bold"
+              />
+            </div>
+          </div>
+        </div>
+      </template>
+    </Card>
 
     <!-- Summary Cards -->
     <div v-if="summary" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -176,7 +188,7 @@
 import { ref, onMounted, reactive } from 'vue'
 import { reportsApi, type PistaPlanningItem } from '@/api/reports'
 import { pistasApi } from '@/api/pistas'
-import Calendar from 'primevue/calendar'
+import DateRangeSelector from '@/components/reports/DateRangeSelector.vue'
 import MultiSelect from 'primevue/multiselect'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
@@ -191,9 +203,12 @@ const summary = ref<any>(null)
 const expandedRows = ref([])
 const pistasOptions = ref([])
 
+const dateRange = ref({
+  dateFrom: new Date(new Date().setDate(new Date().getDate() - 7)),
+  dateTo: new Date(),
+})
+
 const filters = reactive({
-  date_from: new Date(new Date().setDate(new Date().getDate() - 7)),
-  date_to: new Date(),
   pista_ids: [] as number[]
 })
 
@@ -209,10 +224,15 @@ async function loadPistas() {
 async function loadReport() {
   loading.value = true
   try {
-    const params = {
-      date_from: format(filters.date_from, 'yyyy-MM-dd'),
-      date_to: format(filters.date_to, 'yyyy-MM-dd'),
+    const params: any = {
       pista_ids: filters.pista_ids.length > 0 ? filters.pista_ids : undefined
+    }
+
+    if (dateRange.value.dateFrom) {
+      params.date_from = format(dateRange.value.dateFrom, 'yyyy-MM-dd')
+    }
+    if (dateRange.value.dateTo) {
+      params.date_to = format(dateRange.value.dateTo, 'yyyy-MM-dd')
     }
 
     const res = await reportsApi.getPistaPlanning(params)

@@ -6,7 +6,8 @@
 - **Nuevo Módulo de Configuración**: Vista `SettingsView.vue` para gestionar los destinatarios de los correos semanales y permitir el envío manual de reportes.
 - **Vista de Cumplimiento por Pistas**:
     - Integración de `PistaPlanningReport.vue` en el módulo de reportes.
-    - Filtros por fecha y selección múltiple de pistas.
+    - Filtros avanzados: Integración de `DateRangeSelector` con periodos predefinidos (Hoy, Esta Semana, Este Mes, etc.).
+    - Selección múltiple de pistas.
     - Visualización de KPIs (Hectáreas Planificadas, Ejecutadas, Faltantes y % de Cumplimiento).
     - Detalle expandible por cada item de planificación.
 - **Estandarización de Métricas**: El cumplimiento se calcula primordialmente por hectáreas, mostrando el cumplimiento por schedule como dato secundario.
