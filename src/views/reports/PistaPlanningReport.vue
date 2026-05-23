@@ -8,42 +8,27 @@
     </div>
 
     <!-- Filters Section -->
-    <div class="bg-white p-4 border border-slate-200 rounded-xl shadow-sm mb-6">
-      <div class="flex flex-wrap items-end gap-4">
-        <!-- Date Selector (Customized for one row) -->
-        <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Periodo y Fechas</label>
-          <div class="flex items-center gap-2">
-            <DateRangeSelector v-model="dateRange" @apply="loadReport" class="!p-0 !m-0 !shadow-none !bg-transparent !border-none compact-selector" />
+    <div class="mb-6">
+      <DateRangeSelector v-model="dateRange" @apply="loadReport">
+        <template #extra>
+          <div class="flex-1 min-w-[250px]">
+            <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">
+              <i class="pi pi-map-marker mr-1.5"></i>Pistas
+            </label>
+            <MultiSelect
+              v-model="filters.pista_ids"
+              :options="pistasOptions"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Todas las pistas"
+              display="chip"
+              filter
+              class="w-full p-fluid"
+              @change="loadReport"
+            />
           </div>
-        </div>
-
-        <!-- Pista Selector -->
-        <div class="flex flex-col gap-1 flex-1 min-w-[200px] max-w-[400px]">
-          <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Selección de Pistas</label>
-          <MultiSelect
-            v-model="filters.pista_ids"
-            :options="pistasOptions"
-            optionLabel="name"
-            optionValue="id"
-            placeholder="Todas las pistas"
-            display="chip"
-            filter
-            class="w-full p-fluid !py-0.5"
-            @change="loadReport"
-          />
-        </div>
-
-        <!-- Refresh Button -->
-        <Button
-          icon="pi pi-refresh"
-          @click="loadReport"
-          :loading="loading"
-          severity="primary"
-          v-tooltip.top="'Actualizar Reporte'"
-          class="!h-[42px] w-[42px] flex-shrink-0"
-        />
-      </div>
+        </template>
+      </DateRangeSelector>
     </div>
 
     <!-- Summary Cards -->
@@ -274,38 +259,5 @@ onMounted(() => {
 <style scoped>
 .pista-planning-report {
   @apply space-y-4;
-}
-
-:deep(.compact-selector) {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  gap: 1.5rem !important;
-}
-
-:deep(.compact-selector > div) {
-  margin-bottom: 0 !important;
-}
-
-:deep(.compact-selector .flex-wrap.gap-1.5) {
-  gap: 0.25rem !important;
-}
-
-:deep(.compact-selector .p-button.p-button-small) {
-  padding: 0.25rem 0.5rem !important;
-  font-size: 0.7rem !important;
-}
-
-:deep(.compact-selector .p-datepicker) {
-  width: 140px !important;
-}
-
-:deep(.compact-selector .p-inputtext) {
-  padding: 0.375rem 0.75rem !important;
-  font-size: 0.875rem !important;
-}
-
-:deep(.compact-selector .flex.gap-2.mb-0.5) {
-  display: none !important; /* Hide internal filter/clear buttons as we have our own refresh */
 }
 </style>
