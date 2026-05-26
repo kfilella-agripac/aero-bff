@@ -204,7 +204,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import { format } from 'date-fns'
-import * as XLSX from 'xlsx'
+import { utils, writeFile } from 'xlsx'
 
 const loading = ref(false)
 const exportingPdf = ref(false)
@@ -344,18 +344,18 @@ function exportExcel() {
   });
 
   // Create Workbook
-  const wb = XLSX.utils.book_new();
+  const wb = utils.book_new();
 
   // Create RESUMEN sheet
-  const ws1 = XLSX.utils.aoa_to_sheet([summaryHeaders, ...summaryData]);
-  XLSX.utils.book_append_sheet(wb, ws1, "RESUMEN");
+  const ws1 = utils.aoa_to_sheet([summaryHeaders, ...summaryData]);
+  utils.book_append_sheet(wb, ws1, "RESUMEN");
 
   // Create DATOS sheet
-  const ws2 = XLSX.utils.aoa_to_sheet([detailHeaders, ...detailData]);
-  XLSX.utils.book_append_sheet(wb, ws2, "DATOS");
+  const ws2 = utils.aoa_to_sheet([detailHeaders, ...detailData]);
+  utils.book_append_sheet(wb, ws2, "DATOS");
 
   // Export File
-  XLSX.writeFile(wb, `cumplimiento_pistas_${format(new Date(), 'yyyyMMdd')}.xlsx`);
+  writeFile(wb, `cumplimiento_pistas_${format(new Date(), 'yyyyMMdd')}.xlsx`);
 }
 
 function formatHectares(val: number) {

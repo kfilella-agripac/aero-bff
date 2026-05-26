@@ -347,7 +347,7 @@ import { fincasApi } from '@/api/fincas'
 import { zonaApi } from '@/api/zonas'
 import { pistasApi } from '@/api/pistas'
 import { Bar } from 'vue-chartjs'
-import * as XLSX from 'xlsx'
+import { utils, writeFile } from 'xlsx'
 import {
   Chart as ChartJS,
   Title,
@@ -638,10 +638,10 @@ const exportExcel = () => {
     s.status
   ])
 
-  const wb = XLSX.utils.book_new()
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...data])
-  XLSX.utils.book_append_sheet(wb, ws, 'Planificación')
-  XLSX.writeFile(wb, `reporte_planificacion_${new Date().toISOString().split('T')[0]}.xlsx`)
+  const wb = utils.book_new()
+  const ws = utils.aoa_to_sheet([headers, ...data])
+  utils.book_append_sheet(wb, ws, 'Planificación')
+  writeFile(wb, `reporte_planificacion_${new Date().toISOString().split('T')[0]}.xlsx`)
   
   toast.add({
     severity: 'success',
