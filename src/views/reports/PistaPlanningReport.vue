@@ -5,6 +5,23 @@
         <h2 class="text-2xl font-black text-slate-800 tracking-tight">Cumplimiento por Pistas</h2>
         <p class="text-sm text-slate-500 font-medium">Análisis de ejecución planificada vs real</p>
       </div>
+
+      <div class="flex gap-2">
+        <Button
+          label="Exportar Excel"
+          icon="pi pi-file-excel"
+          severity="success"
+          @click="exportExcel"
+          :loading="loading"
+        />
+        <Button
+          label="Exportar PDF"
+          icon="pi pi-file-pdf"
+          severity="danger"
+          @click="exportPDF"
+          :loading="loading || exportingPdf"
+        />
+      </div>
     </div>
 
     <!-- Filters Section -->
@@ -111,7 +128,7 @@
       </Column>
       <Column field="missing_hectares" header="Faltantes" sortable class="text-right">
         <template #body="{ data }">
-          <span :class="data.missing_hectares > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'">
+          <span :class="data.missing_hectares >= 0.01 ? 'text-rose-600 font-bold' : 'text-slate-400'">
             {{ formatHectares(data.missing_hectares) }}
           </span>
         </template>
@@ -128,12 +145,20 @@
             <Column field="code" header="Código" class="text-xs font-bold text-blue-600" />
             <Column field="piloto.name" header="Piloto" class="text-xs" />
             <Column field="aeronave.registration" header="Aeronave" class="text-xs" />
-            <Column field="planned_hectares" header="Plan. Hec." class="text-right text-xs" />
-            <Column field="executed_hectares" header="Ejec. Hec." class="text-right text-xs font-bold" />
+            <Column field="planned_hectares" header="Plan. Hec." class="text-right text-xs">
+              <template #body="{ data }">
+                {{ formatHectares(data.planned_hectares) }}
+              </template>
+            </Column>
+            <Column field="executed_hectares" header="Ejec. Hec." class="text-right text-xs font-bold">
+              <template #body="{ data }">
+                {{ formatHectares(data.executed_hectares) }}
+              </template>
+            </Column>
             <Column field="difference" header="Dif." class="text-right text-xs">
               <template #body="slotProps">
-                <span :class="slotProps.data.difference > 0 ? 'text-rose-500 font-bold' : 'text-slate-300'">
-                  {{ slotProps.data.difference }}
+                <span :class="slotProps.data.difference >= 0.01 ? 'text-rose-500 font-bold' : 'text-slate-300'">
+                  {{ formatHectares(slotProps.data.difference) }}
                 </span>
               </template>
             </Column>
@@ -179,8 +204,10 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import { format } from 'date-fns'
+import * as XLSX from 'xlsx'
 
 const loading = ref(false)
+const exportingPdf = ref(false)
 const reportData = ref<PistaPlanningItem[]>([])
 const summary = ref<any>(null)
 const expandedRows = ref([])
@@ -226,6 +253,109 @@ async function loadReport() {
   } finally {
     loading.value = false
   }
+}
+
+function exportPDF() {
+  exportingPdf.value = true
+  try {
+    const params: any = {
+      pista_ids: filters.pista_ids.length > 0 ? filters.pista_ids : undefined
+    }
+
+    if (dateRange.value.dateFrom) {
+      params.date_from = format(dateRange.value.dateFrom, 'yyyy-MM-dd')
+    }
+    if (dateRange.value.dateTo) {
+      params.date_to = format(dateRange.value.dateTo, 'yyyy-MM-dd')
+    }
+
+    reportsApi.downloadPistaPlanningPdf(params).then(res => {
+      const url = window.URL.createObjectURL(new Blob([res.data]))
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `cumplimiento_pistas_${format(new Date(), 'yyyyMMdd')}.pdf`)
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    }).finally(() => {
+      exportingPdf.value = false
+    })
+  } catch (error) {
+    console.error('Error exporting PDF:', error)
+    exportingPdf.value = false
+  }
+}
+
+function exportExcel() {
+  if (reportData.value.length === 0) return
+
+  // Data for SHEET1: Summary
+  const summaryHeaders = [
+    "Pista", 
+    "Schedules Ejecutados", 
+    "Schedules Planificados", 
+    "% Cumplimiento Schedules", 
+    "Hectareas Planificadas", 
+    "Hectareas Ejecutadas", 
+    "% Cumplimiento Hectareas", 
+    "Hectareas Faltantes"
+  ];
+  
+  const summaryData = reportData.value.map(pista => [
+    pista.name,
+    pista.executed_schedules,
+    pista.total_schedules,
+    `${pista.schedule_compliance_percentage}%`,
+    pista.planned_hectares,
+    pista.executed_hectares,
+    `${pista.compliance_percentage}%`,
+    pista.missing_hectares
+  ]);
+
+  // Data for SHEET2: Details
+  const detailHeaders = [
+    "Pista",
+    "Fecha",
+    "Codigo",
+    "Piloto",
+    "Aeronave",
+    "Plan. Hec.",
+    "Ejec. Hec.",
+    "Dif.",
+    "Estado"
+  ];
+
+  const detailData: any[] = [];
+  reportData.value.forEach(pista => {
+    pista.schedules.forEach(s => {
+      detailData.push([
+        pista.name,
+        s.scheduled_date.split('T')[0],
+        s.code,
+        s.piloto?.name || 'N/A',
+        s.aeronave?.registration || 'N/A',
+        s.planned_hectares,
+        s.executed_hectares,
+        s.difference,
+        s.is_executed ? 'EJECUTADO' : 'PENDIENTE'
+      ]);
+    });
+  });
+
+  // Create Workbook
+  const wb = XLSX.utils.book_new();
+
+  // Create RESUMEN sheet
+  const ws1 = XLSX.utils.aoa_to_sheet([summaryHeaders, ...summaryData]);
+  XLSX.utils.book_append_sheet(wb, ws1, "RESUMEN");
+
+  // Create DATOS sheet
+  const ws2 = XLSX.utils.aoa_to_sheet([detailHeaders, ...detailData]);
+  XLSX.utils.book_append_sheet(wb, ws2, "DATOS");
+
+  // Export File
+  XLSX.writeFile(wb, `cumplimiento_pistas_${format(new Date(), 'yyyyMMdd')}.xlsx`);
 }
 
 function formatHectares(val: number) {

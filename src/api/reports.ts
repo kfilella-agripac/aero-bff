@@ -130,6 +130,7 @@ export interface PlanningFilters {
   finca_ids?: number[]
   sector_ids?: number[]
   zona_ids?: number[]
+  pista_ids?: number[]
 }
 
 export interface PlanningSchedule {
@@ -150,6 +151,7 @@ export interface PlanningSchedule {
   finca_sector?: { name: string }
   sector?: { name: string }
   zona?: { name: string }
+  pista?: { name: string }
 }
 
 export interface PlanningChartData {
@@ -289,6 +291,10 @@ export const reportsApi = {
   // Pista Planning Report
   getPistaPlanning(params?: PistaPlanningParams) {
     return apiClient.get<PistaPlanningResponse>('/reports/planning/pistas', { params })
+  },
+
+  downloadPistaPlanningPdf(params?: PistaPlanningParams) {
+    return apiClient.post('/reports/planning/pistas/pdf', params, { responseType: 'blob' })
   },
 
   sendWeeklyReport(data?: { week?: number; year?: number }) {
