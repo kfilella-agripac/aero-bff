@@ -2,22 +2,22 @@
   <div class="reports-module">
     <!-- Tab Navigation -->
     <TabView>
-      <TabPanel header="Dashboard">
+      <TabPanel value="0" header="Dashboard">
         <ReportsDashboard />
       </TabPanel>
-      <TabPanel header="Aeronaves">
+      <TabPanel value="1" header="Aeronaves">
         <AircraftReports />
       </TabPanel>
-      <TabPanel header="Pilotos">
+      <TabPanel value="2" header="Pilotos">
         <PilotReports />
       </TabPanel>
-      <TabPanel header="Operaciones">
+      <TabPanel value="3" header="Operaciones">
         <OperationsReports />
       </TabPanel>
-      <TabPanel header="Planificación">
+      <TabPanel value="4" header="Planificación">
         <PlanningReport />
       </TabPanel>
-      <TabPanel header="Cumplimiento Pistas">
+      <TabPanel value="5" header="Cumplimiento Pistas">
         <PistaPlanningReport />
       </TabPanel>
     </TabView>

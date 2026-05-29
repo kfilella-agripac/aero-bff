@@ -79,7 +79,10 @@ import Toast from 'primevue/toast'
 
 const toast = useToast()
 
-const filters = ref({
+const filters = ref<{
+  dateFrom: Date | undefined
+  dateTo: Date | undefined
+}>({
   dateFrom: undefined,
   dateTo: undefined,
 })
@@ -93,16 +96,6 @@ function formatHours(hours: number): string {
 
 function formatNumber(num: number): string {
   return num.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
-}
-
-function formatDate(dateStr: string): string {
-  if (!dateStr) return '-'
-  const date = new Date(dateStr)
-  return date.toLocaleDateString('es-ES', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
 }
 
 async function loadData() {

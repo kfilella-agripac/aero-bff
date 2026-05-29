@@ -210,8 +210,8 @@ const loading = ref(false)
 const exportingPdf = ref(false)
 const reportData = ref<PistaPlanningItem[]>([])
 const summary = ref<any>(null)
-const expandedRows = ref([])
-const pistasOptions = ref([])
+const expandedRows = ref<any[]>([])
+const pistasOptions = ref<any[]>([])
 
 const dateRange = ref({
   dateFrom: new Date(new Date().setDate(new Date().getDate() - 7)),
@@ -388,6 +388,6 @@ onMounted(() => {
 
 <style scoped>
 .pista-planning-report {
-  @apply space-y-4;
+  margin-top: 1rem;
 }
 </style>

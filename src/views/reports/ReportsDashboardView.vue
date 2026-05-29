@@ -268,7 +268,6 @@ import DateRangeSelector from '@/components/reports/DateRangeSelector.vue'
 import ProgressSpinner from 'primevue/progressspinner'
 import Message from 'primevue/message'
 import Card from 'primevue/card'
-import Button from 'primevue/button'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 
@@ -539,21 +538,6 @@ const hectaresByZoneChartData = computed(() => {
   }
 })
 
-// Computed: Average Hours Per Flight
-const calculateAvgHoursPerFlight = computed(() => {
-  if (!dashboardData.value || !dashboardData.value.kpis || dashboardData.value.kpis.total_flights === 0) return 0
-  return dashboardData.value.kpis.total_hours / dashboardData.value.kpis.total_flights
-})
-
-// Computed: Average Hours Per Day
-const calculateAvgHoursPerDay = computed(() => {
-  if (!dashboardData.value || !dashboardData.value.date_from || !dashboardData.value.date_to) return 0
-  const startDate = new Date(dashboardData.value.date_from)
-  const endDate = new Date(dashboardData.value.date_to)
-  const days = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
-  return days > 0 ? dashboardData.value.kpis.total_hours / days : 0
-})
-
 // Methods
 async function loadDashboardData() {
   loading.value = true
@@ -634,17 +618,6 @@ function formatHours(hours: number): string {
 
 function formatNumber(num: number): string {
   return num.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
-}
-
-function formatDate(dateStr: string): string {
-  if (!dateStr) return '-'
-  const date = new Date(dateStr)
-  if (isNaN(date.getTime())) return '-'
-  return date.toLocaleDateString('es-ES', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
 }
 
 // Lifecycle

@@ -89,7 +89,10 @@ import Toast from 'primevue/toast'
 
 const toast = useToast()
 
-const filters = ref({
+const filters = ref<{
+  dateFrom: Date | undefined
+  dateTo: Date | undefined
+}>({
   dateFrom: undefined,
   dateTo: undefined,
 })

@@ -20,7 +20,7 @@
 
     <div v-if="isEditMode" class="mb-4">
       <TabView>
-        <TabPanel header="Detalles del Vuelo">
+        <TabPanel value="0" header="Detalles del Vuelo">
           <form @submit.prevent="handleSubmit" class="space-y-4 pt-4">
       <!-- Code -->
       <div>
@@ -311,7 +311,7 @@
         </form>
         </TabPanel>
 
-        <TabPanel header="Documentos">
+        <TabPanel value="1" header="Documentos">
           <div class="pt-4">
             <DocumentUploader
               :documentable-type="documentableType"

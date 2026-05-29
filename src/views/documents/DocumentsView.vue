@@ -134,13 +134,13 @@
       :style="{ width: '850px' }"
     >
       <TabView v-if="selectedPilot">
-        <TabPanel header="Habilitaciones">
+        <TabPanel value="0" header="Habilitaciones">
           <LicenseManager
             :pilot-id="selectedPilot.id"
             @licenses-updated="onLicensesUpdated"
           />
         </TabPanel>
-        <TabPanel header="Certificado Médico">
+        <TabPanel value="1" header="Certificado Médico">
           <MedicalCertificateManager
             :pilot-id="selectedPilot.id"
             @certificates-updated="onLicensesUpdated"

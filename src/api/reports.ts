@@ -1,3 +1,4 @@
+import type { AxiosResponse } from 'axios'
 import apiClient from './apiClient'
 
 export interface ReportFilters {
@@ -280,20 +281,20 @@ export const reportsApi = {
     return apiClient.get('/reports/operations/productivity', { params: filters })
   },
 
-  getPlanningReport(filters?: PlanningFilters): Promise<PlanningReportResponse> {
+  getPlanningReport(filters?: PlanningFilters): Promise<AxiosResponse<PlanningReportResponse>> {
     return apiClient.get('/reports/planning', { params: filters })
   },
 
-  downloadPlanningPdf(data: any): Promise<any> {
+  downloadPlanningPdf(data: any): Promise<AxiosResponse<any>> {
     return apiClient.post('/reports/planning/pdf', data, { responseType: 'blob' })
   },
 
   // Pista Planning Report
-  getPistaPlanning(params?: PistaPlanningParams) {
+  getPistaPlanning(params?: PistaPlanningParams): Promise<AxiosResponse<PistaPlanningResponse>> {
     return apiClient.get<PistaPlanningResponse>('/reports/planning/pistas', { params })
   },
 
-  downloadPistaPlanningPdf(params?: PistaPlanningParams) {
+  downloadPistaPlanningPdf(params?: PistaPlanningParams): Promise<AxiosResponse<any>> {
     return apiClient.post('/reports/planning/pistas/pdf', params, { responseType: 'blob' })
   },
 

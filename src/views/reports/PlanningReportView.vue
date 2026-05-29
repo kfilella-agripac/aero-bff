@@ -339,7 +339,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Toast from 'primevue/toast'
 import DateRangeSelector from '@/components/reports/DateRangeSelector.vue'
-import { reportsApi, type PlanningFilters, type PlanningReportResponse } from '@/api/reports'
+import { reportsApi, type PlanningReportResponse } from '@/api/reports'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
 import { clientesApi } from '@/api/clientes'
@@ -348,6 +348,9 @@ import { zonaApi } from '@/api/zonas'
 import { pistasApi } from '@/api/pistas'
 import { Bar } from 'vue-chartjs'
 import { utils, writeFile } from 'xlsx'
+import type { Pilot } from '@/types/pilot'
+import type { Aircraft } from '@/types/aircraft'
+import type { Client, Farm, Zona, Pista } from '@/types/common'
 import {
   Chart as ChartJS,
   Title,
@@ -386,12 +389,12 @@ const filters = ref<any>({
 })
 
 const options = reactive({
-  pilots: [],
-  aircraft: [],
-  clients: [],
-  fincas: [],
-  zonas: [],
-  pistas: [],
+  pilots: [] as Pilot[],
+  aircraft: [] as Aircraft[],
+  clients: [] as Client[],
+  fincas: [] as Farm[],
+  zonas: [] as Zona[],
+  pistas: [] as Pista[],
 })
 
 // Load initial options
@@ -436,7 +439,7 @@ const loadData = async () => {
     }
 
     const response = await reportsApi.getPlanningReport(params)
-    // response.data is { success, data, period }
+    // response.data is PlanningReportResponse
     reportData.value = response.data.data
   } catch (error) {
     toast.add({
@@ -483,7 +486,7 @@ const colors = [
   '#ec4899', '#06b6d4', '#84cc16', '#64748b', '#f97316'
 ]
 
-const getChartData = (data: any[], nameKey: string, idKey: string) => {
+const getChartData = (data: any[], nameKey: string) => {
   if (!data || data.length === 0) return null
 
   const dates = [...new Set(data.map(d => d.date))].sort()
@@ -507,15 +510,15 @@ const getChartData = (data: any[], nameKey: string, idKey: string) => {
 }
 
 const pilotChartData = computed(() => 
-  getChartData(reportData.value?.charts?.by_pilot || [], 'piloto_name', 'piloto_id')
+  getChartData(reportData.value?.charts?.by_pilot || [], 'piloto_name')
 )
 
 const aircraftChartData = computed(() => 
-  getChartData(reportData.value?.charts?.by_aircraft || [], 'aeronave_name', 'aeronave_id')
+  getChartData(reportData.value?.charts?.by_aircraft || [], 'aeronave_name')
 )
 
 const clientChartData = computed(() => 
-  getChartData(reportData.value?.charts?.by_client || [], 'cliente_name', 'cliente_id')
+  getChartData(reportData.value?.charts?.by_client || [], 'cliente_name')
 )
 
 // Accumulated Calculations
