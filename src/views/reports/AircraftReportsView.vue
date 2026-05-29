@@ -25,7 +25,7 @@
               optionValue="value"
               placeholder="Todos"
               class="w-full"
-              @change="loadData"
+              @change="() => loadData()"
             />
           </div>
         </div>

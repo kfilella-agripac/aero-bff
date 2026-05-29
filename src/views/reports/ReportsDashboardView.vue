@@ -11,7 +11,7 @@
         <!-- Period Selector Buttons -->
         <DateRangeSelector
           v-model="dashboardFilters"
-          @apply="loadDashboardData"
+          @apply="() => loadDashboardData()"
         />
       </div>
     </div>

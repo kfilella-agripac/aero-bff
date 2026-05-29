@@ -41,7 +41,7 @@
               display="chip"
               filter
               class="w-full p-fluid"
-              @change="loadReport"
+              @change="() => loadReport()"
             />
           </div>
         </template>

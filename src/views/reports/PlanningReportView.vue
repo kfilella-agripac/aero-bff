@@ -50,7 +50,7 @@
                   class="w-full p-fluid p-inputtext-sm"
                   display="chip"
                   filter
-                  @change="loadData"
+                  @change="() => loadData()"
                 />
               </div>
 
@@ -65,7 +65,7 @@
                   class="w-full p-fluid p-inputtext-sm"
                   display="chip"
                   filter
-                  @change="loadData"
+                  @change="() => loadData()"
                 />
               </div>
 
@@ -80,7 +80,7 @@
                   class="w-full p-fluid p-inputtext-sm"
                   display="chip"
                   filter
-                  @change="loadData"
+                  @change="() => loadData()"
                 />
               </div>
 
@@ -95,7 +95,7 @@
                   class="w-full p-fluid p-inputtext-sm"
                   display="chip"
                   filter
-                  @change="loadData"
+                  @change="() => loadData()"
                 />
               </div>
 
@@ -110,7 +110,7 @@
                   class="w-full p-fluid p-inputtext-sm"
                   display="chip"
                   filter
-                  @change="loadData"
+                  @change="() => loadData()"
                 />
               </div>
 
@@ -125,7 +125,7 @@
                   class="w-full p-fluid p-inputtext-sm"
                   display="chip"
                   filter
-                  @change="loadData"
+                  @change="() => loadData()"
                 />
               </div>
             </div>

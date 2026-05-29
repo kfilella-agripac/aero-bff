@@ -205,13 +205,13 @@
         <TabPanel value="0" header="Habilitaciones">
           <LicenseManager
             :pilot-id="selectedPilotForLicenses.id"
-            @licenses-updated="onLicensesUpdated"
+            @licenses-updated="() => onLicensesUpdated()"
           />
         </TabPanel>
         <TabPanel value="1" header="Certificado Médico">
           <MedicalCertificateManager
             :pilot-id="selectedPilotForLicenses.id"
-            @certificates-updated="onLicensesUpdated"
+            @certificates-updated="() => onLicensesUpdated()"
           />
         </TabPanel>
       </TabView>

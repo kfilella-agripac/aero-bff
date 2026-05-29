@@ -207,7 +207,7 @@
               <FlightList
                 :schedule-id="data.id"
                 :flights="data.flights"
-                @updated="onFlightUpdated"
+                @updated="() => onFlightUpdated()"
               />
             </div>
             <div v-else class="text-center py-4 text-surface-500">
@@ -223,7 +223,7 @@
     <ApproveScheduleDialog
       v-model:visible="approveDialogVisible"
       :schedule-id="selectedScheduleId"
-      @approved="onScheduleApproved"
+      @approved="() => onScheduleApproved()"
     />
 
     <!-- Sync History Dialog -->
