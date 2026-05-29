@@ -9,10 +9,10 @@
 
       <div class="flex gap-2">
         <Button
-          label="Exportar CSV"
+          label="Exportar Excel"
           icon="pi pi-file-excel"
           severity="success"
-          @click="exportCSV"
+          @click="exportExcel"
           :loading="loading"
         />
         <Button
@@ -38,7 +38,7 @@
           <!-- Entity Filters Section -->
           <div class="pt-4 border-t border-slate-100">
             <label class="text-sm font-semibold text-slate-700 mb-3 block">Filtros Adicionales</label>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
               <div class="flex flex-col gap-2">
                 <label class="text-xs font-medium text-slate-500 uppercase">Pilotos</label>
                 <MultiSelect
@@ -62,6 +62,21 @@
                   optionLabel="registration"
                   optionValue="id"
                   placeholder="Todas las Aeronaves"
+                  class="w-full p-fluid p-inputtext-sm"
+                  display="chip"
+                  filter
+                  @change="loadData"
+                />
+              </div>
+
+              <div class="flex flex-col gap-2">
+                <label class="text-xs font-medium text-slate-500 uppercase">Pistas</label>
+                <MultiSelect
+                  v-model="filters.pista_ids"
+                  :options="options.pistas"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Todas las Pistas"
                   class="w-full p-fluid p-inputtext-sm"
                   display="chip"
                   filter
@@ -273,6 +288,7 @@
               <DataTable :value="tableDataByPilot" size="small" stripedRows responsiveLayout="scroll" paginator :rows="10">
                 <Column field="date" header="Fecha" sortable style="min-width: 100px"></Column>
                 <Column field="piloto_name" header="Piloto" sortable style="min-width: 150px"></Column>
+                <Column field="pista_name" header="Pista" sortable style="min-width: 120px"></Column>
                 <Column field="cliente_name" header="Cliente" sortable style="min-width: 150px"></Column>
                 <Column field="finca_name" header="Finca" sortable style="min-width: 150px"></Column>
                 <Column field="sector_name" header="Sector" sortable style="min-width: 120px"></Column>
@@ -292,6 +308,7 @@
               <DataTable :value="tableDataByAircraft" size="small" stripedRows responsiveLayout="scroll" paginator :rows="10">
                 <Column field="date" header="Fecha" sortable style="min-width: 100px"></Column>
                 <Column field="aeronave_name" header="Aeronave" sortable style="min-width: 150px"></Column>
+                <Column field="pista_name" header="Pista" sortable style="min-width: 120px"></Column>
                 <Column field="cliente_name" header="Cliente" sortable style="min-width: 150px"></Column>
                 <Column field="finca_name" header="Finca" sortable style="min-width: 150px"></Column>
                 <Column field="sector_name" header="Sector" sortable style="min-width: 120px"></Column>
@@ -328,7 +345,9 @@ import { aircraftApi } from '@/api/aircraft'
 import { clientesApi } from '@/api/clientes'
 import { fincasApi } from '@/api/fincas'
 import { zonaApi } from '@/api/zonas'
+import { pistasApi } from '@/api/pistas'
 import { Bar } from 'vue-chartjs'
+import { utils, writeFile } from 'xlsx'
 import {
   Chart as ChartJS,
   Title,
@@ -363,6 +382,7 @@ const filters = ref<any>({
   cliente_ids: [],
   finca_ids: [],
   zona_ids: [],
+  pista_ids: [],
 })
 
 const options = reactive({
@@ -371,23 +391,26 @@ const options = reactive({
   clients: [],
   fincas: [],
   zonas: [],
+  pistas: [],
 })
 
 // Load initial options
 const loadOptions = async () => {
   try {
-    const [p, a, c, f, z] = await Promise.all([
+    const [p, a, c, f, z, pi] = await Promise.all([
       pilotsApi.getAll(),
       aircraftApi.getAll(),
       clientesApi.getAll(),
       fincasApi.getAll(),
       zonaApi.getAll(),
+      pistasApi.getAll(),
     ])
     options.pilots = p.data
     options.aircraft = a.data
     options.clients = c.data
     options.fincas = f.data
     options.zonas = z.data
+    options.pistas = pi.data
   } catch (error) {
     console.error('Error loading options', error)
   }
@@ -402,6 +425,7 @@ const loadData = async () => {
       cliente_ids: filters.value.cliente_ids,
       finca_ids: filters.value.finca_ids,
       zona_ids: filters.value.zona_ids,
+      pista_ids: filters.value.pista_ids,
     }
 
     if (filters.value.dateFrom) {
@@ -570,6 +594,7 @@ const tableDataByPilot = computed(() => {
   return reportData.value.schedules.map(s => ({
     date: s.scheduled_date.split('T')[0],
     piloto_name: s.piloto?.name || 'N/A',
+    pista_name: s.pista?.name || 'N/A',
     cliente_name: s.finca?.cliente?.name || 'N/A',
     finca_name: s.finca?.name || 'N/A',
     sector_name: s.finca_sector?.name || s.sector?.name || 'N/A',
@@ -582,6 +607,7 @@ const tableDataByAircraft = computed(() => {
   return reportData.value.schedules.map(s => ({
     date: s.scheduled_date.split('T')[0],
     aeronave_name: s.aeronave?.name || 'N/A',
+    pista_name: s.pista?.name || 'N/A',
     cliente_name: s.finca?.cliente?.name || 'N/A',
     finca_name: s.finca?.name || 'N/A',
     sector_name: s.finca_sector?.name || s.sector?.name || 'N/A',
@@ -593,16 +619,17 @@ const formatNumber = (val: any) => {
   return new Intl.NumberFormat('es-EC').format(Number(val))
 }
 
-const exportCSV = () => {
+const exportExcel = () => {
   if (!reportData.value?.schedules) return
 
-  const headers = ['Fecha', 'Código', 'Piloto', 'Aeronave', 'Matrícula', 'Cliente', 'Finca', 'Sector', 'Zona', 'Hectáreas', 'Estado']
-  const rows = reportData.value.schedules.map(s => [
-    s.scheduled_date,
+  const headers = ['Fecha', 'Código', 'Piloto', 'Aeronave', 'Matrícula', 'Pista', 'Cliente', 'Finca', 'Sector', 'Zona', 'Hectáreas', 'Estado']
+  const data = reportData.value.schedules.map(s => [
+    s.scheduled_date.split('T')[0],
     s.code,
     s.piloto?.name || 'N/A',
     s.aeronave?.name || 'N/A',
     s.aeronave?.registration || 'N/A',
+    s.pista?.name || 'N/A',
     s.finca?.cliente?.name || 'N/A',
     s.finca?.name || 'N/A',
     s.finca_sector?.name || s.sector?.name || 'N/A',
@@ -611,19 +638,15 @@ const exportCSV = () => {
     s.status
   ])
 
-  const csv = [headers, ...rows].map(row => row.join(',')).join('\n')
-  const blob = new Blob([csv], { type: 'text/csv' })
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `reporte_planificacion_${new Date().toISOString().split('T')[0]}.csv`
-  a.click()
-  window.URL.revokeObjectURL(url)
+  const wb = utils.book_new()
+  const ws = utils.aoa_to_sheet([headers, ...data])
+  utils.book_append_sheet(wb, ws, 'Planificación')
+  writeFile(wb, `reporte_planificacion_${new Date().toISOString().split('T')[0]}.xlsx`)
   
   toast.add({
     severity: 'success',
     summary: 'Éxito',
-    detail: 'Reporte exportado a CSV correctamente',
+    detail: 'Reporte exportado a Excel correctamente',
     life: 3000,
   })
 }
@@ -638,6 +661,7 @@ const exportPDF = async () => {
       cliente_ids: filters.value.cliente_ids,
       finca_ids: filters.value.finca_ids,
       zona_ids: filters.value.zona_ids,
+      pista_ids: filters.value.pista_ids,
     }
 
     if (filters.value.dateFrom) {
