@@ -61,7 +61,7 @@ export interface FlightSchedule {
   piloto_id: number
   aeronave_id: number
   pista_id: number
-  pista: string
+  pista?: Pista | null
   finca_id: number
   sector_id?: number | null
   finca_sector_id?: number | null
@@ -83,6 +83,7 @@ export interface FlightSchedule {
   sector?: Sector | null
   zona?: Zona | null
   fincaSector?: FincaSector | null
+  finca_sector?: FincaSector | null
   flights?: Flight[]
   sync_requests?: FlightScheduleSync[]
   approvedByUser?: { id: number; name: string; email: string } | null

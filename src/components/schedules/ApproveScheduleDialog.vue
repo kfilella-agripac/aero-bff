@@ -28,7 +28,7 @@
           </div>
           <div>
             <span class="text-surface-500 dark:text-surface-400">Pista:</span>
-            <p class="font-medium">{{ typeof schedule.pista === 'object' ? schedule.pista?.name : schedule.pista || 'N/A' }}</p>
+            <p class="font-medium">{{ schedule.pista?.name || 'N/A' }}</p>
           </div>
           <div>
             <span class="text-surface-500 dark:text-surface-400">Finca:</span>

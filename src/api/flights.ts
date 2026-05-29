@@ -32,7 +32,8 @@ export const flightsApi = {
         aeronave_tacometer: number,
         last_flight_tacometer: number | null,
         aeronave_name: string,
-        registration: string
+        registration: string,
+        can_add_flights: boolean
       }
     }>(`/flight-schedules/${scheduleId}/flights/latest-tacometer`),
 }

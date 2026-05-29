@@ -244,7 +244,6 @@ import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Dropdown from 'primevue/dropdown'
 import Toast from 'primevue/toast'
-import type { Farm } from '@/types/common'
 
 const toast = useToast()
 const queryClient = useQueryClient()

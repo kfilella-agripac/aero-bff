@@ -645,7 +645,6 @@ import { aircraftApi } from '@/api/aircraft'
 import { fincasApi } from '@/api/fincas'
 import { pistasApi } from '@/api/pistas'
 import { schedulesApi } from '@/api/schedules'
-import { documentsApi } from '@/api/documents'
 import { zonaApi } from '@/api/zonas'
 import { fincaSectorsApi } from '@/api/fincaSectors'
 import { format } from 'date-fns'
@@ -692,20 +691,6 @@ const documentableType = 'flight_schedule'
 const scheduleId = computed(() => props.schedule?.id ?? null)
 const documents = ref<any[]>([])
 
-async function loadDocuments() {
-  if (!props.schedule?.id) {
-    documents.value = []
-    return
-  }
-  try {
-    const response = await documentsApi.getDocuments(documentableType, props.schedule.id)
-    documents.value = response.data
-  } catch (error) {
-    console.error('Failed to load documents:', error)
-    documents.value = []
-  }
-}
-
 function onDocumentsUpdated(updatedDocs: any[]) {
   documents.value = updatedDocs
 }
@@ -713,7 +698,7 @@ function onDocumentsUpdated(updatedDocs: any[]) {
 async function loadFincaSectorsForEdit() {
   if (!formData.value.finca_id) return
   try {
-    const response = await fincaSectorsApi.getForFinca(formData.value.finca_id)
+    await fincaSectorsApi.getForFinca(formData.value.finca_id)
     // This will automatically update the computed property
   } catch (error) {
     console.error('Failed to load FincaSectors:', error)
@@ -984,10 +969,6 @@ function getZonaLabel(zonaId: number) {
 function getFincaSectorLabel(sectorId: number) {
   const option = fincaSectorOptions.value.find((s) => s.value === sectorId)
   return option?.label || ''
-}
-
-function onFincaChange() {
-  formData.value.finca_sector_id = null
 }
 
 function formatDate(dateString?: string) {

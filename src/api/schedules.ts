@@ -10,9 +10,17 @@ import type {
   ConflictResponse,
 } from '@/types/schedule'
 
+export interface PaginatedResponse<T> {
+  data: T[]
+  total: number
+  current_page?: number
+  per_page?: number
+  last_page?: number
+}
+
 export const schedulesApi = {
   getAll: (params?: Record<string, any>) =>
-    apiClient.get<FlightSchedule[]>('/flight-schedules', { params }),
+    apiClient.get<PaginatedResponse<FlightSchedule>>('/flight-schedules', { params }),
 
   getWeekly: (year: number, week: number) =>
     apiClient.get<WeeklyScheduleResponse>(`/flight-schedules/weekly/${year}/${week}`),

@@ -274,10 +274,6 @@ const pilotsQuery = useQuery({
 
 const pilots = computed(() => pilotsQuery.data.value || [])
 
-function getLicenseSeverity(license: any) {
-  return 'info'
-}
-
 function openCreateDialog() {
   editingPilot.value = null
   formData.value = { name: '', email: '', password: '' }

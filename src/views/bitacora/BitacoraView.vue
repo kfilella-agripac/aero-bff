@@ -311,7 +311,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { format, subDays } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -609,13 +609,6 @@ function onPage(event: any) {
   schedulesQuery.refetch()
 }
 
-function onSort(event: any) {
-  sorting.value.sortField = event.sortField
-  sorting.value.sortOrder = event.sortOrder
-  pagination.value.page = 1
-  schedulesQuery.refetch()
-}
-
 function viewPrevuelo(schedule: FlightSchedule) {
   selectedScheduleId.value = schedule.id
   showPrevueloDialog.value = true
@@ -633,16 +626,6 @@ function formatDate(dateString: string) {
   const datePart = dateString.split('T')[0]
   const [year, month, day] = datePart.split('-').map(Number)
   return format(new Date(year, month - 1, day), 'MMM dd, yyyy')
-}
-
-function getStatusSeverity(status: string) {
-  const severityMap: Record<string, string> = {
-    scheduled: 'info',
-    in_progress: 'warn',
-    completed: 'success',
-    cancelled: 'danger',
-  }
-  return severityMap[status] || 'info'
 }
 
 function getStatusLabel(status: string) {

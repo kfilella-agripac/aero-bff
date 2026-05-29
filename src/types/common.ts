@@ -3,10 +3,12 @@
 export interface Farm {
   id: number
   name: string
-  cliente_id: number
+  cliente_id: number | null
   location_name: string
-  latitude?: number
-  longitude?: number
+  latitude?: number | null
+  longitude?: number | null
+  has?: number | null
+  sap_code?: string
   created_at: string
   updated_at: string
 }
@@ -33,8 +35,8 @@ export interface Sector {
 export interface FincaSector {
   id: number
   name: string
-  finca_id: number
-  has?: number
+  finca_id: number | null
+  has?: number | null
   sap_code?: string
   created_at: string
   updated_at: string

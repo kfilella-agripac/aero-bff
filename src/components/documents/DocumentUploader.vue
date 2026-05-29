@@ -78,7 +78,6 @@ import { ref, computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import ProgressBar from 'primevue/progressbar'
-import Tooltip from 'primevue/tooltip'
 import SparkMD5 from 'spark-md5'
 import { documentsApi } from '@/api/documents'
 

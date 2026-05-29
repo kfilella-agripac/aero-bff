@@ -32,7 +32,7 @@
             option-value="value"
             placeholder="Todos"
             class="w-48"
-            @change="refetchSchedules"
+            @change="() => refetchSchedules()"
           />
         </div>
 
@@ -48,7 +48,7 @@
             option-value="value"
             placeholder="Todos"
             class="w-48"
-            @change="refetchSchedules"
+            @change="() => refetchSchedules()"
           />
         </div>
 
@@ -62,7 +62,7 @@
             dateFormat="yy-mm-dd"
             placeholder="Desde"
             class="w-40"
-            @update:model-value="refetchSchedules"
+            @update:model-value="() => refetchSchedules()"
           />
         </div>
         <div class="flex flex-col gap-2">
@@ -74,7 +74,7 @@
             dateFormat="yy-mm-dd"
             placeholder="Hasta"
             class="w-40"
-            @update:model-value="refetchSchedules"
+            @update:model-value="() => refetchSchedules()"
           />
         </div>
 
@@ -96,7 +96,7 @@
         :loading="isLoading"
         :paginator="true"
         :rows="pagination.per_page"
-        :totalRecords="pagination.total"
+        :totalRecords="paginationInfo.total"
         :rowsPerPageOptions="[10, 20, 50]"
         stripedRows
         dataKey="id"
