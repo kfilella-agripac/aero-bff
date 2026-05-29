@@ -130,6 +130,7 @@ export interface PlanningFilters {
   finca_ids?: number[]
   sector_ids?: number[]
   zona_ids?: number[]
+  pista_ids?: number[]
 }
 
 export interface PlanningSchedule {
@@ -150,6 +151,7 @@ export interface PlanningSchedule {
   finca_sector?: { name: string }
   sector?: { name: string }
   zona?: { name: string }
+  pista?: { name: string }
 }
 
 export interface PlanningChartData {
@@ -171,6 +173,57 @@ export interface PlanningReportResponse {
       by_pilot: PlanningChartData[]
       by_aircraft: PlanningChartData[]
       by_client: PlanningChartData[]
+    }
+  }
+  period: {
+    from: string
+    to: string
+  }
+}
+
+export interface PistaPlanningParams {
+  date_from?: string
+  date_to?: string
+  pista_ids?: number[]
+}
+
+export interface PistaPlanningSchedule {
+  id: number
+  scheduled_date: string
+  code: string
+  piloto: { id: number; name: string } | null
+  aeronave: { id: number; name: string; registration: string } | null
+  planned_hectares: number
+  executed_hectares: number
+  difference: number
+  is_executed: boolean
+  has_prevuelo: boolean
+  flight_count: number
+  status: string
+}
+
+export interface PistaPlanningItem {
+  id: number
+  name: string
+  total_schedules: number
+  executed_schedules: number
+  schedule_compliance_percentage: number
+  planned_hectares: number
+  executed_hectares: number
+  compliance_percentage: number
+  missing_hectares: number
+  schedules: PistaPlanningSchedule[]
+}
+
+export interface PistaPlanningResponse {
+  success: boolean
+  data: {
+    pistas: PistaPlanningItem[]
+    summary: {
+      total_planned_hectares: number
+      total_executed_hectares: number
+      overall_compliance_percentage: number
+      total_missing_hectares: number
     }
   }
   period: {
@@ -233,6 +286,19 @@ export const reportsApi = {
 
   downloadPlanningPdf(data: any): Promise<any> {
     return apiClient.post('/reports/planning/pdf', data, { responseType: 'blob' })
+  },
+
+  // Pista Planning Report
+  getPistaPlanning(params?: PistaPlanningParams) {
+    return apiClient.get<PistaPlanningResponse>('/reports/planning/pistas', { params })
+  },
+
+  downloadPistaPlanningPdf(params?: PistaPlanningParams) {
+    return apiClient.post('/reports/planning/pistas/pdf', params, { responseType: 'blob' })
+  },
+
+  sendWeeklyReport(data?: { week?: number; year?: number }) {
+    return apiClient.post('/reports/planning/send-weekly', data)
   },
 
   // Dashboard

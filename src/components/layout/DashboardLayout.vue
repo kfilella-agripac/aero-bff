@@ -171,6 +171,16 @@
                 <span>Zonas</span>
               </router-link>
             </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/settings"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/settings' }"
+              >
+                <i class="pi pi-cog text-lg"></i>
+                <span>Configuración</span>
+              </router-link>
+            </li>
           </ul>
         </nav>
       </aside>

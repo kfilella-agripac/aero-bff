@@ -42,6 +42,9 @@
         />
       </div>
 
+      <!-- Extra Filters Slot -->
+      <slot name="extra"></slot>
+
       <div class="flex gap-2 mb-0.5">
         <Button
           label="Filtrar"
