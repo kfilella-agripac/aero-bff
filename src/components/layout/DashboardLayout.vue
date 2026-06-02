@@ -173,6 +173,16 @@
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
+                to="/products"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/products' }"
+              >
+                <i class="pi pi-box text-lg"></i>
+                <span>Productos</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
                 to="/settings"
                 class="nav-link"
                 :class="{ 'nav-link-active': $route.path === '/settings' }"
