@@ -22,293 +22,397 @@
       <TabView>
         <TabPanel value="0" header="Detalles del Vuelo">
           <form @submit.prevent="handleSubmit" class="space-y-4 pt-4">
-      <!-- Code -->
-      <div>
-        <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
-          Código de Solicitud
-        </label>
-        <InputText
-          id="code"
-          v-model="formData.code"
-          placeholder="ej. RQ-2026-001"
-          class="w-full"
-        />
-      </div>
-
-      <!-- Date Selection -->
-      <div>
-        <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
-          Fecha de Vuelo <span class="text-red-500">*</span>
-        </label>
-        <Calendar
-          id="date"
-          v-model="formData.scheduled_date"
-          dateFormat="yy-mm-dd"
-          :minDate="isEditMode ? undefined : new Date()"
-          showIcon
-          class="w-full"
-          :invalid="!!errors.scheduled_date"
-        />
-        <small v-if="errors.scheduled_date" class="text-red-500">{{ errors.scheduled_date }}</small>
-      </div>
-
-      <!-- Pilot Selection -->
-      <div>
-        <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
-          Piloto <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pilot"
-          v-model="formData.piloto_id"
-          :options="validPilotsForAircraft"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar piloto"
-          class="w-full"
-          :loading="pilotsQuery.isLoading.value"
-          :invalid="!!errors.piloto_id"
-          :disabled="!formData.aeronave_id"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-user text-blue-600"></i>
-              <span>{{ getPilotLabel(value) }}</span>
+            <!-- Code -->
+            <div>
+              <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
+                Código de Solicitud
+              </label>
+              <InputText
+                id="code"
+                v-model="formData.code"
+                placeholder="ej. RQ-2026-001"
+                class="w-full"
+              />
             </div>
-            <span v-else class="text-slate-400">
-              {{ formData.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
-            </span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-user text-blue-600"></i>
-                <span>{{ option.label }}</span>
+
+            <!-- Date Selection -->
+            <div>
+              <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
+                Fecha de Vuelo <span class="text-red-500">*</span>
+              </label>
+              <Calendar
+                id="date"
+                v-model="formData.scheduled_date"
+                dateFormat="yy-mm-dd"
+                :minDate="isEditMode ? undefined : new Date()"
+                showIcon
+                class="w-full"
+                :invalid="!!errors.scheduled_date"
+              />
+              <small v-if="errors.scheduled_date" class="text-red-500">{{ errors.scheduled_date }}</small>
+            </div>
+
+            <!-- Pilot Selection -->
+            <div>
+              <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
+                Piloto <span class="text-red-500">*</span>
+              </label>
+              <Dropdown
+                id="pilot"
+                v-model="formData.piloto_id"
+                :options="validPilotsForAircraft"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar piloto"
+                class="w-full"
+                :loading="pilotsQuery.isLoading.value"
+                :invalid="!!errors.piloto_id"
+                :disabled="!formData.aeronave_id"
+              >
+                <template #value="{ value }">
+                  <div v-if="value" class="flex items-center gap-2">
+                    <i class="pi pi-user text-blue-600"></i>
+                    <span>{{ getPilotLabel(value) }}</span>
+                  </div>
+                  <span v-else class="text-slate-400">
+                    {{ formData.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
+                  </span>
+                </template>
+                <template #option="{ option }">
+                  <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-2">
+                      <i class="pi pi-user text-blue-600"></i>
+                      <span>{{ option.label }}</span>
+                    </div>
+                    <Tag v-if="option.valid" severity="success" value="Válido" icon="pi pi-check" rounded />
+                    <Tag v-else severity="danger" value="Inválido" icon="pi pi-times" rounded />
+                  </div>
+                </template>
+              </Dropdown>
+              <small v-if="errors.piloto_id" class="text-red-500">{{ errors.piloto_id }}</small>
+              <small v-else-if="!formData.aeronave_id" class="text-slate-500">
+                Por favor seleccione una aeronave primero para ver los pilotos disponibles
+              </small>
+            </div>
+
+            <!-- Aircraft Selection -->
+            <div>
+              <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
+                Aeronave <span class="text-red-500">*</span>
+              </label>
+              <Dropdown
+                id="aircraft"
+                v-model="formData.aeronave_id"
+                :options="validAircraftOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar aeronave"
+                class="w-full"
+                :loading="aircraftQuery.isLoading.value"
+                :invalid="!!errors.aeronave_id"
+                @change="onAircraftChange"
+              >
+                <template #value="{ value }">
+                  <div v-if="value" class="flex items-center gap-2">
+                    <i class="pi pi-send text-green-600"></i>
+                    <span>{{ getAircraftLabel(value) }}</span>
+                  </div>
+                  <span v-else class="text-slate-400">Seleccionar aeronave</span>
+                </template>
+                <template #option="{ option }">
+                  <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-2">
+                      <i class="pi pi-send text-green-600"></i>
+                      <div>
+                        <div>{{ option.label }}</div>
+                        <small class="text-slate-500">{{ option.type }} - {{ option.registration }}</small>
+                      </div>
+                    </div>
+                    <Tag v-if="option.valid" severity="success" value="Válida" icon="pi pi-check" rounded />
+                    <Tag v-else severity="danger" value="Vencida" icon="pi pi-times" rounded />
+                  </div>
+                </template>
+              </Dropdown>
+              <small v-if="errors.aeronave_id" class="text-red-500">{{ errors.aeronave_id }}</small>
+              <small v-else-if="selectedAircraft" class="text-slate-500">
+                Registro vence: {{ formatDate(selectedAircraft.registration_expiry_date) }}
+              </small>
+            </div>
+
+            <!-- Pista (Runway) -->
+            <div>
+              <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
+                Pista <span class="text-red-500">*</span>
+              </label>
+              <Dropdown
+                id="pista"
+                v-model="formData.pista_id"
+                :options="pistaOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar pista"
+                class="w-full"
+                :loading="pistasQuery.isLoading.value"
+                :invalid="!!errors.pista_id"
+                filter
+              >
+                <template #value="{ value }">
+                  <div v-if="value" class="flex items-center gap-2">
+                    <i class="pi pi-map text-purple-600"></i>
+                    <span>{{ getPistaLabel(value) }}</span>
+                  </div>
+                  <span v-else class="text-slate-400">Seleccionar pista</span>
+                </template>
+                <template #option="{ option }">
+                  <div class="flex items-center gap-2">
+                    <i class="pi pi-map text-purple-600"></i>
+                    <span>{{ option.label }}</span>
+                  </div>
+                </template>
+              </Dropdown>
+              <small v-if="errors.pista_id" class="text-red-500">{{ errors.pista_id }}</small>
+            </div>
+
+            <!-- Farm Selection -->
+            <div>
+              <label for="farm" class="block text-sm font-semibold text-slate-700 mb-2">
+                Finca <span class="text-red-500">*</span>
+              </label>
+              <Dropdown
+                id="farm"
+                v-model="formData.finca_id"
+                :options="farmOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar finca"
+                class="w-full"
+                :loading="fincasQuery.isLoading.value"
+                :invalid="!!errors.finca_id"
+                filter
+              >
+                <template #value="{ value }">
+                  <div v-if="value" class="flex items-center gap-2">
+                    <i class="pi pi-map-marker text-orange-600"></i>
+                    <span>{{ getFarmLabel(value) }}</span>
+                  </div>
+                  <span v-else class="text-slate-400">Seleccionar finca</span>
+                </template>
+              </Dropdown>
+              <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
+            </div>
+
+            <!-- Finca Sector (optional) -->
+            <div v-if="formData.finca_id">
+              <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
+                Sector de Finca (Opcional)
+              </label>
+              <Dropdown
+                id="fincaSector"
+                v-model="formData.finca_sector_id"
+                :options="fincaSectorOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar sector"
+                class="w-full"
+                :loading="fincaSectorsQuery.isLoading.value"
+                showClear
+              >
+                <template #value="{ value }">
+                  <div v-if="value" class="flex items-center gap-2">
+                    <i class="pi pi-map text-teal-600"></i>
+                    <span>{{ getFincaSectorLabel(value) }}</span>
+                  </div>
+                  <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
+                </template>
+                <template #option="{ option }">
+                  <div class="flex items-center justify-between w-full">
+                    <span>{{ option.label }}</span>
+                    <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
+                  </div>
+                </template>
+              </Dropdown>
+            </div>
+
+            <!-- Hectares -->
+            <div>
+              <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
+                Hectáreas
+              </label>
+              <InputNumber
+                id="hectares"
+                v-model="formData.hectares"
+                :min="0"
+                placeholder="0.00"
+                class="w-full"
+                suffix=" has"
+              />
+              <small class="text-slate-500">
+                {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
+              </small>
+            </div>
+
+            <!-- Estimated Tachometer Hours -->
+            <div class="mt-4">
+              <label for="estimated_hours" class="block text-sm font-semibold text-slate-700 mb-2">
+                Horas de Tacómetro Estimadas
+              </label>
+              <InputNumber
+                id="estimated_hours"
+                v-model="formData.estimated_tachometer_hours"
+                :min="0"
+                :minFractionDigits="2"
+                :maxFractionDigits="2"
+                placeholder="0.00"
+                class="w-full"
+                suffix=" hrs"
+              />
+              <small class="text-slate-500 block mt-1">
+                Utilizado para validar límites de vuelo del piloto antes de la ejecución.
+              </small>
+            </div>
+
+            <!-- Zona (optional) -->
+            <div>
+              <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
+                Zona (Opcional)
+              </label>
+              <Dropdown
+                id="zona"
+                v-model="formData.zona_id"
+                :options="zonaOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar zona"
+                class="w-full"
+                :loading="zonasQuery.isLoading.value"
+                showClear
+              >
+                <template #value="{ value }">
+                  <div v-if="value" class="flex items-center gap-2">
+                    <i class="pi pi-globe text-indigo-600"></i>
+                    <span>{{ getZonaLabel(value) }}</span>
+                  </div>
+                  <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
+                </template>
+              </Dropdown>
+            </div>
+
+            <!-- Notes -->
+            <div>
+              <label for="notes" class="block text-sm font-semibold text-slate-700 mb-2">
+                Notas (Opcional)
+              </label>
+              <Textarea
+                id="notes"
+                v-model="formData.notes"
+                rows="3"
+                placeholder="Agregar notas adicionales..."
+                class="w-full"
+              />
+            </div>
+
+            <!-- Products and Doses -->
+            <div class="mt-6 border-t border-slate-200 pt-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                  <i class="pi pi-box text-blue-600"></i>
+                  Productos y Dosis (Opcional)
+                </h3>
+                <Button 
+                  type="button" 
+                  label="Añadir Producto" 
+                  icon="pi pi-plus" 
+                  size="small" 
+                  outlined 
+                  @click="addProduct"
+                />
               </div>
-              <Tag v-if="option.valid" severity="success" value="Válido" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Inválido" icon="pi pi-times" rounded />
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.piloto_id" class="text-red-500">{{ errors.piloto_id }}</small>
-        <small v-else-if="!formData.aeronave_id" class="text-slate-500">
-          Por favor seleccione una aeronave primero para ver los pilotos disponibles
-        </small>
-      </div>
 
-      <!-- Aircraft Selection -->
-      <div>
-        <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
-          Aeronave <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="aircraft"
-          v-model="formData.aeronave_id"
-          :options="validAircraftOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar aeronave"
-          class="w-full"
-          :loading="aircraftQuery.isLoading.value"
-          :invalid="!!errors.aeronave_id"
-          @change="onAircraftChange"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-send text-green-600"></i>
-              <span>{{ getAircraftLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar aeronave</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-send text-green-600"></i>
-                <div>
-                  <div>{{ option.label }}</div>
-                  <small class="text-slate-500">{{ option.type }} - {{ option.registration }}</small>
+              <div v-if="formData.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
+              </div>
+
+              <div v-else class="space-y-4">
+                <div 
+                  v-for="(product, index) in formData.products" 
+                  :key="index"
+                  class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group"
+                >
+                  <Button 
+                    type="button" 
+                    icon="pi pi-trash" 
+                    severity="danger" 
+                    text 
+                    rounded 
+                    class="absolute top-2 right-2" 
+                    @click="removeProduct(index)"
+                  />
+                  
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pr-10">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Producto</label>
+                      <Dropdown
+                        v-model="product.product_id"
+                        :options="productOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Seleccionar..."
+                        class="w-full"
+                        filter
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dosis (L/has)</label>
+                      <InputNumber
+                        v-model="product.dose"
+                        :min="0"
+                        :minFractionDigits="4"
+                        :maxFractionDigits="6"
+                        class="w-full"
+                        @input="updateProductQuantity(index)"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hectáreas</label>
+                      <InputNumber
+                        v-model="product.hectares"
+                        :min="0"
+                        class="w-full"
+                        @input="updateProductQuantity(index)"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total (L/KG)</label>
+                      <InputNumber
+                        v-model="product.quantity"
+                        disabled
+                        :minFractionDigits="2"
+                        class="w-full"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
-              <Tag v-if="option.valid" severity="success" value="Válida" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Vencida" icon="pi pi-times" rounded />
             </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.aeronave_id" class="text-red-500">{{ errors.aeronave_id }}</small>
-        <small v-else-if="selectedAircraft" class="text-slate-500">
-          Registro vence: {{ formatDate(selectedAircraft.registration_expiry_date) }}
-        </small>
-      </div>
 
-      <!-- Pista (Runway) -->
-      <div>
-        <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
-          Pista <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pista"
-          v-model="formData.pista_id"
-          :options="pistaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar pista"
-          class="w-full"
-          :loading="pistasQuery.isLoading.value"
-          :invalid="!!errors.pista_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ getPistaLabel(value) }}</span>
+            <!-- Validation Summary -->
+            <div v-if="validationSummary" class="mt-4">
+              <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
+                <div class="space-y-1">
+                  <p class="font-semibold">No se puede crear el vuelo - errores de validación:</p>
+                  <ul class="list-disc list-inside text-sm">
+                    <li v-for="(error, idx) in validationSummary.errors" :key="idx">{{ error }}</li>
+                  </ul>
+                </div>
+              </Message>
+              <Message v-else severity="success" :closable="false">
+                <div class="flex items-center gap-2">
+                  <i class="pi pi-check-circle"></i>
+                  <span class="font-semibold">Listo para crear vuelo - ¡todas las validaciones pasaron!</span>
+                </div>
+              </Message>
             </div>
-            <span v-else class="text-slate-400">Seleccionar pista</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ option.label }}</span>
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.pista_id" class="text-red-500">{{ errors.pista_id }}</small>
-      </div>
-
-      <!-- Farm Selection -->
-      <div>
-        <label for="farm" class="block text-sm font-semibold text-slate-700 mb-2">
-          Finca <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="farm"
-          v-model="formData.finca_id"
-          :options="farmOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar finca"
-          class="w-full"
-          :loading="fincasQuery.isLoading.value"
-          :invalid="!!errors.finca_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map-marker text-orange-600"></i>
-              <span>{{ getFarmLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar finca</span>
-          </template>
-        </Dropdown>
-        <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
-      </div>
-
-      <!-- Finca Sector (optional) -->
-      <div v-if="formData.finca_id">
-        <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
-          Sector de Finca (Opcional)
-        </label>
-        <Dropdown
-          id="fincaSector"
-          v-model="formData.finca_sector_id"
-          :options="fincaSectorOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar sector"
-          class="w-full"
-          :loading="fincaSectorsQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-teal-600"></i>
-              <span>{{ getFincaSectorLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <span>{{ option.label }}</span>
-              <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
-            </div>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Hectares -->
-      <div>
-        <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
-          Hectáreas
-        </label>
-        <InputNumber
-          id="hectares"
-          v-model="formData.hectares"
-          :min="0"
-          placeholder="0.00"
-          class="w-full"
-          suffix=" has"
-        />
-        <small class="text-slate-500">
-          {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
-        </small>
-      </div>
-
-      <!-- Zona (optional) -->
-      <div>
-        <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
-          Zona (Opcional)
-        </label>
-        <Dropdown
-          id="zona"
-          v-model="formData.zona_id"
-          :options="zonaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar zona"
-          class="w-full"
-          :loading="zonasQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-globe text-indigo-600"></i>
-              <span>{{ getZonaLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Notes -->
-      <div>
-        <label for="notes" class="block text-sm font-semibold text-slate-700 mb-2">
-          Notas (Opcional)
-        </label>
-        <Textarea
-          id="notes"
-          v-model="formData.notes"
-          rows="3"
-          placeholder="Agregar notas adicionales..."
-          class="w-full"
-        />
-      </div>
-
-      <!-- Validation Summary -->
-      <div v-if="validationSummary" class="mt-4">
-        <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
-          <div class="space-y-1">
-            <p class="font-semibold">No se puede crear el vuelo - errores de validación:</p>
-            <ul class="list-disc list-inside text-sm">
-              <li v-for="(error, idx) in validationSummary.errors" :key="idx">{{ error }}</li>
-            </ul>
-          </div>
-        </Message>
-        <Message v-else severity="success" :closable="false">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-check-circle"></i>
-            <span class="font-semibold">Listo para crear vuelo - ¡todas las validaciones pasaron!</span>
-          </div>
-        </Message>
-      </div>
-        </form>
+          </form>
         </TabPanel>
 
         <TabPanel value="1" header="Documentos">
@@ -327,293 +431,397 @@
 
     <div v-else>
       <form @submit.prevent="handleSubmit" class="space-y-4">
-      <!-- Code -->
-      <div>
-        <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
-          Código de Solicitud
-        </label>
-        <InputText
-          id="code"
-          v-model="formData.code"
-          placeholder="ej. RQ-2026-001"
-          class="w-full"
-        />
-      </div>
+        <!-- Code -->
+        <div>
+          <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
+            Código de Solicitud
+          </label>
+          <InputText
+            id="code"
+            v-model="formData.code"
+            placeholder="ej. RQ-2026-001"
+            class="w-full"
+          />
+        </div>
 
-      <!-- Date Selection -->
-      <div>
-        <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
-          Fecha de Vuelo <span class="text-red-500">*</span>
-        </label>
-        <Calendar
-          id="date"
-          v-model="formData.scheduled_date"
-          dateFormat="yy-mm-dd"
-          :minDate="isEditMode ? undefined : new Date()"
-          showIcon
-          class="w-full"
-          :invalid="!!errors.scheduled_date"
-        />
-        <small v-if="errors.scheduled_date" class="text-red-500">{{ errors.scheduled_date }}</small>
-      </div>
+        <!-- Date Selection -->
+        <div>
+          <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
+            Fecha de Vuelo <span class="text-red-500">*</span>
+          </label>
+          <Calendar
+            id="date"
+            v-model="formData.scheduled_date"
+            dateFormat="yy-mm-dd"
+            :minDate="isEditMode ? undefined : new Date()"
+            showIcon
+            class="w-full"
+            :invalid="!!errors.scheduled_date"
+          />
+          <small v-if="errors.scheduled_date" class="text-red-500">{{ errors.scheduled_date }}</small>
+        </div>
 
-      <!-- Pilot Selection -->
-      <div>
-        <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
-          Piloto <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pilot"
-          v-model="formData.piloto_id"
-          :options="validPilotsForAircraft"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar piloto"
-          class="w-full"
-          :loading="pilotsQuery.isLoading.value"
-          :invalid="!!errors.piloto_id"
-          :disabled="!formData.aeronave_id"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-user text-blue-600"></i>
-              <span>{{ getPilotLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">
-              {{ formData.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
-            </span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
+        <!-- Pilot Selection -->
+        <div>
+          <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
+            Piloto <span class="text-red-500">*</span>
+          </label>
+          <Dropdown
+            id="pilot"
+            v-model="formData.piloto_id"
+            :options="validPilotsForAircraft"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccionar piloto"
+            class="w-full"
+            :loading="pilotsQuery.isLoading.value"
+            :invalid="!!errors.piloto_id"
+            :disabled="!formData.aeronave_id"
+          >
+            <template #value="{ value }">
+              <div v-if="value" class="flex items-center gap-2">
                 <i class="pi pi-user text-blue-600"></i>
+                <span>{{ getPilotLabel(value) }}</span>
+              </div>
+              <span v-else class="text-slate-400">
+                {{ formData.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
+              </span>
+            </template>
+            <template #option="{ option }">
+              <div class="flex items-center justify-between w-full">
+                <div class="flex items-center gap-2">
+                  <i class="pi pi-user text-blue-600"></i>
+                  <span>{{ option.label }}</span>
+                </div>
+                <Tag v-if="option.valid" severity="success" value="Válido" icon="pi pi-check" rounded />
+                <Tag v-else severity="danger" value="Inválido" icon="pi pi-times" rounded />
+              </div>
+            </template>
+          </Dropdown>
+          <small v-if="errors.piloto_id" class="text-red-500">{{ errors.piloto_id }}</small>
+          <small v-else-if="!formData.aeronave_id" class="text-slate-500">
+            Por favor seleccione una aeronave primero para ver los pilotos disponibles
+          </small>
+        </div>
+
+        <!-- Aircraft Selection -->
+        <div>
+          <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
+            Aeronave <span class="text-red-500">*</span>
+          </label>
+          <Dropdown
+            id="aircraft"
+            v-model="formData.aeronave_id"
+            :options="validAircraftOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccionar aeronave"
+            class="w-full"
+            :loading="aircraftQuery.isLoading.value"
+            :invalid="!!errors.aeronave_id"
+            @change="onAircraftChange"
+          >
+            <template #value="{ value }">
+              <div v-if="value" class="flex items-center gap-2">
+                <i class="pi pi-send text-green-600"></i>
+                <span>{{ getAircraftLabel(value) }}</span>
+              </div>
+              <span v-else class="text-slate-400">Seleccionar aeronave</span>
+            </template>
+            <template #option="{ option }">
+              <div class="flex items-center justify-between w-full">
+                <div class="flex items-center gap-2">
+                  <i class="pi pi-send text-green-600"></i>
+                  <div>
+                    <div>{{ option.label }}</div>
+                    <small class="text-slate-500">{{ option.type }} - {{ option.registration }}</small>
+                  </div>
+                </div>
+                <Tag v-if="option.valid" severity="success" value="Válida" icon="pi pi-check" rounded />
+                <Tag v-else severity="danger" value="Vencida" icon="pi pi-times" rounded />
+              </div>
+            </template>
+          </Dropdown>
+          <small v-if="errors.aeronave_id" class="text-red-500">{{ errors.aeronave_id }}</small>
+          <small v-else-if="selectedAircraft" class="text-slate-500">
+            Registro vence: {{ formatDate(selectedAircraft.registration_expiry_date) }}
+          </small>
+        </div>
+
+        <!-- Pista (Runway) -->
+        <div>
+          <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
+            Pista <span class="text-red-500">*</span>
+          </label>
+          <Dropdown
+            id="pista"
+            v-model="formData.pista_id"
+            :options="pistaOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccionar pista"
+            class="w-full"
+            :loading="pistasQuery.isLoading.value"
+            :invalid="!!errors.pista_id"
+            filter
+          >
+            <template #value="{ value }">
+              <div v-if="value" class="flex items-center gap-2">
+                <i class="pi pi-map text-purple-600"></i>
+                <span>{{ getPistaLabel(value) }}</span>
+              </div>
+              <span v-else class="text-slate-400">Seleccionar pista</span>
+            </template>
+            <template #option="{ option }">
+              <div class="flex items-center gap-2">
+                <i class="pi pi-map text-purple-600"></i>
                 <span>{{ option.label }}</span>
               </div>
-              <Tag v-if="option.valid" severity="success" value="Válido" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Inválido" icon="pi pi-times" rounded />
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.piloto_id" class="text-red-500">{{ errors.piloto_id }}</small>
-        <small v-else-if="!formData.aeronave_id" class="text-slate-500">
-          Por favor seleccione una aeronave primero para ver los pilotos disponibles
-        </small>
-      </div>
+            </template>
+          </Dropdown>
+          <small v-if="errors.pista_id" class="text-red-500">{{ errors.pista_id }}</small>
+        </div>
 
-      <!-- Aircraft Selection -->
-      <div>
-        <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
-          Aeronave <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="aircraft"
-          v-model="formData.aeronave_id"
-          :options="validAircraftOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar aeronave"
-          class="w-full"
-          :loading="aircraftQuery.isLoading.value"
-          :invalid="!!errors.aeronave_id"
-          @change="onAircraftChange"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-send text-green-600"></i>
-              <span>{{ getAircraftLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar aeronave</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-send text-green-600"></i>
+        <!-- Farm Selection -->
+        <div>
+          <label for="farm" class="block text-sm font-semibold text-slate-700 mb-2">
+            Finca <span class="text-red-500">*</span>
+          </label>
+          <Dropdown
+            id="farm"
+            v-model="formData.finca_id"
+            :options="farmOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccionar finca"
+            class="w-full"
+            :loading="fincasQuery.isLoading.value"
+            :invalid="!!errors.finca_id"
+            filter
+          >
+            <template #value="{ value }">
+              <div v-if="value" class="flex items-center gap-2">
+                <i class="pi pi-map-marker text-orange-600"></i>
+                <span>{{ getFarmLabel(value) }}</span>
+              </div>
+              <span v-else class="text-slate-400">Seleccionar finca</span>
+            </template>
+          </Dropdown>
+          <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
+        </div>
+
+        <!-- Finca Sector (optional) -->
+        <div v-if="formData.finca_id">
+          <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
+            Sector de Finca (Opcional)
+          </label>
+          <Dropdown
+            id="fincaSector"
+            v-model="formData.finca_sector_id"
+            :options="fincaSectorOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccionar sector"
+            class="w-full"
+            :loading="fincaSectorsQuery.isLoading.value"
+            showClear
+          >
+            <template #value="{ value }">
+              <div v-if="value" class="flex items-center gap-2">
+                <i class="pi pi-map text-teal-600"></i>
+                <span>{{ getFincaSectorLabel(value) }}</span>
+              </div>
+              <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
+            </template>
+            <template #option="{ option }">
+              <div class="flex items-center justify-between w-full">
+                <span>{{ option.label }}</span>
+                <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
+              </div>
+            </template>
+          </Dropdown>
+        </div>
+
+        <!-- Hectares -->
+        <div>
+          <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
+            Hectáreas
+          </label>
+          <InputNumber
+            id="hectares"
+            v-model="formData.hectares"
+            :min="0"
+            placeholder="0.00"
+            class="w-full"
+            suffix=" has"
+          />
+          <small class="text-slate-500">
+            {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
+          </small>
+        </div>
+
+        <!-- Estimated Tachometer Hours -->
+        <div class="mt-4">
+          <label for="estimated_hours" class="block text-sm font-semibold text-slate-700 mb-2">
+            Horas de Tacómetro Estimadas
+          </label>
+          <InputNumber
+            id="estimated_hours"
+            v-model="formData.estimated_tachometer_hours"
+            :min="0"
+            :minFractionDigits="2"
+            :maxFractionDigits="2"
+            placeholder="0.00"
+            class="w-full"
+            suffix=" hrs"
+          />
+          <small class="text-slate-500 block mt-1">
+            Utilizado para validar límites de vuelo del piloto antes de la ejecución.
+          </small>
+        </div>
+
+        <!-- Zona (optional) -->
+        <div>
+          <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
+            Zona (Opcional)
+          </label>
+          <Dropdown
+            id="zona"
+            v-model="formData.zona_id"
+            :options="zonaOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccionar zona"
+            class="w-full"
+            :loading="zonasQuery.isLoading.value"
+            showClear
+          >
+            <template #value="{ value }">
+              <div v-if="value" class="flex items-center gap-2">
+                <i class="pi pi-globe text-indigo-600"></i>
+                <span>{{ getZonaLabel(value) }}</span>
+              </div>
+              <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
+            </template>
+          </Dropdown>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label for="notes" class="block text-sm font-semibold text-slate-700 mb-2">
+            Notas (Opcional)
+          </label>
+          <Textarea
+            id="notes"
+            v-model="formData.notes"
+            rows="3"
+            placeholder="Agregar notas adicionales..."
+            class="w-full"
+          />
+        </div>
+
+        <!-- Products and Doses -->
+        <div class="mt-6 border-t border-slate-200 pt-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i class="pi pi-box text-blue-600"></i>
+              Productos y Dosis (Opcional)
+            </h3>
+            <Button 
+              type="button" 
+              label="Añadir Producto" 
+              icon="pi pi-plus" 
+              size="small" 
+              outlined 
+              @click="addProduct"
+            />
+          </div>
+
+          <div v-if="formData.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+            <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
+          </div>
+
+          <div v-else class="space-y-4">
+            <div 
+              v-for="(product, index) in formData.products" 
+              :key="index"
+              class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group"
+            >
+              <Button 
+                type="button" 
+                icon="pi pi-trash" 
+                severity="danger" 
+                text 
+                rounded 
+                class="absolute top-2 right-2" 
+                @click="removeProduct(index)"
+              />
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pr-10">
                 <div>
-                  <div>{{ option.label }}</div>
-                  <small class="text-slate-500">{{ option.type }} - {{ option.registration }}</small>
+                  <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Producto</label>
+                  <Dropdown
+                    v-model="product.product_id"
+                    :options="productOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    placeholder="Seleccionar..."
+                    class="w-full"
+                    filter
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dosis (L/has)</label>
+                  <InputNumber
+                    v-model="product.dose"
+                    :min="0"
+                    :minFractionDigits="4"
+                    :maxFractionDigits="6"
+                    class="w-full"
+                    @input="updateProductQuantity(index)"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hectáreas</label>
+                  <InputNumber
+                    v-model="product.hectares"
+                    :min="0"
+                    class="w-full"
+                    @input="updateProductQuantity(index)"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total (L/KG)</label>
+                  <InputNumber
+                    v-model="product.quantity"
+                    disabled
+                    :minFractionDigits="2"
+                    class="w-full"
+                  />
                 </div>
               </div>
-              <Tag v-if="option.valid" severity="success" value="Válida" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Vencida" icon="pi pi-times" rounded />
             </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.aeronave_id" class="text-red-500">{{ errors.aeronave_id }}</small>
-        <small v-else-if="selectedAircraft" class="text-slate-500">
-          Registro vence: {{ formatDate(selectedAircraft.registration_expiry_date) }}
-        </small>
-      </div>
+          </div>
+        </div>
 
-      <!-- Pista (Runway) -->
-      <div>
-        <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
-          Pista <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pista"
-          v-model="formData.pista_id"
-          :options="pistaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar pista"
-          class="w-full"
-          :loading="pistasQuery.isLoading.value"
-          :invalid="!!errors.pista_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ getPistaLabel(value) }}</span>
+        <!-- Validation Summary -->
+        <div v-if="validationSummary" class="mt-4">
+          <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
+            <div class="space-y-1">
+              <p class="font-semibold">No se puede crear el vuelo - errores de validación:</p>
+              <ul class="list-disc list-inside text-sm">
+                <li v-for="(error, idx) in validationSummary.errors" :key="idx">{{ error }}</li>
+              </ul>
             </div>
-            <span v-else class="text-slate-400">Seleccionar pista</span>
-          </template>
-          <template #option="{ option }">
+          </Message>
+          <Message v-else severity="success" :closable="false">
             <div class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ option.label }}</span>
+              <i class="pi pi-check-circle"></i>
+              <span class="font-semibold">Listo para crear vuelo - ¡todas las validaciones pasaron!</span>
             </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.pista_id" class="text-red-500">{{ errors.pista_id }}</small>
-      </div>
-
-      <!-- Farm Selection -->
-      <div>
-        <label for="farm" class="block text-sm font-semibold text-slate-700 mb-2">
-          Finca <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="farm"
-          v-model="formData.finca_id"
-          :options="farmOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar finca"
-          class="w-full"
-          :loading="fincasQuery.isLoading.value"
-          :invalid="!!errors.finca_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map-marker text-orange-600"></i>
-              <span>{{ getFarmLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar finca</span>
-          </template>
-        </Dropdown>
-        <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
-      </div>
-
-      <!-- Finca Sector (optional) -->
-      <div v-if="formData.finca_id">
-        <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
-          Sector de Finca (Opcional)
-        </label>
-        <Dropdown
-          id="fincaSector"
-          v-model="formData.finca_sector_id"
-          :options="fincaSectorOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar sector"
-          class="w-full"
-          :loading="fincaSectorsQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-teal-600"></i>
-              <span>{{ getFincaSectorLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <span>{{ option.label }}</span>
-              <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
-            </div>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Hectares -->
-      <div>
-        <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
-          Hectáreas
-        </label>
-        <InputNumber
-          id="hectares"
-          v-model="formData.hectares"
-          :min="0"
-          placeholder="0.00"
-          class="w-full"
-          suffix=" has"
-        />
-        <small class="text-slate-500">
-          {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
-        </small>
-      </div>
-
-      <!-- Zona (optional) -->
-      <div>
-        <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
-          Zona (Opcional)
-        </label>
-        <Dropdown
-          id="zona"
-          v-model="formData.zona_id"
-          :options="zonaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar zona"
-          class="w-full"
-          :loading="zonasQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-globe text-indigo-600"></i>
-              <span>{{ getZonaLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Notes -->
-      <div>
-        <label for="notes" class="block text-sm font-semibold text-slate-700 mb-2">
-          Notas (Opcional)
-        </label>
-        <Textarea
-          id="notes"
-          v-model="formData.notes"
-          rows="3"
-          placeholder="Agregar notas adicionales..."
-          class="w-full"
-        />
-      </div>
-
-      <!-- Validation Summary -->
-      <div v-if="validationSummary" class="mt-4">
-        <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
-          <div class="space-y-1">
-            <p class="font-semibold">No se puede crear el vuelo - errores de validación:</p>
-            <ul class="list-disc list-inside text-sm">
-              <li v-for="(error, idx) in validationSummary.errors" :key="idx">{{ error }}</li>
-            </ul>
-          </div>
-        </Message>
-        <Message v-else severity="success" :closable="false">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-check-circle"></i>
-            <span class="font-semibold">Listo para crear vuelo - ¡todas las validaciones pasaron!</span>
-          </div>
-        </Message>
-      </div>
-    </form>
+          </Message>
+        </div>
+      </form>
     </div>
 
     <template #footer>
@@ -647,6 +855,7 @@ import { pistasApi } from '@/api/pistas'
 import { schedulesApi } from '@/api/schedules'
 import { documentsApi } from '@/api/documents'
 import { zonaApi } from '@/api/zonas'
+import { productsApi } from '@/api/products'
 import { fincaSectorsApi } from '@/api/fincaSectors'
 import { format } from 'date-fns'
 import Dialog from 'primevue/dialog'
@@ -665,6 +874,7 @@ import { useToast } from 'primevue/usetoast'
 import type { Aircraft } from '@/types/aircraft'
 import type { Pilot } from '@/types/pilot'
 import type { FlightSchedule } from '@/types/schedule'
+import type { Product } from '@/types/product'
 
 const props = defineProps<{
   visible: boolean
@@ -730,12 +940,55 @@ const formData = ref({
   zona_id: null as number | null,
   finca_sector_id: null as number | null,
   hectares: null as number | null,
+  estimated_tachometer_hours: 0 as number,
   notes: '',
+  products: [] as Array<{
+    product_id: number | null
+    dose: number
+    hectares: number
+    quantity: number
+  }>,
 })
 
 const errors = ref<Record<string, string>>({})
 const isSubmitting = ref(false)
 const isInternalChange = ref(false)
+
+// Fetch products
+const productsQuery = useQuery({
+  queryKey: ['products'],
+  queryFn: async () => {
+    const response = await productsApi.getAll()
+    return response.data
+  },
+})
+
+const productOptions = computed(() => {
+  if (!productsQuery.data.value) return []
+  return productsQuery.data.value.map((product: Product) => ({
+    value: product.id,
+    label: `${product.name} (${product.unit})`,
+    product: product,
+  }))
+})
+
+function addProduct() {
+  formData.value.products.push({
+    product_id: null,
+    dose: 0,
+    hectares: formData.value.hectares || 0,
+    quantity: 0,
+  })
+}
+
+function removeProduct(index: number) {
+  formData.value.products.splice(index, 1)
+}
+
+function updateProductQuantity(index: number) {
+  const product = formData.value.products[index]
+  product.quantity = Number((product.dose * product.hectares).toFixed(2))
+}
 
 // Fetch pilots
 const pilotsQuery = useQuery({
@@ -1020,12 +1273,19 @@ const createMutation = useMutation({
     closeDialog()
   },
   onError: (error: any) => {
-    const message = error.response?.data?.error?.message || 
-                    error.response?.data?.message || 
-                    'Error al crear el horario de vuelo'
+    let message = error.response?.data?.error?.message || 
+                  error.response?.data?.message || 
+                  'Error al crear el horario de vuelo'
+    
+    // Check for pilot tachometer limit errors
+    if (error.response?.status === 422 && error.response.data.errors?.piloto_id) {
+      message = error.response.data.errors.piloto_id[0]
+      errors.value.piloto_id = message
+    }
+
     toast.add({
       severity: 'error',
-      summary: 'Error',
+      summary: 'Error de Validación',
       detail: message,
       life: 5000,
     })
@@ -1049,12 +1309,19 @@ const updateMutation = useMutation({
     closeDialog()
   },
   onError: (error: any) => {
-    const message = error.response?.data?.error?.message || 
-                    error.response?.data?.message || 
-                    'Error al actualizar el horario de vuelo'
+    let message = error.response?.data?.error?.message || 
+                  error.response?.data?.message || 
+                  'Error al actualizar el horario de vuelo'
+
+    // Check for pilot tachometer limit errors
+    if (error.response?.status === 422 && error.response.data.errors?.piloto_id) {
+      message = error.response.data.errors.piloto_id[0]
+      errors.value.piloto_id = message
+    }
+
     toast.add({
       severity: 'error',
-      summary: 'Error',
+      summary: 'Error de Validación',
       detail: message,
       life: 5000,
     })
@@ -1110,7 +1377,16 @@ async function handleSubmit() {
       zona_id: formData.value.zona_id || undefined,
       finca_sector_id: formData.value.finca_sector_id || undefined,
       hectares: formData.value.hectares || undefined,
+      estimated_tachometer_hours: formData.value.estimated_tachometer_hours || 0,
       notes: formData.value.notes || undefined,
+      products: formData.value.products
+        .filter(p => p.product_id !== null)
+        .map(p => ({
+          product_id: p.product_id as number,
+          dose: p.dose,
+          hectares: p.hectares,
+          quantity: p.quantity,
+        })),
     }
 
     // Check for conflicts before saving
@@ -1158,7 +1434,9 @@ function resetForm() {
     zona_id: null,
     finca_sector_id: null,
     hectares: null,
+    estimated_tachometer_hours: 0,
     notes: '',
+    products: [],
   }
   errors.value = {}
 }
@@ -1204,7 +1482,14 @@ async function populateFormForEdit() {
     zona_id: props.schedule.zona_id || null,
     finca_sector_id: props.schedule.finca_sector_id || null,
     hectares: props.schedule.hectares || null,
+    estimated_tachometer_hours: props.schedule.estimated_tachometer_hours || 0,
     notes: props.schedule.notes || '',
+    products: props.schedule.products?.map(p => ({
+      product_id: p.id,
+      dose: p.pivot.dose,
+      hectares: p.pivot.hectares,
+      quantity: p.pivot.quantity,
+    })) || [],
   }
   
   await loadFincaSectorsForEdit()

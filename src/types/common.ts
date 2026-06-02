@@ -7,6 +7,8 @@ export interface Farm {
   location_name: string
   latitude?: number
   longitude?: number
+  has?: number
+  sap_code?: string
   created_at: string
   updated_at: string
 }

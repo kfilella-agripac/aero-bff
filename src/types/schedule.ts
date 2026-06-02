@@ -3,6 +3,7 @@
 import type { Pilot } from './pilot'
 import type { Aircraft } from './aircraft'
 import type { Farm, Sector, FincaSector, Zona } from './common'
+import type { Product } from './product'
 
 export interface ValidationError {
   field: string
@@ -54,6 +55,16 @@ export interface Flight {
   updated_at: string
 }
 
+export interface FlightScheduleProduct extends Product {
+  pivot: {
+    flight_schedule_id: number
+    product_id: number
+    dose: number
+    hectares: number
+    quantity: number
+  }
+}
+
 export interface FlightSchedule {
   id: number
   scheduled_date: string
@@ -67,6 +78,7 @@ export interface FlightSchedule {
   finca_sector_id?: number | null
   zona_id?: number | null
   hectares?: number
+  estimated_tachometer_hours?: number
   status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
   approval_status: ApprovalStatus
   approved_at?: string | null
@@ -89,8 +101,16 @@ export interface FlightSchedule {
   prevuelo_cessna?: any
   prevuelo_thrush?: any
   airworthiness?: 'ok' | 'not_ok' | null
+  products?: FlightScheduleProduct[]
   created_at: string
   updated_at: string
+}
+
+export interface ScheduleProductDto {
+  product_id: number
+  dose: number
+  hectares: number
+  quantity: number
 }
 
 export interface CreateScheduleDto {
@@ -104,7 +124,9 @@ export interface CreateScheduleDto {
   finca_sector_id?: number | null
   zona_id?: number | null
   hectares?: number
+  estimated_tachometer_hours?: number
   notes?: string
+  products?: ScheduleProductDto[]
 }
 
 export interface UpdateScheduleDto {
@@ -118,9 +140,11 @@ export interface UpdateScheduleDto {
   finca_sector_id?: number | null
   zona_id?: number | null
   hectares?: number
+  estimated_tachometer_hours?: number
   status?: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
   approval_status?: ApprovalStatus
   notes?: string
+  products?: ScheduleProductDto[]
 }
 
 export interface WeeklyScheduleResponse {

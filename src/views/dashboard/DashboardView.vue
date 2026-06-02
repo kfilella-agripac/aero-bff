@@ -2,11 +2,89 @@
   <div class="p-6">
     <div class="mb-8">
       <h1 class="text-3xl font-bold text-slate-800">Panel de Control</h1>
-      <p class="text-slate-600 mt-1">Resumen de operaciones de vuelo</p>
+      <p class="text-slate-600 mt-1">
+        {{ authStore.isAdmin ? 'Resumen de operaciones de vuelo' : 'Resumen de mi actividad de vuelo' }}
+      </p>
+    </div>
+
+    <!-- Pilot Tachometer Limits (Only for Pilots) -->
+    <div v-if="authStore.isPilot" class="mb-8">
+      <div v-if="tachometerLimitsQuery.isLoading.value" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Skeleton height="160px" borderRadius="12px" />
+        <Skeleton height="160px" borderRadius="12px" />
+        <Skeleton height="160px" borderRadius="12px" />
+      </div>
+      <div v-else-if="tachometerLimitsQuery.data.value" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Daily Limit -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-700">Límite Diario</h3>
+            <i class="pi pi-clock text-blue-500"></i>
+          </div>
+          <div class="space-y-4">
+            <div class="flex justify-between items-end">
+              <span class="text-2xl font-bold text-slate-800">{{ tachometerLimitsQuery.data.value.usage.daily.toFixed(2) }}</span>
+              <span class="text-sm text-slate-500">/ {{ tachometerLimitsQuery.data.value.limits.daily.toFixed(2) }} hrs</span>
+            </div>
+            <ProgressBar 
+              :value="calculatePercentage(tachometerLimitsQuery.data.value.usage.daily, tachometerLimitsQuery.data.value.limits.daily)"
+              :showValue="false"
+              :class="getProgressClass(tachometerLimitsQuery.data.value.usage.daily, tachometerLimitsQuery.data.value.limits.daily)"
+            />
+            <p class="text-xs text-slate-500 text-right">
+              Restante: {{ tachometerLimitsQuery.data.value.remaining.daily.toFixed(2) }} hrs
+            </p>
+          </div>
+        </div>
+
+        <!-- Monthly Limit -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-700">Límite Mensual</h3>
+            <i class="pi pi-calendar text-purple-500"></i>
+          </div>
+          <div class="space-y-4">
+            <div class="flex justify-between items-end">
+              <span class="text-2xl font-bold text-slate-800">{{ tachometerLimitsQuery.data.value.usage.monthly.toFixed(2) }}</span>
+              <span class="text-sm text-slate-500">/ {{ tachometerLimitsQuery.data.value.limits.monthly.toFixed(2) }} hrs</span>
+            </div>
+            <ProgressBar 
+              :value="calculatePercentage(tachometerLimitsQuery.data.value.usage.monthly, tachometerLimitsQuery.data.value.limits.monthly)"
+              :showValue="false"
+              :class="getProgressClass(tachometerLimitsQuery.data.value.usage.monthly, tachometerLimitsQuery.data.value.limits.monthly)"
+            />
+            <p class="text-xs text-slate-500 text-right">
+              Restante: {{ tachometerLimitsQuery.data.value.remaining.monthly.toFixed(2) }} hrs
+            </p>
+          </div>
+        </div>
+
+        <!-- Yearly Limit -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-700">Límite Anual</h3>
+            <i class="pi pi-chart-line text-green-500"></i>
+          </div>
+          <div class="space-y-4">
+            <div class="flex justify-between items-end">
+              <span class="text-2xl font-bold text-slate-800">{{ tachometerLimitsQuery.data.value.usage.yearly.toFixed(2) }}</span>
+              <span class="text-sm text-slate-500">/ {{ tachometerLimitsQuery.data.value.limits.yearly.toFixed(2) }} hrs</span>
+            </div>
+            <ProgressBar 
+              :value="calculatePercentage(tachometerLimitsQuery.data.value.usage.yearly, tachometerLimitsQuery.data.value.limits.yearly)"
+              :showValue="false"
+              :class="getProgressClass(tachometerLimitsQuery.data.value.usage.yearly, tachometerLimitsQuery.data.value.limits.yearly)"
+            />
+            <p class="text-xs text-slate-500 text-right">
+              Restante: {{ tachometerLimitsQuery.data.value.remaining.yearly.toFixed(2) }} hrs
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Statistics Cards -->
-    <div v-if="overviewQuery.data.value" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div v-if="authStore.isAdmin && overviewQuery.data.value" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       <div 
         class="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-lg transition-shadow duration-200 cursor-pointer"
         @click="$router.push('/pilots')"
@@ -69,7 +147,7 @@
     </div>
 
     <!-- Document Alerts -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <div v-if="authStore.isAdmin" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
       <!-- Expired Documents -->
       <div class="bg-white rounded-xl border border-slate-200 p-6">
         <div class="flex items-center justify-between mb-4">
@@ -166,6 +244,7 @@
     <!-- Quick Actions -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <button
+        v-if="authStore.isAdmin"
         @click="$router.push('/schedules/weekly')"
         class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 px-6 rounded-xl flex items-center justify-center gap-3 transition-all duration-200 hover:shadow-lg"
       >
@@ -173,6 +252,7 @@
         <span>Ver Horario Semanal</span>
       </button>
       <button
+        v-if="authStore.isAdmin"
         @click="$router.push('/documents')"
         class="bg-slate-600 hover:bg-slate-700 text-white font-semibold py-4 px-6 rounded-xl flex items-center justify-center gap-3 transition-all duration-200 hover:shadow-lg"
       >
@@ -180,11 +260,30 @@
         <span>Ver Todos los Documentos</span>
       </button>
       <button
+        v-if="authStore.isAdmin"
         @click="$router.push('/pilots')"
         class="bg-slate-600 hover:bg-slate-700 text-white font-semibold py-4 px-6 rounded-xl flex items-center justify-center gap-3 transition-all duration-200 hover:shadow-lg"
       >
         <i class="pi pi-users text-xl"></i>
         <span>Administrar Pilotos</span>
+      </button>
+
+      <!-- Pilot Quick Actions -->
+      <button
+        v-if="authStore.isPilot"
+        @click="$router.push('/aircraft')"
+        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 px-6 rounded-xl flex items-center justify-center gap-3 transition-all duration-200 hover:shadow-lg"
+      >
+        <i class="pi pi-send text-xl"></i>
+        <span>Ver Aeronaves</span>
+      </button>
+      <button
+        v-if="authStore.isPilot"
+        @click="$router.push('/pilots')"
+        class="bg-slate-600 hover:bg-slate-700 text-white font-semibold py-4 px-6 rounded-xl flex items-center justify-center gap-3 transition-all duration-200 hover:shadow-lg"
+      >
+        <i class="pi pi-user text-xl"></i>
+        <span>Mi Perfil de Piloto</span>
       </button>
     </div>
 
@@ -239,14 +338,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { dashboardApi } from '@/api/dashboard'
+import { pilotsApi } from '@/api/pilots'
+import { useAuthStore } from '@/stores/auth'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import Dialog from 'primevue/dialog'
+import ProgressBar from 'primevue/progressbar'
 
+const authStore = useAuthStore()
 const showAlertsDialog = ref(false)
 
 const overviewQuery = useQuery({
@@ -255,6 +358,7 @@ const overviewQuery = useQuery({
     const response = await dashboardApi.getOverview()
     return response.data
   },
+  enabled: computed(() => authStore.isAdmin),
   staleTime: 0,
   gcTime: 0,
 })
@@ -265,6 +369,7 @@ const expiredQuery = useQuery({
     const response = await dashboardApi.getExpiredDocuments()
     return response.data
   },
+  enabled: computed(() => authStore.isAdmin),
   staleTime: 0,
   gcTime: 0,
 })
@@ -275,7 +380,52 @@ const expiringQuery = useQuery({
     const response = await dashboardApi.getExpiringSoon(30)
     return response.data
   },
+  enabled: computed(() => authStore.isAdmin),
   staleTime: 0,
   gcTime: 0,
 })
+
+// Pilot specific data
+const pilotDataQuery = useQuery({
+  queryKey: ['pilot', 'me'],
+  queryFn: async () => {
+    const response = await pilotsApi.getAll()
+    return response.data.find(p => p.user_id === authStore.user?.id)
+  },
+  enabled: computed(() => authStore.isPilot),
+})
+
+const tachometerLimitsQuery = useQuery({
+  queryKey: ['pilot', 'tachometer-limits', computed(() => pilotDataQuery.data.value?.id)],
+  queryFn: async () => {
+    if (!pilotDataQuery.data.value?.id) return null
+    const response = await pilotsApi.getTachometerLimits(pilotDataQuery.data.value.id)
+    return response.data
+  },
+  enabled: computed(() => !!pilotDataQuery.data.value?.id),
+})
+
+function calculatePercentage(usage: number, limit: number) {
+  if (!limit) return 0
+  return Math.min(Math.round((usage / limit) * 100), 100)
+}
+
+function getProgressClass(usage: number, limit: number) {
+  const percentage = (usage / limit) * 100
+  if (percentage >= 90) return 'tachometer-critical'
+  if (percentage >= 75) return 'tachometer-warning'
+  return 'tachometer-normal'
+}
 </script>
+
+<style scoped>
+:deep(.tachometer-critical .p-progressbar-value) {
+  background: #ef4444;
+}
+:deep(.tachometer-warning .p-progressbar-value) {
+  background: #f59e0b;
+}
+:deep(.tachometer-normal .p-progressbar-value) {
+  background: #3b82f6;
+}
+</style>

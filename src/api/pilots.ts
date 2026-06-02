@@ -1,5 +1,5 @@
 import apiClient from './apiClient'
-import type { Pilot, PilotDocumentValidation, PilotLicense, PilotMedicalCertificate } from '@/types/pilot'
+import type { Pilot, PilotDocumentValidation, PilotLicense, PilotMedicalCertificate, PilotTachometerLimits } from '@/types/pilot'
 
 export const pilotsApi = {
   getAll: (params?: Record<string, any>) =>
@@ -28,6 +28,9 @@ export const pilotsApi = {
 
   getAvailableForAircraft: (aeronaveId: number) =>
     apiClient.get<Pilot[]>(`/pilotos/available-for-aircraft/${aeronaveId}`),
+
+  getTachometerLimits: (id: number) =>
+    apiClient.get<PilotTachometerLimits>(`/pilotos/${id}/tachometer-limits`),
 
   // License methods
   getLicenses: (pilotId: number) =>
