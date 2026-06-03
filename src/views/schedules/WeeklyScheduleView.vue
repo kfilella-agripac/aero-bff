@@ -7,6 +7,15 @@
       </div>
       <div class="flex items-center gap-3">
         <Button
+          v-if="authStore.canApprove"
+          label="Aprobar Semana"
+          icon="pi pi-check-square"
+          @click="confirmMassApproval"
+          :loading="isApprovingMassive"
+          class="bg-green-600 hover:bg-green-700 border-green-600"
+          :disabled="!hasPendingSchedules"
+        />
+        <Button
           label="Vista de Lista"
           icon="pi pi-list"
           @click="$router.push('/schedules')"
@@ -115,15 +124,41 @@
                 />
               </template>
             </Column>
+            <Column field="status" header="Estado">
+              <template #body="{ data }">
+                <div class="flex flex-col gap-1">
+                  <Tag 
+                    :severity="data.approval_status === 'pending' ? 'warn' : 'success'" 
+                    :value="data.approval_status === 'pending' ? 'Borrador' : 'Aprobado'" 
+                    icon="pi pi-shield"
+                  />
+                  <Tag 
+                    :severity="data.status === 'completed' ? 'success' : 'info'" 
+                    :value="data.status === 'scheduled' ? 'Programado' : (data.status === 'completed' ? 'Completado' : data.status)" 
+                    variant="outline"
+                  />
+                </div>
+              </template>
+            </Column>
             <Column header="Acciones">
               <template #body="{ data }">
-                <Button
-                  icon="pi pi-pencil"
-                  text
-                  rounded
-                  @click="editSchedule(data)"
-                  severity="secondary"
-                />
+                <div class="flex items-center gap-1">
+                  <Button
+                    v-if="authStore.canApprove && data.approval_status === 'pending'"
+                    icon="pi pi-check"
+                    text
+                    rounded
+                    @click="approveIndividual(data)"
+                    severity="success"
+                  />
+                  <Button
+                    icon="pi pi-pencil"
+                    text
+                    rounded
+                    @click="editSchedule(data)"
+                    severity="secondary"
+                  />
+                </div>
               </template>
             </Column>
 
@@ -144,6 +179,7 @@
                 <FlightList 
                   :schedule-id="slotProps.data.id" 
                   :flights="slotProps.data.flights || []" 
+                  :approval-status="slotProps.data.approval_status"
                   @updated="schedulesQuery.refetch()"
                 />
               </div>
@@ -217,6 +253,9 @@
 import { ref, computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { schedulesApi } from '@/api/schedules'
+import { useAuthStore } from '@/stores/auth'
+import { useToast } from 'primevue/usetoast'
+import { useConfirm } from 'primevue/useconfirm'
 import { format } from 'date-fns'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
@@ -229,6 +268,10 @@ import PreFlightDetailDialog from '@/components/schedules/PreFlightDetailDialog.
 import FlightList from '@/components/flights/FlightList.vue'
 import type { FlightSchedule } from '@/types/schedule'
 
+const authStore = useAuthStore()
+const toast = useToast()
+const confirm = useConfirm()
+
 const showCreateDialog = ref(false)
 const editingSchedule = ref<FlightSchedule | undefined>(undefined)
 const showValidationDialog = ref(false)
@@ -236,10 +279,15 @@ const showPrevueloDialog = ref(false)
 const selectedSchedule = ref<FlightSchedule | null>(null)
 const expandedRows = ref([])
 const isValidating = ref(false)
+const isApprovingMassive = ref(false)
 
 const currentDate = new Date()
 const currentWeek = ref(getWeekNumber(currentDate))
 const currentYear = ref(currentDate.getFullYear())
+
+const hasPendingSchedules = computed(() => {
+  return schedules.value.some(s => s.approval_status === 'pending')
+})
 
 const weekRangeLabel = computed(() => {
   // Get the first day of the week (Monday)
@@ -360,5 +408,84 @@ function onScheduleUpdated() {
   showCreateDialog.value = false
   editingSchedule.value = undefined
   schedulesQuery.refetch()
+}
+
+async function approveIndividual(schedule: FlightSchedule) {
+  confirm.require({
+    message: '¿Estás seguro de que deseas aprobar este vuelo?',
+    header: 'Confirmar Aprobación',
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: {
+        label: 'Cancelar',
+        severity: 'secondary',
+        outlined: true
+    },
+    acceptProps: {
+        label: 'Aprobar',
+        severity: 'success'
+    },
+    accept: async () => {
+      try {
+        await schedulesApi.confirmApproval(schedule.id)
+        toast.add({
+          severity: 'success',
+          summary: 'Aprobado',
+          detail: 'Vuelo aprobado correctamente',
+          life: 3000
+        })
+        schedulesQuery.refetch()
+      } catch (error) {
+        toast.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'No se pudo aprobar el vuelo',
+          life: 3000
+        })
+      }
+    }
+  })
+}
+
+async function confirmMassApproval() {
+  confirm.require({
+    message: 'Se aprobarán todos los vuelos pendientes de esta semana y se enviará un correo con el PDF de la planificación. ¿Deseas continuar?',
+    header: 'Aprobar Semana Completa',
+    icon: 'pi pi-envelope',
+    rejectProps: {
+        label: 'Cancelar',
+        severity: 'secondary',
+        outlined: true
+    },
+    acceptProps: {
+        label: 'Aprobar y Notificar',
+        severity: 'success'
+    },
+    accept: async () => {
+      approveMassive()
+    }
+  })
+}
+
+async function approveMassive() {
+  isApprovingMassive.value = true
+  try {
+    const response = await schedulesApi.approveWeek(currentYear.value, currentWeek.value)
+    toast.add({
+      severity: 'success',
+      summary: 'Semana Aprobada',
+      detail: response.data.message,
+      life: 5000
+    })
+    schedulesQuery.refetch()
+  } catch (error: any) {
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: error.response?.data?.message || 'Error al aprobar la semana',
+      life: 5000
+    })
+  } finally {
+    isApprovingMassive.value = false
+  }
 }
 </script>

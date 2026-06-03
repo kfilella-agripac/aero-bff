@@ -76,6 +76,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { settingsApi } from '@/api/settings'
 import { reportsApi } from '@/api/reports'
 import Card from 'primevue/card'
@@ -83,6 +85,8 @@ import Textarea from 'primevue/textarea'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 
+const router = useRouter()
+const authStore = useAuthStore()
 const emailsText = ref('')
 const saving = ref(false)
 const sending = ref(false)
@@ -90,6 +94,10 @@ const successMessage = ref('')
 const errorMessage = ref('')
 
 async function loadSettings() {
+  if (!authStore.isAdmin) {
+    router.push('/dashboard')
+    return
+  }
   try {
     const res = await settingsApi.getAll()
     const emails = res.data.data?.notification_emails
