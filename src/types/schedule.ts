@@ -2,7 +2,7 @@
 
 import type { Pilot } from './pilot'
 import type { Aircraft } from './aircraft'
-import type { Farm, Sector, FincaSector, Zona } from './common'
+import type { Farm, Sector, FincaSector, Zona, Pista } from './common'
 
 export interface ValidationError {
   field: string

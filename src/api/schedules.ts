@@ -50,6 +50,12 @@ export const schedulesApi = {
     apiClient.post('/flight-schedules/bulk', { schedules }),
 
   // Approval endpoints
+  approveWeek: (year: number, week: number) =>
+    apiClient.post<{ message: string; approved_count: number }>(
+      '/flight-schedules/approve-week',
+      { year, week }
+    ),
+
   getApprovalStatus: (id: number) =>
     apiClient.get<{ schedule: FlightSchedule; flight_count: number }>(`/flight-schedules/${id}/approve`),
 
