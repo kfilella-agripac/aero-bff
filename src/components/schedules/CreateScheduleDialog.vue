@@ -311,90 +311,6 @@
               />
             </div>
 
-            <!-- Products and Doses -->
-            <div class="mt-6 border-t border-slate-200 pt-6">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                  <i class="pi pi-box text-blue-600"></i>
-                  Productos y Dosis (Opcional)
-                </h3>
-                <Button 
-                  type="button" 
-                  label="Añadir Producto" 
-                  icon="pi pi-plus" 
-                  size="small" 
-                  outlined 
-                  @click="addProduct"
-                />
-              </div>
-
-              <div v-if="formData.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
-                <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
-              </div>
-
-              <div v-else class="space-y-4">
-                <div 
-                  v-for="(product, index) in formData.products" 
-                  :key="index"
-                  class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group"
-                >
-                  <Button 
-                    type="button" 
-                    icon="pi pi-trash" 
-                    severity="danger" 
-                    text 
-                    rounded 
-                    class="absolute top-2 right-2" 
-                    @click="removeProduct(index)"
-                  />
-                  
-                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pr-10">
-                    <div>
-                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Producto</label>
-                      <Dropdown
-                        v-model="product.product_id"
-                        :options="productOptions"
-                        optionLabel="label"
-                        optionValue="value"
-                        placeholder="Seleccionar..."
-                        class="w-full"
-                        filter
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dosis (L/has)</label>
-                      <InputNumber
-                        v-model="product.dose"
-                        :min="0"
-                        :minFractionDigits="4"
-                        :maxFractionDigits="6"
-                        class="w-full"
-                        @input="updateProductQuantity(index)"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hectáreas</label>
-                      <InputNumber
-                        v-model="product.hectares"
-                        :min="0"
-                        class="w-full"
-                        @input="updateProductQuantity(index)"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total (L/KG)</label>
-                      <InputNumber
-                        v-model="product.quantity"
-                        disabled
-                        :minFractionDigits="2"
-                        class="w-full"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             <!-- Validation Summary -->
             <div v-if="validationSummary" class="mt-4">
               <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
@@ -415,7 +331,98 @@
           </form>
         </TabPanel>
 
-        <TabPanel value="1" header="Documentos">
+        <TabPanel value="1" header="Productos">
+          <div class="pt-4">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <i class="pi pi-box text-blue-600"></i>
+                Productos y Dosis (Opcional)
+              </h3>
+              <Button
+                type="button"
+                label="Añadir Producto"
+                icon="pi pi-plus"
+                size="small"
+                outlined
+                @click="addProduct"
+              />
+            </div>
+
+            <div ref="productsList" class="space-y-4">
+              <div v-if="formData.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
+              </div>
+
+              <div
+                v-for="(product, index) in formData.products"
+                :key="index"
+                class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group overflow-hidden"
+              >
+                <Button
+                  type="button"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  text
+                  rounded
+                  class="absolute top-2 right-2"
+                  @click="removeProduct(index)"
+                />
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] gap-4 pr-10">
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Producto</label>
+                    <Dropdown
+                      v-model="product.product_id"
+                      :options="productOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder="Seleccionar..."
+                      class="w-full min-w-0"
+                      filter
+                    />
+                  </div>
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dosis (L/has)</label>
+                    <InputNumber
+                      v-model="product.dose"
+                      :min="0"
+                      :minFractionDigits="2"
+                      :maxFractionDigits="6"
+                      class="w-full min-w-0"
+                      inputClass="w-full min-w-0"
+                      fluid
+                      @input="updateProductQuantity(index)"
+                    />
+                  </div>
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hectáreas</label>
+                    <InputNumber
+                      v-model="product.hectares"
+                      :min="0"
+                      class="w-full min-w-0"
+                      inputClass="w-full min-w-0"
+                      fluid
+                      @input="updateProductQuantity(index)"
+                    />
+                  </div>
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total (L/KG)</label>
+                    <InputNumber
+                      v-model="product.quantity"
+                      disabled
+                      :minFractionDigits="2"
+                      class="w-full min-w-0"
+                      inputClass="w-full min-w-0"
+                      fluid
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </TabPanel>
+
+        <TabPanel value="2" header="Documentos">
           <div class="pt-4">
             <DocumentUploader
               :documentable-type="documentableType"
@@ -737,15 +744,15 @@
             />
           </div>
 
-          <div v-if="formData.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
-            <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
-          </div>
+          <div ref="productsList" class="space-y-4">
+            <div v-if="formData.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+              <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
+            </div>
 
-          <div v-else class="space-y-4">
             <div 
               v-for="(product, index) in formData.products" 
               :key="index"
-              class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group"
+              class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group overflow-hidden"
             >
               <Button 
                 type="button" 
@@ -757,8 +764,8 @@
                 @click="removeProduct(index)"
               />
               
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pr-10">
-                <div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 pr-10">
+                <div class="min-w-0">
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Producto</label>
                   <Dropdown
                     v-model="product.product_id"
@@ -766,37 +773,43 @@
                     optionLabel="label"
                     optionValue="value"
                     placeholder="Seleccionar..."
-                    class="w-full"
+                    class="w-full min-w-0"
                     filter
                   />
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dosis (L/has)</label>
                   <InputNumber
                     v-model="product.dose"
                     :min="0"
                     :minFractionDigits="4"
                     :maxFractionDigits="6"
-                    class="w-full"
+                    class="w-full min-w-0"
+                    inputClass="w-full min-w-0"
+                    fluid
                     @input="updateProductQuantity(index)"
                   />
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hectáreas</label>
                   <InputNumber
                     v-model="product.hectares"
                     :min="0"
-                    class="w-full"
+                    class="w-full min-w-0"
+                    inputClass="w-full min-w-0"
+                    fluid
                     @input="updateProductQuantity(index)"
                   />
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total (L/KG)</label>
                   <InputNumber
                     v-model="product.quantity"
                     disabled
                     :minFractionDigits="2"
-                    class="w-full"
+                    class="w-full min-w-0"
+                    inputClass="w-full min-w-0"
+                    fluid
                   />
                 </div>
               </div>
@@ -846,7 +859,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
@@ -923,7 +936,7 @@ function onDocumentsUpdated(updatedDocs: any[]) {
 async function loadFincaSectorsForEdit() {
   if (!formData.value.finca_id) return
   try {
-    const response = await fincaSectorsApi.getForFinca(formData.value.finca_id)
+    await fincaSectorsApi.getForFinca(formData.value.finca_id)
     // This will automatically update the computed property
   } catch (error) {
     console.error('Failed to load FincaSectors:', error)
@@ -953,6 +966,7 @@ const formData = ref({
 const errors = ref<Record<string, string>>({})
 const isSubmitting = ref(false)
 const isInternalChange = ref(false)
+const productsList = ref<HTMLElement | null>(null)
 
 // Fetch products
 const productsQuery = useQuery({
@@ -964,29 +978,44 @@ const productsQuery = useQuery({
 })
 
 const productOptions = computed(() => {
-  if (!productsQuery.data.value) return []
-  return productsQuery.data.value.map((product: Product) => ({
+  const data = productsQuery.data.value
+  if (!data) return []
+
+  const products = Array.isArray(data) ? data : data.data
+
+  return products.map((product: Product) => ({
     value: product.id,
     label: `${product.name} (${product.unit})`,
     product: product,
   }))
 })
 
-function addProduct() {
-  formData.value.products.push({
-    product_id: null,
-    dose: 0,
-    hectares: formData.value.hectares || 0,
-    quantity: 0,
+async function addProduct() {
+  formData.value.products = [
+    ...formData.value.products,
+    {
+      product_id: null,
+      dose: 0,
+      hectares: formData.value.hectares || 0,
+      quantity: 0,
+    },
+  ]
+
+  await nextTick()
+  productsList.value?.lastElementChild?.scrollIntoView({
+    block: 'nearest',
+    behavior: 'smooth',
   })
 }
 
 function removeProduct(index: number) {
-  formData.value.products.splice(index, 1)
+  formData.value.products = formData.value.products.filter((_, productIndex) => productIndex !== index)
 }
 
 function updateProductQuantity(index: number) {
   const product = formData.value.products[index]
+  if (!product) return
+
   product.quantity = Number((product.dose * product.hectares).toFixed(2))
 }
 
@@ -1239,10 +1268,6 @@ function getFincaSectorLabel(sectorId: number) {
   return option?.label || ''
 }
 
-function onFincaChange() {
-  formData.value.finca_sector_id = null
-}
-
 function formatDate(dateString?: string) {
   if (!dateString) return 'N/A'
   // Extract just the date portion (YYYY-MM-DD) to avoid timezone shifts
@@ -1448,12 +1473,14 @@ watch(visible, async (newValue) => {
     documents.value = []
   } else if (props.schedule) {
     await populateFormForEdit()
+    await loadDocuments()
   }
 })
 
 watch(() => props.schedule, async (newSchedule) => {
   if (newSchedule && visible.value) {
     await populateFormForEdit()
+    await loadDocuments()
   }
 })
 

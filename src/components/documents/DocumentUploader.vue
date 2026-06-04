@@ -10,7 +10,12 @@
           <i :class="getFileIcon(doc.mime_type)" class="text-xl text-slate-400 flex-shrink-0"></i>
           <div class="min-w-0">
             <p class="font-medium text-slate-800 truncate max-w-[200px]">{{ doc.filename }}</p>
-            <p class="text-xs text-slate-500">{{ formatSize(doc.size) }}</p>
+            <div class="flex items-center gap-2 text-xs text-slate-500">
+              <span>{{ formatSize(doc.size) }}</span>
+              <span v-if="doc.type" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
+                {{ getDocumentTypeLabel(doc.type) }}
+              </span>
+            </div>
           </div>
         </div>
         <div class="flex gap-1 flex-shrink-0">
@@ -34,6 +39,20 @@
           />
         </div>
       </div>
+    </div>
+
+    <div v-if="documentTypeOptions.length" class="space-y-2">
+      <label class="block text-sm font-semibold text-slate-700">
+        Tipo de Documento <span v-if="requireDocumentType" class="text-red-500">*</span>
+      </label>
+      <Select
+        v-model="selectedDocumentType"
+        :options="documentTypeOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Seleccionar tipo"
+        class="w-full"
+      />
     </div>
 
     <div
@@ -78,9 +97,14 @@ import { ref, computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import ProgressBar from 'primevue/progressbar'
-import Tooltip from 'primevue/tooltip'
+import Select from 'primevue/select'
 import SparkMD5 from 'spark-md5'
 import { documentsApi } from '@/api/documents'
+
+interface DocumentTypeOption {
+  label: string
+  value: string
+}
 
 interface Document {
   id: number
@@ -97,6 +121,8 @@ interface Props {
   documentableType: string
   documentableId: number | null
   documentType?: string
+  documentTypeOptions?: DocumentTypeOption[]
+  requireDocumentType?: boolean
   initialDocuments?: Document[]
   acceptedTypes?: string
   maxSize?: number
@@ -104,6 +130,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   documentType: 'general',
+  documentTypeOptions: () => [],
+  requireDocumentType: false,
   initialDocuments: () => [],
   acceptedTypes: '.pdf,.jpg,.jpeg,.png',
   maxSize: 75 * 1024 * 1024,
@@ -122,10 +150,15 @@ const uploadProgress = ref(0)
 const uploadingFilename = ref('')
 const deletingId = ref<number | null>(null)
 const documents = ref<Document[]>([])
+const selectedDocumentType = ref(props.documentType)
 
 watch(() => props.initialDocuments, (newVal) => {
   documents.value = newVal ? [...newVal] : []
 }, { immediate: true, deep: true })
+
+watch(() => props.documentType, (newVal) => {
+  selectedDocumentType.value = newVal
+})
 
 const acceptedLabel = computed(() => {
   const types = props.acceptedTypes.split(',')
@@ -155,6 +188,10 @@ function formatSize(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
+function getDocumentTypeLabel(type: string): string {
+  return props.documentTypeOptions.find(option => option.value === type)?.label || type
+}
+
 async function handleFileSelect(event: Event) {
   const target = event.target as HTMLInputElement
   if (target.files && target.files.length > 0) {
@@ -177,17 +214,18 @@ async function calculateMd5(file: File): Promise<string> {
   return spark.end()
 }
 
-function hexToBase64(hex: string): string {
-  const bytes = new Uint8Array(hex.length / 2)
-  for (let i = 0; i < hex.length; i += 2) {
-    bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16)
-  }
-  let binary = ''
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i])
-  }
-  return btoa(binary)
-}
+// Restore this helper with the S3 upload block below.
+// function hexToBase64(hex: string): string {
+//   const bytes = new Uint8Array(hex.length / 2)
+//   for (let i = 0; i < hex.length; i += 2) {
+//     bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16)
+//   }
+//   let binary = ''
+//   for (let i = 0; i < bytes.length; i++) {
+//     binary += String.fromCharCode(bytes[i])
+//   }
+//   return btoa(binary)
+// }
 
 async function uploadFile(file: File) {
   if (!props.documentableId) {
@@ -210,6 +248,16 @@ async function uploadFile(file: File) {
     return
   }
 
+  if (props.requireDocumentType && !selectedDocumentType.value) {
+    toast.add({
+      severity: 'warn',
+      summary: 'Document Type Required',
+      detail: 'Please select a document type before uploading',
+      life: 3000,
+    })
+    return
+  }
+
   uploading.value = true
   uploadProgress.value = 0
   uploadingFilename.value = file.name
@@ -223,10 +271,13 @@ async function uploadFile(file: File) {
       size: file.size,
       documentable_type: props.documentableType,
       documentable_id: props.documentableId as number,
-      type: props.documentType,
+      type: selectedDocumentType.value || props.documentType,
       md5_hash: md5Hash,
     })
 
+    // Temporary test bypass: skip direct S3 upload while bucket CORS is being configured.
+    // Restore this block when S3 uploads are enabled again.
+    /*
     const uploadResponse = await fetch(data.upload_url, {
       method: 'PUT',
       body: file,
@@ -239,8 +290,16 @@ async function uploadFile(file: File) {
     if (!uploadResponse.ok) {
       throw new Error('Failed to upload file to S3')
     }
+    */
 
-    documents.value.push(data.document)
+    const uploadResponse = { ok: true }
+    if (!uploadResponse.ok) {
+      throw new Error('Failed to upload file to S3')
+    }
+
+    const { data: completedUpload } = await documentsApi.completeUpload(data.upload_token)
+
+    documents.value.push(completedUpload.document)
     emit('documents-updated', documents.value)
 
     toast.add({

@@ -1,4 +1,5 @@
 import apiClient from './apiClient'
+import type { PaginatedResponse } from '@/types/api'
 import type {
   FlightSchedule,
   FlightScheduleSync,
@@ -12,7 +13,7 @@ import type {
 
 export const schedulesApi = {
   getAll: (params?: Record<string, any>) =>
-    apiClient.get<FlightSchedule[]>('/flight-schedules', { params }),
+    apiClient.get<PaginatedResponse<FlightSchedule>>('/flight-schedules', { params }),
 
   getWeekly: (year: number, week: number) =>
     apiClient.get<WeeklyScheduleResponse>(`/flight-schedules/weekly/${year}/${week}`),

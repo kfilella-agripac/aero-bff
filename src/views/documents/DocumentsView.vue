@@ -193,6 +193,9 @@
           <DocumentUploader
             documentable-type="aeronave"
             :documentable-id="selectedAircraft.id"
+            document-type=""
+            :document-type-options="aircraftDocumentTypeOptions"
+            require-document-type
             :initial-documents="aircraftDocuments"
             @documents-updated="onAircraftDocumentsUpdated"
           />
@@ -261,6 +264,15 @@ const registrationStatuses = [
   { label: 'Pendiente', value: 'pending' },
   { label: 'Expirada', value: 'expired' },
   { label: 'Suspendida', value: 'suspended' },
+]
+
+const aircraftDocumentTypeOptions = [
+  { label: 'Matrícula', value: 'registration' },
+  { label: 'Seguro', value: 'insurance' },
+  { label: 'Aeronavegabilidad', value: 'airworthiness' },
+  { label: 'Mantenimiento', value: 'maintenance' },
+  { label: 'Inspección', value: 'inspection' },
+  { label: 'Otro', value: 'other' },
 ]
 
 // Queries
