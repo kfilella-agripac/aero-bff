@@ -14,7 +14,7 @@ const router = createRouter({
     {
       path: '/',
       component: DashboardLayout,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresStaff: true },
       children: [
         {
           path: '',
@@ -24,31 +24,31 @@ const router = createRouter({
           path: 'dashboard',
           name: 'dashboard',
           component: () => import('@/views/dashboard/DashboardView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'schedules',
           name: 'schedules',
           component: () => import('@/views/schedules/SchedulesListView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'schedules/weekly',
           name: 'schedules-weekly',
           component: () => import('@/views/schedules/WeeklyScheduleView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'bitacora',
           name: 'bitacora',
           component: () => import('@/views/bitacora/BitacoraView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'documents',
           name: 'documents',
           component: () => import('@/views/documents/DocumentsView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'pilots',
@@ -64,31 +64,31 @@ const router = createRouter({
           path: 'clientes',
           name: 'clientes',
           component: () => import('@/views/clientes/ClientesView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'pistas',
           name: 'pistas',
           component: () => import('@/views/pistas/PistasView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'fincas',
           name: 'fincas',
           component: () => import('@/views/fincas/FincasView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'finca-sectors',
           name: 'finca-sectors',
           component: () => import('@/views/fincaSectors/FincaSectorsView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'zonas',
           name: 'zonas',
           component: () => import('@/views/zonas/ZonasView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
         {
           path: 'settings',
@@ -100,7 +100,7 @@ const router = createRouter({
           path: 'reports',
           name: 'reports',
           component: () => import('@/views/reports/ReportsLayoutView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresStaff: true },
         },
       ],
     },
@@ -111,23 +111,32 @@ const router = createRouter({
 router.beforeEach(async (to, _from, next) => {
   const authStore = useAuthStore()
 
-  // Load user if authenticated but user data not loaded (do this FIRST)
+  // Load user if authenticated but user data not loaded
   if (authStore.token && !authStore.user) {
     await authStore.checkAuth()
   }
 
+  const isAuthenticated = authStore.isAuthenticated
+  const isAdmin = authStore.isAdmin
+  const isStaff = authStore.isAdmin || authStore.isJefePlataforma
+
+  // If going to login and already authenticated, redirect to dashboard
+  if (to.path === '/login' && isAuthenticated) {
+    return next('/dashboard')
+  }
+
   // Check if route requires authentication
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+  if (to.meta.requiresAuth && !isAuthenticated) {
     return next('/login')
   }
 
-  // Check if route requires admin role
-  if (to.meta.requiresAdmin && !authStore.isAdmin) {
-    return next('/') // Redirect to home if not admin
+  // Check if route requires strictly Admin role
+  if (to.meta.requiresAdmin && !isAdmin) {
+    return next('/dashboard')
   }
 
-  // If going to login and already authenticated, redirect to dashboard
-  if (to.path === '/login' && authStore.isAuthenticated) {
+  // Check if route requires staff role (Admin or Jefe de Plataforma)
+  if (to.meta.requiresStaff && !isStaff) {
     return next('/dashboard')
   }
 

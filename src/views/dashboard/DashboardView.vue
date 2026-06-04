@@ -239,7 +239,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { useQuery } from '@tanstack/vue-query'
 import { dashboardApi } from '@/api/dashboard'
 import Button from 'primevue/button'
@@ -247,7 +249,16 @@ import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import Dialog from 'primevue/dialog'
 
+const router = useRouter()
+const authStore = useAuthStore()
 const showAlertsDialog = ref(false)
+
+onMounted(() => {
+  // If user is not admin or jefe_plataforma, they shouldn't be here
+  if (!authStore.isAdmin && !authStore.isJefePlataforma) {
+    router.push('/login')
+  }
+})
 
 const overviewQuery = useQuery({
   queryKey: ['dashboard', 'overview'],

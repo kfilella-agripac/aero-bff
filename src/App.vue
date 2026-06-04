@@ -1,5 +1,6 @@
 <template>
   <Toast position="top-right" />
+  <ConfirmDialog />
   <router-view />
 </template>
 
@@ -7,6 +8,7 @@
 import { onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import Toast from 'primevue/toast'
+import ConfirmDialog from 'primevue/confirmdialog'
 
 const authStore = useAuthStore()
 

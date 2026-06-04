@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import type { Flight } from '@/types/schedule'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
@@ -13,6 +13,7 @@ import { useToast } from 'primevue/usetoast'
 const props = defineProps<{
   scheduleId: number
   flights: Flight[]
+  approvalStatus: string
 }>()
 
 const emit = defineEmits(['updated'])
@@ -24,6 +25,7 @@ const loading = ref(false)
 const fetchingStatus = ref(false)
 const canAddFlights = ref(true)
 const isAuthorized = ref(true)
+const isApproved = computed(() => props.approvalStatus !== 'pending')
 const operationWarnings = ref<string[]>([])
 
 onMounted(async () => {
@@ -105,7 +107,14 @@ async function confirmDelete(flight: Flight) {
 
 <template>
   <div class="mt-4">
-    <div v-if="!isAuthorized" class="mb-4">
+    <div v-if="!isApproved" class="mb-4">
+      <Message severity="info" icon="pi pi-lock" :closable="false">
+        <span class="font-bold">Planificación en Borrador:</span>
+        No se pueden registrar vuelos hasta que la planificación semanal sea aprobada por un administrador.
+      </Message>
+    </div>
+
+    <div v-if="isApproved && !isAuthorized" class="mb-4">
       <Message severity="warn" icon="pi pi-exclamation-triangle" :closable="false">
         <div class="flex flex-col gap-1">
           <span class="font-bold">Advertencia de Operación:</span>
@@ -130,7 +139,7 @@ async function confirmDelete(flight: Flight) {
         size="small" 
         severity="info" 
         @click="openCreate"
-        :disabled="!canAddFlights || !isAuthorized || fetchingStatus"
+        :disabled="!canAddFlights || !isAuthorized || !isApproved || fetchingStatus"
         :loading="fetchingStatus"
       />
     </div>
@@ -159,7 +168,7 @@ async function confirmDelete(flight: Flight) {
               rounded 
               size="small" 
               @click="openEdit(data)" 
-              :disabled="!canAddFlights"
+              :disabled="!canAddFlights || !isApproved"
             />
             <Button 
               icon="pi pi-trash" 
@@ -168,7 +177,7 @@ async function confirmDelete(flight: Flight) {
               size="small" 
               severity="danger" 
               @click="confirmDelete(data)" 
-              :disabled="!canAddFlights"
+              :disabled="!canAddFlights || !isApproved"
             />
           </div>
         </template>

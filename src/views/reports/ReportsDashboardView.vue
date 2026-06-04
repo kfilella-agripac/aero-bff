@@ -540,6 +540,7 @@ const hectaresByZoneChartData = computed(() => {
 
 // Methods
 async function loadDashboardData() {
+  if (loading.value) return;
   loading.value = true
   error.value = null
 

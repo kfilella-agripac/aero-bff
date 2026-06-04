@@ -12,8 +12,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
+  const isJefePlataforma = computed(() => user.value?.role === 'jefe_plataforma')
   const isPilot = computed(() => user.value?.role === 'piloto')
   const isMechanic = computed(() => user.value?.role === 'mecanico')
+
+  const canApprove = computed(() => isAdmin.value)
+  const canManageSettings = computed(() => isAdmin.value)
 
   async function login(credentials: LoginRequest) {
     loading.value = true
@@ -69,8 +73,11 @@ export const useAuthStore = defineStore('auth', () => {
     error,
     isAuthenticated,
     isAdmin,
+    isJefePlataforma,
     isPilot,
     isMechanic,
+    canApprove,
+    canManageSettings,
     login,
     logout,
     fetchUser,
