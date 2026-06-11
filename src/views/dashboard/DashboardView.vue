@@ -68,6 +68,54 @@
       </div>
     </div>
 
+    <!-- Unlock Requests (Admin only) -->
+    <div v-if="authStore.isAdmin && unlockRequestsQuery.data.value && unlockRequestsQuery.data.value.length > 0" class="mb-8">
+      <div class="bg-white rounded-xl border border-amber-200 overflow-hidden">
+        <div class="bg-amber-50 p-4 border-b border-amber-200 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="pi pi-unlock text-amber-600 text-xl font-bold"></i>
+            <h2 class="text-lg font-bold text-amber-900">Solicitudes de Desbloqueo de Planificación</h2>
+          </div>
+          <Tag severity="warn" :value="unlockRequestsQuery.data.value.length" rounded />
+        </div>
+        <div class="divide-y divide-slate-100">
+          <div
+            v-for="request in unlockRequestsQuery.data.value"
+            :key="request.id"
+            class="p-6 hover:bg-slate-50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+          >
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded text-xs font-bold">Semana {{ request.week_number }} - {{ request.year }}</span>
+                <span class="text-slate-500 text-xs">{{ formatDate(request.unlock_requested_at || '') }}</span>
+              </div>
+              <p class="text-slate-800 font-semibold mb-1">Solicitado por: {{ request.unlockRequestedBy?.name }}</p>
+              <div class="bg-white border border-slate-200 p-3 rounded-lg text-sm text-slate-600 italic">
+                "{{ request.unlock_request_justification }}"
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-end md:self-center">
+              <Button
+                label="Ver Planificación"
+                icon="pi pi-calendar"
+                outlined
+                size="small"
+                @click="$router.push({ name: 'WeeklySchedule', query: { week: request.week_number, year: request.year } })"
+              />
+              <Button
+                label="Aprobar Desbloqueo"
+                icon="pi pi-check-circle"
+                severity="success"
+                size="small"
+                @click="approveUnlock(request)"
+                :loading="isApprovingUnlock === request.id"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Document Alerts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
       <!-- Expired Documents -->
@@ -239,19 +287,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useQuery } from '@tanstack/vue-query'
 import { dashboardApi } from '@/api/dashboard'
+import { schedulesApi } from '@/api/schedules'
+import { useToast } from 'primevue/usetoast'
+import { format } from 'date-fns'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import Dialog from 'primevue/dialog'
+import type { WeeklyPlanning } from '@/types/schedule'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const toast = useToast()
 const showAlertsDialog = ref(false)
+const isApprovingUnlock = ref<number | null>(null)
 
 onMounted(() => {
   // If user is not admin or jefe_plataforma, they shouldn't be here
@@ -289,4 +343,44 @@ const expiringQuery = useQuery({
   staleTime: 0,
   gcTime: 0,
 })
+
+const unlockRequestsQuery = useQuery({
+  queryKey: ['dashboard', 'unlock-requests'],
+  queryFn: async () => {
+    if (!authStore.isAdmin) return []
+    const response = await schedulesApi.getUnlockRequests()
+    return response.data
+  },
+  enabled: computed(() => authStore.isAdmin),
+  staleTime: 0,
+  gcTime: 0,
+})
+
+function formatDate(dateString: string) {
+  if (!dateString) return ''
+  return format(new Date(dateString), 'MMM dd, yyyy HH:mm')
+}
+
+async function approveUnlock(request: WeeklyPlanning) {
+  isApprovingUnlock.value = request.id
+  try {
+    await schedulesApi.unlockWeek(request.year, request.week_number)
+    toast.add({
+      severity: 'success',
+      summary: 'Éxito',
+      detail: 'Semana desbloqueada correctamente.',
+      life: 3000
+    })
+    unlockRequestsQuery.refetch()
+  } catch (error) {
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: 'No se pudo desbloquear la semana.',
+      life: 3000
+    })
+  } finally {
+    isApprovingUnlock.value = null
+  }
+}
 </script>

@@ -6,15 +6,32 @@
         <p class="text-slate-600 mt-1">Administrar horarios de vuelo y asignaciones</p>
       </div>
       <div class="flex items-center gap-3">
-        <Button
-          v-if="authStore.canApprove"
-          label="Aprobar Semana"
-          icon="pi pi-check-square"
-          @click="confirmMassApproval"
-          :loading="isApprovingMassive"
-          class="bg-green-600 hover:bg-green-700 border-green-600"
-          :disabled="!hasPendingSchedules"
-        />
+        <template v-if="planningStatus === 'approved' || planningStatus === 'synced'">
+          <Tag severity="success" :value="planningStatus === 'synced' ? 'Semana Sincronizada' : 'Semana Aprobada'" icon="pi pi-lock" class="p-2 text-sm" />
+          <Button
+            v-if="authStore.isJefePlataforma"
+            label="Solicitar Edición"
+            icon="pi pi-unlock"
+            @click="showUnlockDialog = true"
+            severity="warn"
+            outlined
+          />
+        </template>
+        <template v-else-if="planningStatus === 'unlock_requested'">
+          <Tag severity="warn" value="Edición Solicitada" icon="pi pi-hourglass" class="p-2 text-sm" />
+        </template>
+        <template v-else>
+          <Button
+            v-if="authStore.canApprove"
+            label="Aprobar Semana"
+            icon="pi pi-check-square"
+            @click="confirmMassApproval"
+            :loading="isApprovingMassive"
+            class="bg-green-600 hover:bg-green-700 border-green-600"
+            :disabled="!hasPendingSchedules"
+          />
+        </template>
+
         <Button
           label="Vista de Lista"
           icon="pi pi-list"
@@ -26,7 +43,102 @@
           icon="pi pi-plus"
           @click="showCreateDialog = true"
           class="bg-blue-600 hover:bg-blue-700 border-blue-600"
+          :disabled="isWeekLocked"
         />
+      </div>
+    </div>
+
+    <!-- Rejected Request Banner -->
+    <div v-if="latestRequest?.status === 'rejected' && authStore.isJefePlataforma" class="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-4 shadow-sm">
+      <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-times-circle text-red-600 text-xl"></i>
+      </div>
+      <div class="flex-grow">
+        <p class="font-black text-red-900 uppercase">Solicitud de Edición Rechazada</p>
+        <p class="text-red-800 text-sm mt-1">
+          <span class="font-bold">Motivo del Administrador:</span> "{{ latestRequest.admin_notes || 'Sin observaciones adicionales' }}"
+        </p>
+        <p class="text-xs text-red-700 mt-2 italic">
+          Rechazado por {{ latestRequest.resolved_by?.name || 'Administrador' }} el {{ formatDateTime(latestRequest.resolved_at) }}
+        </p>
+      </div>
+      <Button 
+        label="Nueva Solicitud" 
+        icon="pi pi-plus" 
+        severity="danger" 
+        @click="showUnlockDialog = true"
+      />
+    </div>
+
+    <!-- Approved Request Banner (Informational) -->
+    <div v-if="latestRequest?.status === 'approved' && authStore.isJefePlataforma && planningStatus === 'unlocked'" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-4 shadow-sm">
+      <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-check-circle text-green-600 text-xl"></i>
+      </div>
+      <div class="flex-grow text-slate-900">
+        <p class="font-black text-green-900 uppercase">Solicitud de Edición Aprobada</p>
+        <p class="text-green-800 text-sm mt-1">
+          <span class="font-bold">Observaciones del Administrador:</span> "{{ latestRequest.admin_notes || 'Vuelos desbloqueados correctamente' }}"
+        </p>
+        <p class="text-xs text-green-700 mt-2 italic">
+          Aprobado por {{ latestRequest.resolved_by?.name || 'Administrador' }} el {{ formatDateTime(latestRequest.resolved_at) }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Justification Banner -->
+    <div v-if="planningStatus === 'unlock_requested' && latestRequest" class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-4">
+      <div class="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-info-circle text-amber-600 text-xl"></i>
+      </div>
+      <div class="flex-grow">
+        <p class="font-bold text-amber-900">Solicitud de Edición Pendiente</p>
+        <p class="text-amber-800 text-sm mt-1">
+          <span class="font-semibold">Justificación:</span> {{ latestRequest.justification }}
+        </p>
+        <div v-if="latestRequest.specific_flight_ids && latestRequest.specific_flight_ids.length > 0" class="mt-3 flex flex-col gap-2">
+          <p class="text-xs font-semibold text-amber-900 uppercase tracking-wider">Vuelos específicos:</p>
+          <div 
+            v-for="id in latestRequest.specific_flight_ids" 
+            :key="id" 
+            class="flex items-center gap-2 p-2 bg-white/50 border border-amber-200 rounded-lg cursor-pointer hover:bg-white transition-colors w-fit group"
+            @click="viewFlightDetails(id)"
+          >
+            <i class="pi pi-calendar text-amber-600"></i>
+            <span class="text-sm font-medium text-amber-900">{{ getFlightInfo(id) }}</span>
+            <i class="pi pi-external-link text-xs text-amber-400 group-hover:text-amber-600 ml-2"></i>
+          </div>
+        </div>
+        <p class="text-xs text-amber-700 mt-2 italic">
+          Solicitado por {{ latestRequest.requested_by?.name || 'Usuario desconocido' }} el {{ formatDateTime(latestRequest.created_at) }}
+        </p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <Button 
+          v-if="authStore.isAdmin"
+          label="Revisar" 
+          icon="pi pi-eye" 
+          severity="warn" 
+          @click="showResolveDialog = true"
+        />
+        <Button 
+          v-if="authStore.isJefePlataforma && latestRequest.status === 'pending'"
+          label="Editar Solicitud" 
+          icon="pi pi-pencil" 
+          severity="warn" 
+          outlined
+          @click="showUnlockDialog = true"
+        />
+      </div>
+    </div>
+
+    <div v-if="planningStatus === 'unlocked' && (authStore.isAdmin || latestRequest?.status !== 'approved')" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-center gap-4">
+      <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+        <i class="pi pi-unlock text-green-600 text-xl"></i>
+      </div>
+      <div>
+        <p class="font-bold text-green-900">Semana Desbloqueada</p>
+        <p class="text-green-800 text-sm">Ahora puedes editar los vuelos que aún no tienen actividad registrada. Al finalizar, recuerda volver a aprobar la semana.</p>
       </div>
     </div>
 
@@ -150,6 +262,7 @@
                     rounded
                     @click="approveIndividual(data)"
                     severity="success"
+                    :disabled="isWeekLocked"
                   />
                   <Button
                     icon="pi pi-pencil"
@@ -157,6 +270,16 @@
                     rounded
                     @click="editSchedule(data)"
                     severity="secondary"
+                    :disabled="isWeekLocked || hasActivity(data)"
+                    v-tooltip.top="hasActivity(data) ? 'Vuelo con actividad' : (isWeekLocked ? 'Semana bloqueada' : '')"
+                  />
+                  <Button
+                    icon="pi pi-trash"
+                    text
+                    rounded
+                    @click="confirmDelete(data)"
+                    severity="danger"
+                    :disabled="isWeekLocked || hasActivity(data)"
                   />
                 </div>
               </template>
@@ -246,6 +369,26 @@
         <Button label="Cerrar" @click="showValidationDialog = false" />
       </template>
     </Dialog>
+
+    <!-- Request Unlock Dialog -->
+    <RequestUnlockDialog
+      v-model:visible="showUnlockDialog"
+      :week="currentWeek"
+      :year="currentYear"
+      :schedules="schedules.filter(s => s.approval_status === 'approved' || s.approval_status === 'synced')"
+      :existing-request="editableRequest"
+      @requested="schedulesQuery.refetch()"
+      @updated="schedulesQuery.refetch()"
+    />
+
+    <!-- Resolve Unlock Dialog -->
+    <ResolveUnlockDialog
+      v-model:visible="showResolveDialog"
+      :request="latestRequest"
+      :schedules="schedules"
+      @resolved="schedulesQuery.refetch()"
+      @view-flight="viewFlightDetails"
+    />
   </div>
 </template>
 
@@ -263,8 +406,11 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import Skeleton from 'primevue/skeleton'
+import Textarea from 'primevue/textarea'
 import CreateScheduleDialog from '@/components/schedules/CreateScheduleDialog.vue'
 import PreFlightDetailDialog from '@/components/schedules/PreFlightDetailDialog.vue'
+import RequestUnlockDialog from '@/components/schedules/RequestUnlockDialog.vue'
+import ResolveUnlockDialog from '@/components/schedules/ResolveUnlockDialog.vue'
 import FlightList from '@/components/flights/FlightList.vue'
 import type { FlightSchedule } from '@/types/schedule'
 
@@ -281,13 +427,53 @@ const expandedRows = ref([])
 const isValidating = ref(false)
 const isApprovingMassive = ref(false)
 
+// Unlock state
+const showUnlockDialog = ref(false)
+const showResolveDialog = ref(false)
+const unlockJustification = ref('')
+const isRequestingUnlock = ref(false)
+const isUnlocking = ref(false)
+
 const currentDate = new Date()
 const currentWeek = ref(getWeekNumber(currentDate))
 const currentYear = ref(currentDate.getFullYear())
 
+const latestRequest = computed(() => schedulesQuery.data.value?.latest_request || null)
+const editableRequest = computed(() => {
+  // Solo permitimos editar si la solicitud está pendiente
+  if (latestRequest.value?.status === 'pending') return latestRequest.value
+  return null
+})
+
+const planningStatus = computed(() => {
+  const status = schedulesQuery.data.value?.planning?.status || 'draft'
+  // If there is a pending request, we consider it 'unlock_requested' even if the planning record status isn't updated yet
+  if (latestRequest.value?.status === 'pending') return 'unlock_requested'
+  return status
+})
+const isWeekLocked = computed(() => ['approved', 'synced', 'unlock_requested'].includes(planningStatus.value))
+
 const hasPendingSchedules = computed(() => {
   return schedules.value.some(s => s.approval_status === 'pending')
 })
+
+function getFlightInfo(id: number) {
+  const flight = schedules.value.find(s => s.id === id)
+  if (!flight) return `ID: ${id}`
+  const dateStr = format(new Date(flight.scheduled_date), 'dd/MM')
+  return `${dateStr} - ${flight.piloto?.name} (${flight.aeronave?.name})`
+}
+
+function viewFlightDetails(id: number) {
+  const flight = schedules.value.find(s => s.id === id)
+  if (flight) {
+    editSchedule(flight)
+  }
+}
+
+function hasActivity(schedule: FlightSchedule) {
+  return (schedule.flights?.length || 0) > 0 || !!schedule.prevuelo_cessna || !!schedule.prevuelo_thrush
+}
 
 const weekRangeLabel = computed(() => {
   // Get the first day of the week (Monday)
@@ -392,6 +578,38 @@ function showPrevueloDetail(schedule: FlightSchedule) {
 function editSchedule(schedule: FlightSchedule) {
   editingSchedule.value = schedule
   showCreateDialog.value = true
+}
+
+function formatDateTime(dateString: string) {
+  return format(new Date(dateString), 'MMM dd, yyyy HH:mm')
+}
+
+function confirmDelete(schedule: FlightSchedule) {
+  confirm.require({
+    message: '¿Estás seguro de que deseas eliminar este vuelo programado?',
+    header: 'Confirmar Eliminación',
+    icon: 'pi pi-trash',
+    acceptClass: 'p-button-danger',
+    accept: async () => {
+      try {
+        await schedulesApi.delete(schedule.id)
+        toast.add({
+          severity: 'success',
+          summary: 'Eliminado',
+          detail: 'Vuelo eliminado correctamente.',
+          life: 3000
+        })
+        schedulesQuery.refetch()
+      } catch (error) {
+        toast.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'No se pudo eliminar el vuelo.',
+          life: 3000
+        })
+      }
+    }
+  })
 }
 
 function onScheduleCreated() {

@@ -8,6 +8,7 @@ import type {
   WeeklyScheduleResponse,
   ConflictCheckParams,
   ConflictResponse,
+  WeeklyPlanning,
 } from '@/types/schedule'
 
 export interface PaginatedResponse<T> {
@@ -73,4 +74,25 @@ export const schedulesApi = {
   // Sync records list
   getSyncRecords: (scheduleId: number, params?: Record<string, any>) =>
     apiClient.get<FlightScheduleSync[]>(`/flight-schedules/${scheduleId}/syncs`, { params }),
+
+  // Unlock endpoints
+  requestUnlockWeek: (year: number, week: number, data: { justification: string; specific_flight_ids?: number[] | null }) =>
+    apiClient.post<{ message: string; unlock_request: any }>(
+      `/flight-schedules/week/${week}/year/${year}/request-unlock`,
+      data
+    ),
+
+  updateUnlockRequest: (id: number, data: { justification: string; specific_flight_ids?: number[] | null }) =>
+    apiClient.put<{ message: string; unlock_request: any }>(`/unlock-requests/${id}`, data),
+
+  resolveUnlockRequest: (id: number, data: { status: 'approved' | 'rejected'; admin_notes?: string }) =>
+    apiClient.post<{ message: string; unlock_request: any }>(`/unlock-requests/${id}/resolve`, data),
+
+  getUnlockRequests: () =>
+    apiClient.get<any[]>('/weekly-plannings/unlock-requests'),
+
+  getWeekStatus: (year: number, week: number) =>
+    apiClient.get<WeeklyScheduleResponse>(
+      `/flight-schedules/week/${week}/year/${year}/status`
+    ),
 }
