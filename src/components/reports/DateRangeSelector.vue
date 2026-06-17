@@ -107,8 +107,16 @@ const dateRanges: DateRange[] = [
     label: 'Hoy',
     value: 'today',
     icon: 'pi pi-clock',
-    getDateFrom: () => new Date(),
-    getDateTo: () => new Date(),
+    getDateFrom: () => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      return d
+    },
+    getDateTo: () => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      return d
+    },
   },
   {
     label: 'Esta Semana',
@@ -116,11 +124,18 @@ const dateRanges: DateRange[] = [
     icon: 'pi pi-calendar',
     getDateFrom: () => {
       const now = new Date()
+      now.setHours(0, 0, 0, 0)
       const dayOfWeek = now.getDay()
       const diff = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1)
-      return new Date(now.setDate(diff))
+      const d = new Date(now.setDate(diff))
+      d.setHours(0, 0, 0, 0)
+      return d
     },
-    getDateTo: () => new Date(),
+    getDateTo: () => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      return d
+    },
   },
   {
     label: 'Este Mes',
@@ -128,9 +143,13 @@ const dateRanges: DateRange[] = [
     icon: 'pi pi-calendar-plus',
     getDateFrom: () => {
       const now = new Date()
-      return new Date(now.getFullYear(), now.getMonth(), 1)
+      return new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0)
     },
-    getDateTo: () => new Date(),
+    getDateTo: () => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      return d
+    },
   },
   {
     label: 'Mes Anterior',
@@ -138,11 +157,11 @@ const dateRanges: DateRange[] = [
     icon: 'pi pi-calendar-minus',
     getDateFrom: () => {
       const now = new Date()
-      return new Date(now.getFullYear(), now.getMonth() - 1, 1)
+      return new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0)
     },
     getDateTo: () => {
       const now = new Date()
-      return new Date(now.getFullYear(), now.getMonth(), 0)
+      return new Date(now.getFullYear(), now.getMonth(), 0, 0, 0, 0, 0)
     },
   },
   {
@@ -151,9 +170,15 @@ const dateRanges: DateRange[] = [
     icon: 'pi pi-calendar-range',
     getDateFrom: () => {
       const now = new Date()
-      return new Date(now.getFullYear(), now.getMonth() - 3, now.getDate())
+      const d = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate())
+      d.setHours(0, 0, 0, 0)
+      return d
     },
-    getDateTo: () => new Date(),
+    getDateTo: () => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      return d
+    },
   },
   {
     label: '6 Meses',
@@ -161,9 +186,15 @@ const dateRanges: DateRange[] = [
     icon: 'pi pi-calendar-range',
     getDateFrom: () => {
       const now = new Date()
-      return new Date(now.getFullYear(), now.getMonth() - 6, now.getDate())
+      const d = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate())
+      d.setHours(0, 0, 0, 0)
+      return d
     },
-    getDateTo: () => new Date(),
+    getDateTo: () => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      return d
+    },
   },
   {
     label: '1 Año',
@@ -171,9 +202,15 @@ const dateRanges: DateRange[] = [
     icon: 'pi pi-calendar',
     getDateFrom: () => {
       const now = new Date()
-      return new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())
+      const d = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())
+      d.setHours(0, 0, 0, 0)
+      return d
     },
-    getDateTo: () => new Date(),
+    getDateTo: () => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      return d
+    },
   },
 ]
 
