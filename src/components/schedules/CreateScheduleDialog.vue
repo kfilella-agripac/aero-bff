@@ -18,300 +18,40 @@
       </div>
     </template>
 
-    <div v-if="isEditMode" class="mb-4">
+    <!-- Lock Warning -->
+    <Message v-if="isEditMode && isLocked" severity="warn" class="mb-4" :closable="false">
+      <div class="flex items-center gap-2">
+        <i class="pi pi-lock"></i>
+        <span>Este vuelo ya ha sido aprobado y está bloqueado. Para editarlo, debe solicitar un desbloqueo al administrador.</span>
+      </div>
+    </Message>
+
+    <div v-if="isEditMode">
       <TabView>
-        <TabPanel value="0" header="Detalles del Vuelo">
-          <form @submit.prevent="handleSubmit" class="space-y-4 pt-4">
-      <!-- Code -->
-      <div>
-        <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
-          Código de Solicitud
-        </label>
-        <InputText
-          id="code"
-          v-model="formData.code"
-          placeholder="ej. RQ-2026-001"
-          class="w-full"
-        />
-      </div>
-
-      <!-- Date Selection -->
-      <div>
-        <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
-          Fecha de Vuelo <span class="text-red-500">*</span>
-        </label>
-        <Calendar
-          id="date"
-          v-model="formData.scheduled_date"
-          dateFormat="yy-mm-dd"
-          :minDate="isEditMode ? undefined : new Date()"
-          showIcon
-          class="w-full"
-          :invalid="!!errors.scheduled_date"
-        />
-        <small v-if="errors.scheduled_date" class="text-red-500">{{ errors.scheduled_date }}</small>
-      </div>
-
-      <!-- Pilot Selection -->
-      <div>
-        <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
-          Piloto <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pilot"
-          v-model="formData.piloto_id"
-          :options="validPilotsForAircraft"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar piloto"
-          class="w-full"
-          :loading="pilotsQuery.isLoading.value"
-          :invalid="!!errors.piloto_id"
-          :disabled="!formData.aeronave_id"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-user text-blue-600"></i>
-              <span>{{ getPilotLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">
-              {{ formData.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
-            </span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-user text-blue-600"></i>
-                <span>{{ option.label }}</span>
-              </div>
-              <Tag v-if="option.valid" severity="success" value="Válido" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Inválido" icon="pi pi-times" rounded />
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.piloto_id" class="text-red-500">{{ errors.piloto_id }}</small>
-        <small v-else-if="!formData.aeronave_id" class="text-slate-500">
-          Por favor seleccione una aeronave primero para ver los pilotos disponibles
-        </small>
-      </div>
-
-      <!-- Aircraft Selection -->
-      <div>
-        <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
-          Aeronave <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="aircraft"
-          v-model="formData.aeronave_id"
-          :options="validAircraftOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar aeronave"
-          class="w-full"
-          :loading="aircraftQuery.isLoading.value"
-          :invalid="!!errors.aeronave_id"
-          @change="onAircraftChange"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-send text-green-600"></i>
-              <span>{{ getAircraftLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar aeronave</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-send text-green-600"></i>
-                <div>
-                  <div>{{ option.label }}</div>
-                  <small class="text-slate-500">{{ option.type }} - {{ option.registration }}</small>
-                </div>
-              </div>
-              <Tag v-if="option.valid" severity="success" value="Válida" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Vencida" icon="pi pi-times" rounded />
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.aeronave_id" class="text-red-500">{{ errors.aeronave_id }}</small>
-        <small v-else-if="selectedAircraft" class="text-slate-500">
-          Registro vence: {{ formatDate(selectedAircraft.registration_expiry_date) }}
-        </small>
-      </div>
-
-      <!-- Pista (Runway) -->
-      <div>
-        <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
-          Pista <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pista"
-          v-model="formData.pista_id"
-          :options="pistaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar pista"
-          class="w-full"
-          :loading="pistasQuery.isLoading.value"
-          :invalid="!!errors.pista_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ getPistaLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar pista</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ option.label }}</span>
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.pista_id" class="text-red-500">{{ errors.pista_id }}</small>
-      </div>
-
-      <!-- Farm Selection -->
-      <div>
-        <label for="farm" class="block text-sm font-semibold text-slate-700 mb-2">
-          Finca <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="farm"
-          v-model="formData.finca_id"
-          :options="farmOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar finca"
-          class="w-full"
-          :loading="fincasQuery.isLoading.value"
-          :invalid="!!errors.finca_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map-marker text-orange-600"></i>
-              <span>{{ getFarmLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar finca</span>
-          </template>
-        </Dropdown>
-        <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
-      </div>
-
-      <!-- Finca Sector (optional) -->
-      <div v-if="formData.finca_id">
-        <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
-          Sector de Finca (Opcional)
-        </label>
-        <Dropdown
-          id="fincaSector"
-          v-model="formData.finca_sector_id"
-          :options="fincaSectorOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar sector"
-          class="w-full"
-          :loading="fincaSectorsQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-teal-600"></i>
-              <span>{{ getFincaSectorLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <span>{{ option.label }}</span>
-              <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
-            </div>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Hectares -->
-      <div>
-        <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
-          Hectáreas
-        </label>
-        <InputNumber
-          id="hectares"
-          v-model="formData.hectares"
-          :min="0"
-          placeholder="0.00"
-          class="w-full"
-          suffix=" has"
-        />
-        <small class="text-slate-500">
-          {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
-        </small>
-      </div>
-
-      <!-- Zona (optional) -->
-      <div>
-        <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
-          Zona (Opcional)
-        </label>
-        <Dropdown
-          id="zona"
-          v-model="formData.zona_id"
-          :options="zonaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar zona"
-          class="w-full"
-          :loading="zonasQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-globe text-indigo-600"></i>
-              <span>{{ getZonaLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Notes -->
-      <div>
-        <label for="notes" class="block text-sm font-semibold text-slate-700 mb-2">
-          Notas (Opcional)
-        </label>
-        <Textarea
-          id="notes"
-          v-model="formData.notes"
-          rows="3"
-          placeholder="Agregar notas adicionales..."
-          class="w-full"
-        />
-      </div>
-
-      <!-- Validation Summary -->
-      <div v-if="validationSummary" class="mt-4">
-        <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
-          <div class="space-y-1">
-            <p class="font-semibold">No se puede crear el vuelo - errores de validación:</p>
-            <ul class="list-disc list-inside text-sm">
-              <li v-for="(error, idx) in validationSummary.errors" :key="idx">{{ error }}</li>
-            </ul>
+        <TabPanel header="Detalles del Vuelo">
+          <div class="pt-4">
+            <FlightForm 
+              v-model="formData" 
+              :errors="errors" 
+              :disabled="isLocked"
+              :is-edit-mode="isEditMode"
+              :valid-aircraft-options="validAircraftOptions"
+              :valid-pilots-for-aircraft="validPilotsForAircraft"
+              :pista-options="pistaOptions"
+              :farm-options="farmOptions"
+              :finca-sector-options="fincaSectorOptions"
+              :zona-options="zonaOptions"
+              :selected-aircraft="selectedAircraft"
+              :selected-farm="selectedFarm"
+              :selected-finca-sector="selectedFincaSector"
+              :validation-summary="validationSummary"
+              :loading-states="loadingStates"
+              @aircraft-change="onAircraftChange"
+              @submit="handleSubmit"
+            />
           </div>
-        </Message>
-        <Message v-else severity="success" :closable="false">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-check-circle"></i>
-            <span class="font-semibold">Listo para crear vuelo - ¡todas las validaciones pasaron!</span>
-          </div>
-        </Message>
-      </div>
-        </form>
         </TabPanel>
-
-        <TabPanel value="1" header="Documentos">
+        <TabPanel header="Documentos">
           <div class="pt-4">
             <DocumentUploader
               :documentable-type="documentableType"
@@ -324,296 +64,26 @@
         </TabPanel>
       </TabView>
     </div>
-
-    <div v-else>
-      <form @submit.prevent="handleSubmit" class="space-y-4">
-      <!-- Code -->
-      <div>
-        <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
-          Código de Solicitud
-        </label>
-        <InputText
-          id="code"
-          v-model="formData.code"
-          placeholder="ej. RQ-2026-001"
-          class="w-full"
-        />
-      </div>
-
-      <!-- Date Selection -->
-      <div>
-        <label for="date" class="block text-sm font-semibold text-slate-700 mb-2">
-          Fecha de Vuelo <span class="text-red-500">*</span>
-        </label>
-        <Calendar
-          id="date"
-          v-model="formData.scheduled_date"
-          dateFormat="yy-mm-dd"
-          :minDate="isEditMode ? undefined : new Date()"
-          showIcon
-          class="w-full"
-          :invalid="!!errors.scheduled_date"
-        />
-        <small v-if="errors.scheduled_date" class="text-red-500">{{ errors.scheduled_date }}</small>
-      </div>
-
-      <!-- Pilot Selection -->
-      <div>
-        <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
-          Piloto <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pilot"
-          v-model="formData.piloto_id"
-          :options="validPilotsForAircraft"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar piloto"
-          class="w-full"
-          :loading="pilotsQuery.isLoading.value"
-          :invalid="!!errors.piloto_id"
-          :disabled="!formData.aeronave_id"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-user text-blue-600"></i>
-              <span>{{ getPilotLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">
-              {{ formData.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
-            </span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-user text-blue-600"></i>
-                <span>{{ option.label }}</span>
-              </div>
-              <Tag v-if="option.valid" severity="success" value="Válido" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Inválido" icon="pi pi-times" rounded />
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.piloto_id" class="text-red-500">{{ errors.piloto_id }}</small>
-        <small v-else-if="!formData.aeronave_id" class="text-slate-500">
-          Por favor seleccione una aeronave primero para ver los pilotos disponibles
-        </small>
-      </div>
-
-      <!-- Aircraft Selection -->
-      <div>
-        <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
-          Aeronave <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="aircraft"
-          v-model="formData.aeronave_id"
-          :options="validAircraftOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar aeronave"
-          class="w-full"
-          :loading="aircraftQuery.isLoading.value"
-          :invalid="!!errors.aeronave_id"
-          @change="onAircraftChange"
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-send text-green-600"></i>
-              <span>{{ getAircraftLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar aeronave</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-send text-green-600"></i>
-                <div>
-                  <div>{{ option.label }}</div>
-                  <small class="text-slate-500">{{ option.type }} - {{ option.registration }}</small>
-                </div>
-              </div>
-              <Tag v-if="option.valid" severity="success" value="Válida" icon="pi pi-check" rounded />
-              <Tag v-else severity="danger" value="Vencida" icon="pi pi-times" rounded />
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.aeronave_id" class="text-red-500">{{ errors.aeronave_id }}</small>
-        <small v-else-if="selectedAircraft" class="text-slate-500">
-          Registro vence: {{ formatDate(selectedAircraft.registration_expiry_date) }}
-        </small>
-      </div>
-
-      <!-- Pista (Runway) -->
-      <div>
-        <label for="pista" class="block text-sm font-semibold text-slate-700 mb-2">
-          Pista <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="pista"
-          v-model="formData.pista_id"
-          :options="pistaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar pista"
-          class="w-full"
-          :loading="pistasQuery.isLoading.value"
-          :invalid="!!errors.pista_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ getPistaLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar pista</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center gap-2">
-              <i class="pi pi-map text-purple-600"></i>
-              <span>{{ option.label }}</span>
-            </div>
-          </template>
-        </Dropdown>
-        <small v-if="errors.pista_id" class="text-red-500">{{ errors.pista_id }}</small>
-      </div>
-
-      <!-- Farm Selection -->
-      <div>
-        <label for="farm" class="block text-sm font-semibold text-slate-700 mb-2">
-          Finca <span class="text-red-500">*</span>
-        </label>
-        <Dropdown
-          id="farm"
-          v-model="formData.finca_id"
-          :options="farmOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar finca"
-          class="w-full"
-          :loading="fincasQuery.isLoading.value"
-          :invalid="!!errors.finca_id"
-          filter
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map-marker text-orange-600"></i>
-              <span>{{ getFarmLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar finca</span>
-          </template>
-        </Dropdown>
-        <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
-      </div>
-
-      <!-- Finca Sector (optional) -->
-      <div v-if="formData.finca_id">
-        <label for="fincaSector" class="block text-sm font-semibold text-slate-700 mb-2">
-          Sector de Finca (Opcional)
-        </label>
-        <Dropdown
-          id="fincaSector"
-          v-model="formData.finca_sector_id"
-          :options="fincaSectorOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar sector"
-          class="w-full"
-          :loading="fincaSectorsQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-map text-teal-600"></i>
-              <span>{{ getFincaSectorLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar sector (opcional)</span>
-          </template>
-          <template #option="{ option }">
-            <div class="flex items-center justify-between w-full">
-              <span>{{ option.label }}</span>
-              <span v-if="option.has" class="text-xs text-slate-500 ml-2">{{ option.has }} has</span>
-            </div>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Hectares -->
-      <div>
-        <label for="hectares" class="block text-sm font-semibold text-slate-700 mb-2">
-          Hectáreas
-        </label>
-        <InputNumber
-          id="hectares"
-          v-model="formData.hectares"
-          :min="0"
-          placeholder="0.00"
-          class="w-full"
-          suffix=" has"
-        />
-        <small class="text-slate-500">
-          {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
-        </small>
-      </div>
-
-      <!-- Zona (optional) -->
-      <div>
-        <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
-          Zona (Opcional)
-        </label>
-        <Dropdown
-          id="zona"
-          v-model="formData.zona_id"
-          :options="zonaOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Seleccionar zona"
-          class="w-full"
-          :loading="zonasQuery.isLoading.value"
-          showClear
-        >
-          <template #value="{ value }">
-            <div v-if="value" class="flex items-center gap-2">
-              <i class="pi pi-globe text-indigo-600"></i>
-              <span>{{ getZonaLabel(value) }}</span>
-            </div>
-            <span v-else class="text-slate-400">Seleccionar zona (opcional)</span>
-          </template>
-        </Dropdown>
-      </div>
-
-      <!-- Notes -->
-      <div>
-        <label for="notes" class="block text-sm font-semibold text-slate-700 mb-2">
-          Notas (Opcional)
-        </label>
-        <Textarea
-          id="notes"
-          v-model="formData.notes"
-          rows="3"
-          placeholder="Agregar notas adicionales..."
-          class="w-full"
-        />
-      </div>
-
-      <!-- Validation Summary -->
-      <div v-if="validationSummary" class="mt-4">
-        <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
-          <div class="space-y-1">
-            <p class="font-semibold">No se puede crear el vuelo - errores de validación:</p>
-            <ul class="list-disc list-inside text-sm">
-              <li v-for="(error, idx) in validationSummary.errors" :key="idx">{{ error }}</li>
-            </ul>
-          </div>
-        </Message>
-        <Message v-else severity="success" :closable="false">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-check-circle"></i>
-            <span class="font-semibold">Listo para crear vuelo - ¡todas las validaciones pasaron!</span>
-          </div>
-        </Message>
-      </div>
-    </form>
+    <div v-else class="pt-2">
+      <FlightForm 
+        v-model="formData" 
+        :errors="errors" 
+        :disabled="false"
+        :is-edit-mode="false"
+        :valid-aircraft-options="validAircraftOptions"
+        :valid-pilots-for-aircraft="validPilotsForAircraft"
+        :pista-options="pistaOptions"
+        :farm-options="farmOptions"
+        :finca-sector-options="fincaSectorOptions"
+        :zona-options="zonaOptions"
+        :selected-aircraft="selectedAircraft"
+        :selected-farm="selectedFarm"
+        :selected-finca-sector="selectedFincaSector"
+        :validation-summary="validationSummary"
+        :loading-states="loadingStates"
+        @aircraft-change="onAircraftChange"
+        @submit="handleSubmit"
+      />
     </div>
 
     <template #footer>
@@ -626,11 +96,18 @@
           :disabled="isSubmitting"
         />
         <Button
+          v-if="!isLocked"
           :label="isEditMode ? 'Guardar Cambios' : 'Crear Vuelo'"
           icon="pi pi-check"
           @click="handleSubmit"
           :loading="isSubmitting"
           :disabled="!canSubmit"
+        />
+        <Button
+          v-else
+          label="Cerrar"
+          icon="pi pi-times"
+          @click="closeDialog"
         />
       </div>
     </template>
@@ -650,16 +127,11 @@ import { fincaSectorsApi } from '@/api/fincaSectors'
 import { format } from 'date-fns'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
-import Calendar from 'primevue/calendar'
-import Dropdown from 'primevue/dropdown'
-import Textarea from 'primevue/textarea'
-import InputText from 'primevue/inputtext'
-import InputNumber from 'primevue/inputnumber'
-import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
 import DocumentUploader from '@/components/documents/DocumentUploader.vue'
+import FlightForm from './FlightForm.vue'
 import { useToast } from 'primevue/usetoast'
 import type { Aircraft } from '@/types/aircraft'
 import type { Pilot } from '@/types/pilot'
@@ -686,6 +158,7 @@ const visible = computed({
 })
 
 const isEditMode = computed(() => !!props.schedule)
+const isLocked = computed(() => props.schedule?.approval_status === 'approved' || props.schedule?.approval_status === 'synced')
 
 const documentableType = 'flight_schedule'
 const scheduleId = computed(() => props.schedule?.id ?? null)
@@ -693,16 +166,6 @@ const documents = ref<any[]>([])
 
 function onDocumentsUpdated(updatedDocs: any[]) {
   documents.value = updatedDocs
-}
-
-async function loadFincaSectorsForEdit() {
-  if (!formData.value.finca_id) return
-  try {
-    await fincaSectorsApi.getForFinca(formData.value.finca_id)
-    // This will automatically update the computed property
-  } catch (error) {
-    console.error('Failed to load FincaSectors:', error)
-  }
 }
 
 const formData = ref({
@@ -722,95 +185,70 @@ const errors = ref<Record<string, string>>({})
 const isSubmitting = ref(false)
 const isInternalChange = ref(false)
 
-// Fetch pilots
+// Queries
 const pilotsQuery = useQuery({
   queryKey: ['pilots'],
-  queryFn: async () => {
-    const response = await pilotsApi.getAll()
-    return response.data
-  },
+  queryFn: async () => (await pilotsApi.getAll()).data,
   staleTime: 0,
-  gcTime: 0,
 })
 
-// Fetch aircraft
 const aircraftQuery = useQuery({
   queryKey: ['aircraft'],
-  queryFn: async () => {
-    const response = await aircraftApi.getAll()
-    return response.data
-  },
+  queryFn: async () => (await aircraftApi.getAll()).data,
   staleTime: 0,
-  gcTime: 0,
 })
 
-// Fetch farms
 const fincasQuery = useQuery({
   queryKey: ['farms'],
-  queryFn: async () => {
-    const response = await fincasApi.getAll()
-    return response.data
-  },
+  queryFn: async () => (await fincasApi.getAll()).data,
   staleTime: 0,
-  gcTime: 0,
 })
 
-// Fetch pistas
 const pistasQuery = useQuery({
   queryKey: ['pistas'],
-  queryFn: async () => {
-    const response = await pistasApi.getActive()
-    return response.data
-  },
+  queryFn: async () => (await pistasApi.getActive()).data,
   staleTime: 0,
-  gcTime: 0,
 })
 
-// Fetch zonas
 const zonasQuery = useQuery({
   queryKey: ['zonas'],
-  queryFn: async () => {
-    const response = await zonaApi.getAll()
-    return response.data
-  },
+  queryFn: async () => (await zonaApi.getAll()).data,
   staleTime: 0,
-  gcTime: 0,
 })
 
-// Fetch FincaSectors (filtered by selected Finca)
 const fincaSectorsQuery = useQuery({
   queryKey: ['fincaSectors', () => formData.value.finca_id],
   queryFn: async () => {
     if (!formData.value.finca_id) return []
-    const response = await fincaSectorsApi.getForFinca(formData.value.finca_id)
-    return response.data
+    return (await fincaSectorsApi.getForFinca(formData.value.finca_id)).data
   },
   enabled: computed(() => !!formData.value.finca_id),
   staleTime: 0,
-  gcTime: 0,
 })
 
-// Filter ONLY valid aircraft (with valid registration)
+const loadingStates = computed(() => ({
+  pilots: pilotsQuery.isLoading.value,
+  aircraft: aircraftQuery.isLoading.value,
+  farms: fincasQuery.isLoading.value,
+  pistas: pistasQuery.isLoading.value,
+  zonas: zonasQuery.isLoading.value,
+  sectors: fincaSectorsQuery.isLoading.value,
+}))
+
+// Options
 const validAircraftOptions = computed(() => {
   if (!aircraftQuery.data.value) return []
-
   return aircraftQuery.data.value
-    .filter((aircraft: Aircraft) => {
-      // Must have registration_expiry_date
-      if (!aircraft.registration_expiry_date) return false
-      // Must be active status
-      if (aircraft.registration_status !== 'active') return false
-      // Must not be expired
-      const expiryDate = new Date(aircraft.registration_expiry_date)
-      return expiryDate > new Date()
+    .filter((a: Aircraft) => {
+      if (!a.registration_expiry_date || a.registration_status !== 'active') return false
+      return new Date(a.registration_expiry_date) > new Date()
     })
-    .map((aircraft: Aircraft) => ({
-      value: aircraft.id,
-      label: `${aircraft.name}`,
-      type: aircraft.aircraft_type,
-      registration: aircraft.registration,
+    .map((a: Aircraft) => ({
+      value: a.id,
+      label: a.name,
+      type: a.aircraft_type,
+      registration: a.registration,
       valid: true,
-      aircraft: aircraft,
     }))
 })
 
@@ -819,54 +257,21 @@ const selectedAircraft = computed(() => {
   return aircraftQuery.data.value.find((a: Aircraft) => a.id === formData.value.aeronave_id)
 })
 
-// Filter pilots based on selected aircraft type and valid licenses
 const validPilotsForAircraft = computed(() => {
-  if (!formData.value.aeronave_id || !pilotsQuery.data.value || !selectedAircraft.value) {
-    return []
-  }
-
+  if (!formData.value.aeronave_id || !pilotsQuery.data.value || !selectedAircraft.value) return []
   const aircraftType = selectedAircraft.value.aircraft_type
-
   return pilotsQuery.data.value
-    .map((pilot: Pilot) => {
-      // 1. Must have a license for the specific aircraft type (permanent since May 2026)
-      const hasLicense = pilot.licenses?.some(
-        (l) => l.aircraft_type === aircraftType
-      )
-
-      // 2. Must have at least one active medical certificate
-      const hasMedical = pilot.medical_certificates?.some((cert) => {
-        const expiryDate = new Date(cert.expiry_date)
-        return expiryDate >= new Date()
-      })
-
-      const isValid = hasLicense && hasMedical
-
-      return {
-        value: pilot.id,
-        label: pilot.name,
-        valid: isValid,
-        pilot: pilot,
-      }
+    .map((p: Pilot) => {
+      const hasLicense = p.licenses?.some(l => l.aircraft_type === aircraftType)
+      const hasMedical = p.medical_certificates?.some(c => new Date(c.expiry_date) >= new Date())
+      return { value: p.id, label: p.name, valid: hasLicense && hasMedical }
     })
-    .filter((p) => p.valid) // ONLY show valid pilots
+    .filter(p => p.valid)
 })
 
 const farmOptions = computed(() => {
   if (!fincasQuery.data.value) return []
-  return fincasQuery.data.value.map((farm: any) => ({
-    value: farm.id,
-    label: `${farm.name} - ${farm.location_name}`,
-    has: farm.has,
-  }))
-})
-
-const zonaOptions = computed(() => {
-  if (!zonasQuery.data.value) return []
-  return zonasQuery.data.value.map((zona: any) => ({
-    value: zona.id,
-    label: zona.name,
-  }))
+  return fincasQuery.data.value.map((f: any) => ({ value: f.id, label: `${f.name} - ${f.location_name}`, has: f.has }))
 })
 
 const selectedFarm = computed(() => {
@@ -876,11 +281,7 @@ const selectedFarm = computed(() => {
 
 const fincaSectorOptions = computed(() => {
   if (!fincaSectorsQuery.data.value) return []
-  return fincaSectorsQuery.data.value.map((sector: any) => ({
-    value: sector.id,
-    label: sector.name,
-    has: sector.has,
-  }))
+  return fincaSectorsQuery.data.value.map((s: any) => ({ value: s.id, label: s.name, has: s.has }))
 })
 
 const selectedFincaSector = computed(() => {
@@ -888,201 +289,83 @@ const selectedFincaSector = computed(() => {
   return fincaSectorsQuery.data.value.find((s: any) => s.id === formData.value.finca_sector_id)
 })
 
-// Hectares autocomplete logic
+const pistaOptions = computed(() => {
+  if (!pistasQuery.data.value) return []
+  return pistasQuery.data.value.map((p: any) => ({ value: p.id, label: p.location ? `${p.name} - ${p.location}` : p.name }))
+})
+
+const zonaOptions = computed(() => {
+  if (!zonasQuery.data.value) return []
+  return zonasQuery.data.value.map((z: any) => ({ value: z.id, label: z.name }))
+})
+
+// Logic
 watch(() => formData.value.finca_id, (newFincaId) => {
   if (isInternalChange.value) return
-  
-  if (newFincaId && selectedFarm.value?.has) {
-    // Only overwrite if hectares is empty/null or if we want to reset it
-    if (!formData.value.hectares || formData.value.hectares === 0) {
-      formData.value.hectares = selectedFarm.value.has
-    }
+  if (newFincaId && selectedFarm.value?.has && (!formData.value.hectares)) {
+    formData.value.hectares = selectedFarm.value.has
   }
   formData.value.finca_sector_id = null
 })
 
 watch(() => formData.value.finca_sector_id, (newSectorId) => {
   if (isInternalChange.value) return
-
   if (newSectorId && selectedFincaSector.value?.has) {
     formData.value.hectares = selectedFincaSector.value.has
   }
 })
 
-const pistaOptions = computed(() => {
-  if (!pistasQuery.data.value) return []
-  return pistasQuery.data.value.map((pista: any) => ({
-    value: pista.id,
-    label: pista.location ? `${pista.name} - ${pista.location}` : pista.name,
-  }))
-})
-
 const validationSummary = computed(() => {
-  const errors: string[] = []
-
-  if (!formData.value.scheduled_date) errors.push('La fecha de vuelo es requerida')
-  if (!formData.value.aeronave_id) errors.push('La aeronave es requerida')
-  if (!formData.value.piloto_id) errors.push('El piloto es requerido')
-  if (!formData.value.pista_id) errors.push('La pista es requerida')
-  if (!formData.value.finca_id) errors.push('La finca es requerida')
-
-  return {
-    canCreate: errors.length === 0,
-    errors,
-  }
+  const errs: string[] = []
+  if (!formData.value.scheduled_date) errs.push('La fecha de vuelo es requerida')
+  if (!formData.value.aeronave_id) errs.push('La aeronave es requerida')
+  if (!formData.value.piloto_id) errs.push('El piloto es requerido')
+  if (!formData.value.pista_id) errs.push('La pista es requerida')
+  if (!formData.value.finca_id) errs.push('La finca es requerida')
+  return { canCreate: errs.length === 0, errors: errs }
 })
 
-const canSubmit = computed(() => {
-  return validationSummary.value.canCreate && !isSubmitting.value
-})
+const canSubmit = computed(() => validationSummary.value.canCreate && !isSubmitting.value && !isLocked.value)
 
 function onAircraftChange() {
-  // Reset pilot selection when aircraft changes
   formData.value.piloto_id = null
 }
 
-function getPilotLabel(pilotId: number) {
-  const option = validPilotsForAircraft.value.find((p) => p.value === pilotId)
-  return option?.label || ''
-}
-
-function getAircraftLabel(aircraftId: number) {
-  const option = validAircraftOptions.value.find((a) => a.value === aircraftId)
-  return option?.label || ''
-}
-
-function getFarmLabel(farmId: number) {
-  const option = farmOptions.value.find((f) => f.value === farmId)
-  return option?.label || ''
-}
-
-function getPistaLabel(pistaId: number) {
-  const option = pistaOptions.value.find((p) => p.value === pistaId)
-  return option?.label || ''
-}
-
-function getZonaLabel(zonaId: number) {
-  const option = zonaOptions.value.find((z) => z.value === zonaId)
-  return option?.label || ''
-}
-
-function getFincaSectorLabel(sectorId: number) {
-  const option = fincaSectorOptions.value.find((s) => s.value === sectorId)
-  return option?.label || ''
-}
-
-function formatDate(dateString?: string) {
-  if (!dateString) return 'N/A'
-  // Extract just the date portion (YYYY-MM-DD) to avoid timezone shifts
-  const datePart = dateString.split('T')[0]
-  const [year, month, day] = datePart.split('-').map(Number)
-  return format(new Date(year, month - 1, day), 'MMM dd, yyyy')
-}
-
 const createMutation = useMutation({
-  mutationFn: async (data: any) => {
-    const response = await schedulesApi.create(data)
-    return response.data
-  },
+  mutationFn: async (data: any) => (await schedulesApi.create(data)).data,
   onSuccess: (data) => {
-    toast.add({
-      severity: 'success',
-      summary: 'Éxito',
-      detail: 'Horario de vuelo creado exitosamente',
-      life: 3000,
-    })
+    toast.add({ severity: 'success', summary: 'Éxito', detail: 'Horario de vuelo creado exitosamente', life: 3000 })
     queryClient.invalidateQueries({ queryKey: ['schedules'] })
     emit('created')
-    
-    const createdSchedule = data.schedule
-    if (createdSchedule && createdSchedule.id) {
-      emit('edit-schedule', createdSchedule)
-    }
+    if (data.schedule?.id) emit('edit-schedule', data.schedule)
     closeDialog()
   },
   onError: (error: any) => {
-    const message = error.response?.data?.error?.message || 
-                    error.response?.data?.message || 
-                    'Error al crear el horario de vuelo'
-    toast.add({
-      severity: 'error',
-      summary: 'Error',
-      detail: message,
-      life: 5000,
-    })
+    const detail = error.response?.data?.error?.message || error.response?.data?.message || 'Error al crear el horario'
+    toast.add({ severity: 'error', summary: 'Error', detail, life: 5000 })
   },
 })
 
 const updateMutation = useMutation({
-  mutationFn: async ({ id, data }: { id: number; data: any }) => {
-    const response = await schedulesApi.update(id, data)
-    return response.data
-  },
+  mutationFn: async ({ id, data }: { id: number; data: any }) => (await schedulesApi.update(id, data)).data,
   onSuccess: () => {
-    toast.add({
-      severity: 'success',
-      summary: 'Éxito',
-      detail: 'Horario de vuelo actualizado exitosamente',
-      life: 3000,
-    })
+    toast.add({ severity: 'success', summary: 'Éxito', detail: 'Horario de vuelo actualizado exitosamente', life: 3000 })
     queryClient.invalidateQueries({ queryKey: ['schedules'] })
     emit('updated')
     closeDialog()
   },
   onError: (error: any) => {
-    const message = error.response?.data?.error?.message || 
-                    error.response?.data?.message || 
-                    'Error al actualizar el horario de vuelo'
-    toast.add({
-      severity: 'error',
-      summary: 'Error',
-      detail: message,
-      life: 5000,
-    })
+    const detail = error.response?.data?.error?.message || error.response?.data?.message || 'Error al actualizar el horario'
+    toast.add({ severity: 'error', summary: 'Error', detail, life: 5000 })
   },
 })
 
-async function checkConflicts() {
-  if (!formData.value.scheduled_date || !formData.value.piloto_id || 
-      !formData.value.aeronave_id || !formData.value.pista_id) {
-    return null
-  }
-
-  try {
-    const dateStr = format(formData.value.scheduled_date, 'yyyy-MM-dd')
-    const response = await schedulesApi.checkConflicts({
-      date: dateStr,
-      piloto_id: formData.value.piloto_id,
-      aeronave_id: formData.value.aeronave_id,
-      pista_id: formData.value.pista_id,
-      exclude_id: props.schedule?.id,
-    })
-    return response.data
-  } catch (error) {
-    return null
-  }
-}
-
 async function handleSubmit() {
-  errors.value = {}
-
-  if (!validationSummary.value.canCreate) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Error de Validación',
-      detail: 'Por favor complete todos los campos requeridos',
-      life: 3000,
-    })
-    return
-  }
-
+  if (!validationSummary.value.canCreate || isLocked.value) return
   isSubmitting.value = true
-
   try {
     const payload = {
-      scheduled_date: formData.value.scheduled_date
-        ? format(formData.value.scheduled_date, 'yyyy-MM-dd')
-        : '',
+      scheduled_date: format(formData.value.scheduled_date!, 'yyyy-MM-dd'),
       code: formData.value.code || undefined,
       piloto_id: formData.value.piloto_id,
       aeronave_id: formData.value.aeronave_id,
@@ -1093,28 +376,8 @@ async function handleSubmit() {
       hectares: formData.value.hectares || undefined,
       notes: formData.value.notes || undefined,
     }
-
-    // Check for conflicts before saving
-    const conflictResult = await checkConflicts()
-    if (conflictResult?.has_conflicts) {
-      const conflictMessages = conflictResult.conflicts
-        .map((c: any) => c.message)
-        .join(', ')
-      toast.add({
-        severity: 'error',
-        summary: 'Conflicto de Horario',
-        detail: conflictMessages,
-        life: 5000,
-      })
-      isSubmitting.value = false
-      return
-    }
-
     if (isEditMode.value && props.schedule) {
-      await updateMutation.mutateAsync({
-        id: props.schedule.id,
-        data: payload,
-      })
+      await updateMutation.mutateAsync({ id: props.schedule.id, data: payload })
     } else {
       await createMutation.mutateAsync(payload)
     }
@@ -1130,53 +393,25 @@ function closeDialog() {
 
 function resetForm() {
   formData.value = {
-    scheduled_date: null,
-    code: '',
-    piloto_id: null,
-    aeronave_id: null,
-    pista_id: null,
-    finca_id: null,
-    zona_id: null,
-    finca_sector_id: null,
-    hectares: null,
-    notes: '',
+    scheduled_date: null, code: '', piloto_id: null, aeronave_id: null,
+    pista_id: null, finca_id: null, zona_id: null, finca_sector_id: null,
+    hectares: null, notes: '',
   }
   errors.value = {}
 }
 
-// Reset form when dialog closes or when schedule changes
-watch(visible, async (newValue) => {
-  if (!newValue) {
-    resetForm()
-    documents.value = []
-  } else if (props.schedule) {
-    await populateFormForEdit()
-  }
-})
-
-watch(() => props.schedule, async (newSchedule) => {
-  if (newSchedule && visible.value) {
-    await populateFormForEdit()
-  }
+watch(visible, async (val) => {
+  if (!val) { resetForm(); documents.value = [] }
+  else if (props.schedule) await populateFormForEdit()
 })
 
 async function populateFormForEdit() {
   if (!props.schedule) return
-  
   isInternalChange.value = true
-  
-  const scheduleDateStr = props.schedule.scheduled_date
-  let scheduleDate: Date
-  
-  if (typeof scheduleDateStr === 'string') {
-    const [year, month, day] = scheduleDateStr.split('T')[0].split('-').map(Number)
-    scheduleDate = new Date(year, month - 1, day)
-  } else {
-    scheduleDate = scheduleDateStr
-  }
-  
+  const dateStr = props.schedule.scheduled_date
+  const [y, m, d] = dateStr.split('T')[0].split('-').map(Number)
   formData.value = {
-    scheduled_date: scheduleDate,
+    scheduled_date: new Date(y, m - 1, d),
     code: props.schedule.code || '',
     piloto_id: props.schedule.piloto_id,
     aeronave_id: props.schedule.aeronave_id,
@@ -1187,14 +422,6 @@ async function populateFormForEdit() {
     hectares: props.schedule.hectares || null,
     notes: props.schedule.notes || '',
   }
-  
-  await loadFincaSectorsForEdit()
-  
-  // Use setTimeout to ensure watches triggered by the assignment above are processed 
-  // before we reset the flag, although since they check the flag synchronously 
-  // they should have already bailed out.
-  setTimeout(() => {
-    isInternalChange.value = false
-  }, 0)
+  setTimeout(() => { isInternalChange.value = false }, 0)
 }
 </script>

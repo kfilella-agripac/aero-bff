@@ -124,11 +124,53 @@ export interface UpdateScheduleDto {
   notes?: string
 }
 
+export interface WeeklyPlanning {
+  id: number
+  week_number: number
+  year: number
+  start_date: string
+  end_date: string
+  approved_by_user_id: number
+  approved_at: string
+  ip_address?: string | null
+  status: 'approved' | 'unlock_requested' | 'unlocked'
+  unlock_request_justification?: string | null
+  unlock_requested_by_user_id?: number | null
+  unlock_requested_at?: string | null
+  unlocked_by_user_id?: number | null
+  unlocked_at?: string | null
+  approvedByUser?: { id: number; name: string } | null
+  unlockRequestedBy?: { id: number; name: string } | null
+  unlockedBy?: { id: number; name: string } | null
+  created_at: string
+  updated_at: string
+}
+
+export interface WeeklyUnlockRequest {
+  id: number
+  weekly_planning_id: number
+  requested_by_user_id: number
+  justification: string
+  specific_flight_ids?: number[] | null
+  status: 'pending' | 'approved' | 'rejected'
+  resolved_by_user_id?: number | null
+  resolved_at?: string | null
+  admin_notes?: string | null
+  created_at: string
+  updated_at: string
+  requestedBy?: { id: number; name: string } | null
+  resolvedBy?: { id: number; name: string } | null
+  weeklyPlanning?: WeeklyPlanning | null
+  documents?: any[] // Documents relationship
+}
+
 export interface WeeklyScheduleResponse {
   week: number
   year: number
   schedules: FlightSchedule[]
   grouped: Record<string, FlightSchedule[]>
+  planning?: WeeklyPlanning | null
+  latest_request?: WeeklyUnlockRequest | null
 }
 
 export interface ConflictCheckParams {
