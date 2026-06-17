@@ -332,6 +332,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
+import { format } from 'date-fns'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import MultiSelect from 'primevue/multiselect'
@@ -432,10 +433,10 @@ const loadData = async () => {
     }
 
     if (filters.value.dateFrom) {
-      params.date_from = filters.value.dateFrom.toISOString().split('T')[0]
+      params.date_from = format(filters.value.dateFrom, 'yyyy-MM-dd')
     }
     if (filters.value.dateTo) {
-      params.date_to = filters.value.dateTo.toISOString().split('T')[0]
+      params.date_to = format(filters.value.dateTo, 'yyyy-MM-dd')
     }
 
     const response = await reportsApi.getPlanningReport(params)
@@ -644,7 +645,7 @@ const exportExcel = () => {
   const wb = utils.book_new()
   const ws = utils.aoa_to_sheet([headers, ...data])
   utils.book_append_sheet(wb, ws, 'Planificación')
-  writeFile(wb, `reporte_planificacion_${new Date().toISOString().split('T')[0]}.xlsx`)
+  writeFile(wb, `reporte_planificacion_${format(new Date(), 'yyyy-MM-dd')}.xlsx`)
   
   toast.add({
     severity: 'success',
@@ -668,10 +669,10 @@ const exportPDF = async () => {
     }
 
     if (filters.value.dateFrom) {
-      params.date_from = filters.value.dateFrom.toISOString().split('T')[0]
+      params.date_from = format(filters.value.dateFrom, 'yyyy-MM-dd')
     }
     if (filters.value.dateTo) {
-      params.date_to = filters.value.dateTo.toISOString().split('T')[0]
+      params.date_to = format(filters.value.dateTo, 'yyyy-MM-dd')
     }
 
     // Capture chart images
@@ -688,7 +689,7 @@ const exportPDF = async () => {
     const url = window.URL.createObjectURL(new Blob([response.data]))
     const link = document.createElement('a')
     link.href = url
-    link.setAttribute('download', `reporte_planificacion_${new Date().toISOString().split('T')[0]}.pdf`)
+    link.setAttribute('download', `reporte_planificacion_${format(new Date(), 'yyyy-MM-dd')}.pdf`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

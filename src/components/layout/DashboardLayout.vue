@@ -88,7 +88,7 @@
                 <span>Reportes</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/documents"
                 class="nav-link"
@@ -98,7 +98,7 @@
                 <span>Documentos</span>
               </router-link>
             </li>
-            <li>
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/pilots"
                 class="nav-link"
@@ -108,7 +108,7 @@
                 <span>Pilotos</span>
               </router-link>
             </li>
-            <li>
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/aircraft"
                 class="nav-link"
@@ -118,10 +118,10 @@
                 <span>Aeronaves</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
               Gestión de Base
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/clientes"
                 class="nav-link"
@@ -131,7 +131,7 @@
                 <span>Clientes</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/pistas"
                 class="nav-link"
@@ -141,7 +141,7 @@
                 <span>Pistas</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/fincas"
                 class="nav-link"
@@ -151,7 +151,7 @@
                 <span>Fincas</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/finca-sectors"
                 class="nav-link"
@@ -161,7 +161,7 @@
                 <span>Sectores</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin">
               <router-link
                 to="/zonas"
                 class="nav-link"

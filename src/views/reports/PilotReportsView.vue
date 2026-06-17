@@ -78,6 +78,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { reportsApi } from '@/api/reports'
+import { format } from 'date-fns'
 import Card from 'primevue/card'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -123,10 +124,10 @@ async function loadData() {
   try {
     const params: any = {}
     if (filters.value.dateFrom) {
-      params.date_from = filters.value.dateFrom.toISOString().split('T')[0]
+      params.date_from = format(filters.value.dateFrom, 'yyyy-MM-dd')
     }
     if (filters.value.dateTo) {
-      params.date_to = filters.value.dateTo.toISOString().split('T')[0]
+      params.date_to = format(filters.value.dateTo, 'yyyy-MM-dd')
     }
 
     const response = await reportsApi.getPilotSummary(params)
@@ -177,7 +178,7 @@ function exportToCSV() {
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `reporte_pilotos_${new Date().toISOString().split('T')[0]}.csv`
+  a.download = `reporte_pilotos_${format(new Date(), 'yyyy-MM-dd')}.csv`
   a.click()
   window.URL.revokeObjectURL(url)
 
