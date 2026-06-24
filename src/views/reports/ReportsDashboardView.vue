@@ -252,6 +252,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { reportsApi } from '@/api/reports'
+import { format } from 'date-fns'
 import { Bar, Pie } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -547,10 +548,10 @@ async function loadDashboardData() {
   try {
     const params: any = {}
     if (dashboardFilters.value.dateFrom) {
-      params.date_from = dashboardFilters.value.dateFrom.toISOString().split('T')[0]
+      params.date_from = format(dashboardFilters.value.dateFrom, 'yyyy-MM-dd')
     }
     if (dashboardFilters.value.dateTo) {
-      params.date_to = dashboardFilters.value.dateTo.toISOString().split('T')[0]
+      params.date_to = format(dashboardFilters.value.dateTo, 'yyyy-MM-dd')
     }
 
     const response = await reportsApi.getDashboard(params)
