@@ -49,28 +49,81 @@
             @click="sendNow"
           />
         </div>
-
-        <Message
-          v-if="successMessage"
-          severity="success"
-          :closable="true"
-          class="mt-4"
-          @close="successMessage = ''"
-        >
-          {{ successMessage }}
-        </Message>
-
-        <Message
-          v-if="errorMessage"
-          severity="error"
-          :closable="true"
-          class="mt-4"
-          @close="errorMessage = ''"
-        >
-          {{ errorMessage }}
-        </Message>
       </template>
     </Card>
+
+    <Card class="mt-6">
+      <template #title>
+        <div class="flex items-center gap-2">
+          <i class="pi pi-bolt text-blue-600"></i>
+          <span class="text-base font-semibold text-slate-700">Consumo de Combustible</span>
+        </div>
+      </template>
+      <template #content>
+        <p class="text-sm text-slate-500 mb-4">
+          Configura los ratios de consumo estimados en galones por hora de vuelo por tipo de aeronave.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label for="thrush_rate" class="block text-sm font-medium text-slate-700 mb-2">
+              Consumo Thrush (galones/hora)
+            </label>
+            <InputNumber
+              id="thrush_rate"
+              v-model="thrushRate"
+              :min="0"
+              :maxFractionDigits="2"
+              class="w-full"
+              placeholder="Ej. 58"
+            />
+          </div>
+          <div>
+            <label for="cessna_rate" class="block text-sm font-medium text-slate-700 mb-2">
+              Consumo Cessna (galones/hora)
+            </label>
+            <InputNumber
+              id="cessna_rate"
+              v-model="cessnaRate"
+              :min="0"
+              :maxFractionDigits="2"
+              class="w-full"
+              placeholder="Ej. 26"
+            />
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <Button
+            label="Guardar Ratios"
+            icon="pi pi-check"
+            severity="primary"
+            :loading="savingFuel"
+            @click="saveFuelSettings"
+          />
+        </div>
+      </template>
+    </Card>
+
+    <Message
+      v-if="successMessage"
+      severity="success"
+      :closable="true"
+      class="mt-4"
+      @close="successMessage = ''"
+    >
+      {{ successMessage }}
+    </Message>
+
+    <Message
+      v-if="errorMessage"
+      severity="error"
+      :closable="true"
+      class="mt-4"
+      @close="errorMessage = ''"
+    >
+      {{ errorMessage }}
+    </Message>
   </div>
 </template>
 
@@ -84,6 +137,7 @@ import Card from 'primevue/card'
 import Textarea from 'primevue/textarea'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import InputNumber from 'primevue/inputnumber'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -92,6 +146,10 @@ const saving = ref(false)
 const sending = ref(false)
 const successMessage = ref('')
 const errorMessage = ref('')
+
+const thrushRate = ref<number | null>(null)
+const cessnaRate = ref<number | null>(null)
+const savingFuel = ref(false)
 
 async function loadSettings() {
   if (!authStore.isAdmin) {
@@ -102,6 +160,9 @@ async function loadSettings() {
     const res = await settingsApi.getAll()
     const emails = res.data.data?.notification_emails
     emailsText.value = Array.isArray(emails) ? emails.join('\n') : ''
+
+    thrushRate.value = parseFloat(res.data.data?.fuel_consumption_thrush) || 58
+    cessnaRate.value = parseFloat(res.data.data?.fuel_consumption_cessna) || 26
   } catch {
     errorMessage.value = 'Error al cargar configuración'
   }
@@ -123,6 +184,24 @@ async function saveSettings() {
     errorMessage.value = e?.response?.data?.error?.message ?? 'Error al guardar'
   } finally {
     saving.value = false
+  }
+}
+
+async function saveFuelSettings() {
+  savingFuel.value = true
+  successMessage.value = ''
+  errorMessage.value = ''
+  try {
+    const thrush = thrushRate.value !== null ? thrushRate.value.toString() : '58'
+    const cessna = cessnaRate.value !== null ? cessnaRate.value.toString() : '26'
+
+    await settingsApi.update('fuel_consumption_thrush', thrush)
+    await settingsApi.update('fuel_consumption_cessna', cessna)
+    successMessage.value = 'Ratios de consumo de combustible guardados correctamente'
+  } catch (e: any) {
+    errorMessage.value = e?.response?.data?.error?.message ?? 'Error al guardar configuración de combustible'
+  } finally {
+    savingFuel.value = false
   }
 }
 

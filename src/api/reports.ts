@@ -306,4 +306,69 @@ export const reportsApi = {
   getDashboard(filters?: { period?: 'today' | 'week' | 'month' | 'year' }) {
     return apiClient.get('/reports/dashboard', { params: filters })
   },
+
+  getFuelConsumption(filters?: PlanningFilters): Promise<AxiosResponse<FuelConsumptionReportResponse>> {
+    return apiClient.get('/reports/operations/fuel-consumption', { params: filters })
+  },
+
+  downloadFuelConsumptionPdf(filters?: PlanningFilters & { chart_by_pilot?: string; chart_by_aircraft?: string; chart_by_client?: string }): Promise<AxiosResponse<any>> {
+    return apiClient.post('/reports/operations/fuel-consumption/pdf', filters, { responseType: 'blob' })
+  }
+}
+
+export interface FuelConsumptionSummary {
+  total_hours: number
+  total_flights: number
+  total_fuel_gallons: number
+  thrush_fuel_gallons: number
+  cessna_fuel_gallons: number
+}
+
+export interface FuelConsumptionFlight {
+  id: number
+  flight_number: number
+  schedule_code: string
+  scheduled_date: string
+  aeronave_name: string
+  aeronave_registration: string
+  aircraft_type: 'cessna' | 'thrush'
+  piloto_name: string
+  cliente_name: string
+  finca_name: string
+  pista_name: string | null
+  sector_name: string | null
+  zona_name: string | null
+  hours: number
+  rate: number
+  fuel_gallons: number
+  hectares: number
+}
+
+export interface FuelConsumptionChartItem {
+  name: string
+  hours: number
+  fuel_gallons: number
+  flights: number
+  registration?: string
+}
+
+export interface FuelConsumptionReportResponse {
+  success: boolean
+  data: {
+    flights: FuelConsumptionFlight[]
+    summary: FuelConsumptionSummary
+    charts: {
+      by_pilot: FuelConsumptionChartItem[]
+      by_aircraft: FuelConsumptionChartItem[]
+      by_client: FuelConsumptionChartItem[]
+    }
+  }
+  rates: {
+    thrush: number
+    cessna: number
+  }
+  period: {
+    from: string
+    to: string
+  }
 }
