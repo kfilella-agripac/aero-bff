@@ -41,6 +41,7 @@
               :farm-options="farmOptions"
               :finca-sector-options="fincaSectorOptions"
               :zona-options="zonaOptions"
+              :products-options="productOptions"
               :selected-aircraft="selectedAircraft"
               :selected-farm="selectedFarm"
               :selected-finca-sector="selectedFincaSector"
@@ -62,6 +63,101 @@
             />
           </div>
         </TabPanel>
+        <TabPanel header="Productos">
+          <div class="pt-4">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <i class="pi pi-box text-blue-600"></i>
+                Productos y Dosis
+              </h3>
+              <Button 
+                type="button" 
+                label="Añadir Producto" 
+                icon="pi pi-plus" 
+                size="small" 
+                outlined 
+                @click="addProduct"
+                :disabled="isLocked"
+              />
+            </div>
+
+            <div ref="productsList" class="space-y-4">
+              <div v-if="!formData.products || formData.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
+              </div>
+
+              <div 
+                v-for="(product, index) in formData.products" 
+                :key="index"
+                class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group overflow-hidden"
+              >
+                <Button 
+                  type="button" 
+                  icon="pi pi-trash" 
+                  severity="danger" 
+                  text 
+                  rounded 
+                  class="absolute top-2 right-2" 
+                  @click="removeProduct(index)"
+                  :disabled="isLocked"
+                />
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 pr-10">
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Producto</label>
+                    <Dropdown
+                      v-model="product.product_id"
+                      :options="productOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder="Seleccionar..."
+                      class="w-full min-w-0"
+                      filter
+                      :disabled="isLocked"
+                    />
+                  </div>
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dosis (L/has)</label>
+                    <InputNumber
+                      v-model="product.dose"
+                      :min="0"
+                      :minFractionDigits="4"
+                      :maxFractionDigits="6"
+                      class="w-full min-w-0"
+                      inputClass="w-full min-w-0"
+                      fluid
+                      @input="updateProductQuantity(index)"
+                      :disabled="isLocked"
+                    />
+                  </div>
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hectáreas</label>
+                    <InputNumber
+                      v-model="product.hectares"
+                      :min="0"
+                      class="w-full min-w-0"
+                      inputClass="w-full min-w-0"
+                      fluid
+                      @input="updateProductQuantity(index)"
+                      :disabled="isLocked"
+                    />
+                  </div>
+                  <div class="min-w-0">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total (L/KG)</label>
+                    <InputNumber
+                      v-model="product.quantity"
+                      disabled
+                      :minFractionDigits="2"
+                      class="w-full min-w-0"
+                      inputClass="w-full min-w-0"
+                      fluid
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </TabPanel>
       </TabView>
     </div>
     <div v-else class="pt-2">
@@ -76,6 +172,7 @@
         :farm-options="farmOptions"
         :finca-sector-options="fincaSectorOptions"
         :zona-options="zonaOptions"
+        :products-options="productOptions"
         :selected-aircraft="selectedAircraft"
         :selected-farm="selectedFarm"
         :selected-finca-sector="selectedFincaSector"
@@ -131,6 +228,8 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
+import Dropdown from 'primevue/dropdown'
+import InputNumber from 'primevue/inputnumber'
 import DocumentUploader from '@/components/documents/DocumentUploader.vue'
 import FlightForm from './FlightForm.vue'
 import { useToast } from 'primevue/usetoast'
