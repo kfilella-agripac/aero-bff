@@ -39,6 +39,12 @@ const router = createRouter({
           meta: { requiresStaff: true },
         },
         {
+          path: 'schedules/:scheduleId/vuelos-dia',
+          name: 'schedule-daily-reports',
+          component: () => import('@/views/schedules/ScheduleDailyReportsView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
           path: 'bitacora',
           name: 'bitacora',
           component: () => import('@/views/bitacora/BitacoraView.vue'),
@@ -90,6 +96,12 @@ const router = createRouter({
           path: 'zonas',
           name: 'zonas',
           component: () => import('@/views/zonas/ZonasView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'products',
+          name: 'products',
+          component: () => import('@/views/products/ProductsView.vue'),
           meta: { requiresAdmin: true },
         },
         {

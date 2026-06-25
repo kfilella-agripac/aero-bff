@@ -113,6 +113,20 @@
           <small v-if="errors.name" class="text-red-500">{{ errors.name }}</small>
         </div>
 
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">
+            Fecha de Inicio de Contrato
+          </label>
+          <Calendar
+            v-model="formData.contract_start_date"
+            class="w-full"
+            dateFormat="yy-mm-dd"
+            showIcon
+            placeholder="Seleccionar fecha"
+          />
+          <small class="text-slate-500">Reinicia los ciclos de tacómetro mensual y anual</small>
+        </div>
+
         <div v-if="!editingPilot">
           <label class="block text-sm font-semibold text-slate-700 mb-2">
             Correo <span class="text-red-500">*</span>
@@ -229,12 +243,14 @@ import { ref, computed } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { pilotsApi } from '@/api/pilots'
 import { useToast } from 'primevue/usetoast'
+import { format } from 'date-fns'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import Calendar from 'primevue/calendar'
 import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
 import Toast from 'primevue/toast'
@@ -258,6 +274,7 @@ const formData = ref({
   name: '',
   email: '',
   password: '',
+  contract_start_date: null as Date | null,
 })
 
 const errors = ref<Record<string, string>>({})
@@ -276,17 +293,30 @@ const pilots = computed(() => pilotsQuery.data.value || [])
 
 function openCreateDialog() {
   editingPilot.value = null
-  formData.value = { name: '', email: '', password: '' }
+  formData.value = { 
+    name: '', 
+    email: '', 
+    password: '',
+    contract_start_date: null
+  }
   errors.value = {}
   showDialog.value = true
 }
 
 function openEditDialog(pilot: Pilot) {
   editingPilot.value = pilot
+  
+  let startDate: Date | null = null
+  if (pilot.contract_start_date) {
+    const [year, month, day] = pilot.contract_start_date.split('-').map(Number)
+    startDate = new Date(year, month - 1, day)
+  }
+
   formData.value = { 
     name: pilot.name, 
     email: pilot.user?.email || '', 
-    password: '' 
+    password: '',
+    contract_start_date: startDate
   }
   errors.value = {}
   showDialog.value = true
@@ -320,8 +350,15 @@ async function handleSubmit() {
   isSubmitting.value = true
 
   try {
+    const formattedDate = formData.value.contract_start_date 
+      ? format(formData.value.contract_start_date, 'yyyy-MM-dd')
+      : null
+
     if (editingPilot.value) {
-      const updateData: any = { name: formData.value.name }
+      const updateData: any = { 
+        name: formData.value.name,
+        contract_start_date: formattedDate
+      }
       
       // Add email if provided
       if (formData.value.email.trim()) {
@@ -341,7 +378,11 @@ async function handleSubmit() {
         life: 3000,
       })
     } else {
-      await pilotsApi.create(formData.value)
+      const createData = {
+        ...formData.value,
+        contract_start_date: formattedDate
+      }
+      await pilotsApi.create(createData)
       toast.add({
         severity: 'success',
         summary: 'Éxito',

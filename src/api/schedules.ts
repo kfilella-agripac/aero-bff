@@ -1,4 +1,5 @@
 import apiClient from './apiClient'
+import type { PaginatedResponse } from '@/types/api'
 import type {
   FlightSchedule,
   FlightScheduleSync,

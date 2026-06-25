@@ -229,6 +229,13 @@ async function handleSave() {
       </Message>
     </div>
 
+    <div v-if="errors?.piloto_id" class="mb-4">
+      <Message severity="error" icon="pi pi-exclamation-circle" :closable="false">
+        <div class="font-bold mb-1">Límites de Piloto Excedidos</div>
+        <p class="text-sm m-0">{{ errors.piloto_id[0] }}</p>
+      </Message>
+    </div>
+
     <div class="flex flex-col gap-4 mt-2">
       <div class="field">
         <div class="flex justify-between items-center mb-1">

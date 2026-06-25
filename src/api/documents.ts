@@ -13,8 +13,12 @@ export interface Document {
 
 export interface PresignedUrlResponse {
   upload_url: string
-  document: Document
+  upload_token: string
   expires_at: string
+}
+
+export interface CompleteUploadResponse {
+  document: Document
 }
 
 export const documentsApi = {
@@ -28,6 +32,12 @@ export const documentsApi = {
     md5_hash?: string
   }) => {
     return apiClient.post<PresignedUrlResponse>('/documents/presigned-url', data)
+  },
+
+  completeUpload: (uploadToken: string) => {
+    return apiClient.post<CompleteUploadResponse>('/documents/complete-upload', {
+      upload_token: uploadToken,
+    })
   },
 
   getDocuments: (documentableType: string, documentableId: number) => {

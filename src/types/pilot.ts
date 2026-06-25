@@ -27,9 +27,28 @@ export interface Pilot {
   user?: User
   licenses: PilotLicense[]
   medical_certificates?: PilotMedicalCertificate[]
+  contract_start_date?: string | null
   deleted_at?: string | null
   created_at: string
   updated_at: string
+}
+
+export interface PilotTachometerLimits {
+  usage: {
+    daily: number
+    monthly: number
+    yearly: number
+  }
+  remaining: {
+    daily: number
+    monthly: number
+    yearly: number
+  }
+  limits: {
+    daily: number
+    monthly: number
+    yearly: number
+  }
 }
 
 export interface PilotLicenseValidation {

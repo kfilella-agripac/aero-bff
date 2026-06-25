@@ -41,7 +41,7 @@
         <Button
           label="Crear Vuelo"
           icon="pi pi-plus"
-          @click="showCreateDialog = true"
+          @click="openCreateDialog"
           class="bg-blue-600 hover:bg-blue-700 border-blue-600"
           :disabled="isWeekLocked"
         />
@@ -280,6 +280,7 @@
                     @click="confirmDelete(data)"
                     severity="danger"
                     :disabled="isWeekLocked || hasActivity(data)"
+                    v-tooltip.top="'Editar horario'"
                   />
                 </div>
               </template>
@@ -292,7 +293,7 @@
                 <Button
                   label="Crear Primer Vuelo"
                   icon="pi pi-plus"
-                  @click="showCreateDialog = true"
+                  @click="openCreateDialog"
                   outlined
                 />
               </div>
@@ -575,6 +576,11 @@ function showPrevueloDetail(schedule: FlightSchedule) {
   showPrevueloDialog.value = true
 }
 
+function openCreateDialog() {
+  editingSchedule.value = undefined
+  showCreateDialog.value = true
+}
+
 function editSchedule(schedule: FlightSchedule) {
   editingSchedule.value = schedule
   showCreateDialog.value = true
@@ -614,6 +620,7 @@ function confirmDelete(schedule: FlightSchedule) {
 
 function onScheduleCreated() {
   showCreateDialog.value = false
+  editingSchedule.value = undefined
   schedulesQuery.refetch()
 }
 

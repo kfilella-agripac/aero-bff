@@ -115,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
@@ -123,6 +123,7 @@ import { fincasApi } from '@/api/fincas'
 import { pistasApi } from '@/api/pistas'
 import { schedulesApi } from '@/api/schedules'
 import { zonaApi } from '@/api/zonas'
+import { productsApi } from '@/api/products'
 import { fincaSectorsApi } from '@/api/fincaSectors'
 import { format } from 'date-fns'
 import Dialog from 'primevue/dialog'
@@ -136,6 +137,7 @@ import { useToast } from 'primevue/usetoast'
 import type { Aircraft } from '@/types/aircraft'
 import type { Pilot } from '@/types/pilot'
 import type { FlightSchedule } from '@/types/schedule'
+import type { Product } from '@/types/product'
 
 const props = defineProps<{
   visible: boolean
@@ -178,12 +180,71 @@ const formData = ref({
   zona_id: null as number | null,
   finca_sector_id: null as number | null,
   hectares: null as number | null,
+  estimated_tachometer_hours: 0 as number,
   notes: '',
+  products: [] as Array<{
+    product_id: number | null
+    dose: number
+    hectares: number
+    quantity: number
+  }>,
 })
 
 const errors = ref<Record<string, string>>({})
 const isSubmitting = ref(false)
 const isInternalChange = ref(false)
+const productsList = ref<HTMLElement | null>(null)
+
+// Fetch products
+const productsQuery = useQuery({
+  queryKey: ['products'],
+  queryFn: async () => {
+    const response = await productsApi.getAll()
+    return response.data
+  },
+})
+
+const productOptions = computed(() => {
+  const data = productsQuery.data.value
+  if (!data) return []
+
+  const products = Array.isArray(data) ? data : data.data
+
+  return products.map((product: Product) => ({
+    value: product.id,
+    label: `${product.name} (${product.unit})`,
+    product: product,
+  }))
+})
+
+async function addProduct() {
+  formData.value.products = [
+    ...formData.value.products,
+    {
+      product_id: null,
+      dose: 0,
+      hectares: formData.value.hectares || 0,
+      quantity: 0,
+    },
+  ]
+
+  await nextTick()
+  productsList.value?.lastElementChild?.scrollIntoView({
+    block: 'nearest',
+    behavior: 'smooth',
+  })
+}
+
+function removeProduct(index: number) {
+  formData.value.products = formData.value.products.filter((_, productIndex) => productIndex !== index)
+}
+
+function updateProductQuantity(index: number) {
+  const product = formData.value.products[index]
+  if (!product) return
+
+  product.quantity = Number((product.dose * product.hectares).toFixed(2))
+}
 
 // Queries
 const pilotsQuery = useQuery({
@@ -341,8 +402,22 @@ const createMutation = useMutation({
     closeDialog()
   },
   onError: (error: any) => {
-    const detail = error.response?.data?.error?.message || error.response?.data?.message || 'Error al crear el horario'
-    toast.add({ severity: 'error', summary: 'Error', detail, life: 5000 })
+    let message = error.response?.data?.error?.message || 
+                  error.response?.data?.message || 
+                  'Error al crear el horario de vuelo'
+    
+    // Check for pilot tachometer limit errors
+    if (error.response?.status === 422 && error.response.data.errors?.piloto_id) {
+      message = error.response.data.errors.piloto_id[0]
+      errors.value.piloto_id = message
+    }
+
+    toast.add({
+      severity: 'error',
+      summary: 'Error de Validación',
+      detail: message,
+      life: 5000,
+    })
   },
 })
 
@@ -355,8 +430,22 @@ const updateMutation = useMutation({
     closeDialog()
   },
   onError: (error: any) => {
-    const detail = error.response?.data?.error?.message || error.response?.data?.message || 'Error al actualizar el horario'
-    toast.add({ severity: 'error', summary: 'Error', detail, life: 5000 })
+    let message = error.response?.data?.error?.message || 
+                  error.response?.data?.message || 
+                  'Error al actualizar el horario de vuelo'
+
+    // Check for pilot tachometer limit errors
+    if (error.response?.status === 422 && error.response.data.errors?.piloto_id) {
+      message = error.response.data.errors.piloto_id[0]
+      errors.value.piloto_id = message
+    }
+
+    toast.add({
+      severity: 'error',
+      summary: 'Error de Validación',
+      detail: message,
+      life: 5000,
+    })
   },
 })
 
@@ -374,7 +463,16 @@ async function handleSubmit() {
       zona_id: formData.value.zona_id || undefined,
       finca_sector_id: formData.value.finca_sector_id || undefined,
       hectares: formData.value.hectares || undefined,
+      estimated_tachometer_hours: formData.value.estimated_tachometer_hours || 0,
       notes: formData.value.notes || undefined,
+      products: formData.value.products
+        .filter(p => p.product_id !== null)
+        .map(p => ({
+          product_id: p.product_id as number,
+          dose: p.dose,
+          hectares: p.hectares,
+          quantity: p.quantity,
+        })),
     }
     if (isEditMode.value && props.schedule) {
       await updateMutation.mutateAsync({ id: props.schedule.id, data: payload })
@@ -395,14 +493,25 @@ function resetForm() {
   formData.value = {
     scheduled_date: null, code: '', piloto_id: null, aeronave_id: null,
     pista_id: null, finca_id: null, zona_id: null, finca_sector_id: null,
-    hectares: null, notes: '',
+    hectares: null, estimated_tachometer_hours: 0, notes: '', products: [],
   }
   errors.value = {}
 }
 
-watch(visible, async (val) => {
-  if (!val) { resetForm(); documents.value = [] }
-  else if (props.schedule) await populateFormForEdit()
+// Reset form when dialog closes or when schedule changes
+watch(visible, async (newValue) => {
+  if (!newValue) {
+    resetForm()
+    documents.value = []
+  } else if (props.schedule) {
+    await populateFormForEdit()
+  }
+})
+
+watch(() => props.schedule, async (newSchedule) => {
+  if (newSchedule && visible.value) {
+    await populateFormForEdit()
+  }
 })
 
 async function populateFormForEdit() {
@@ -420,7 +529,14 @@ async function populateFormForEdit() {
     zona_id: props.schedule.zona_id || null,
     finca_sector_id: props.schedule.finca_sector_id || null,
     hectares: props.schedule.hectares || null,
+    estimated_tachometer_hours: props.schedule.estimated_tachometer_hours || 0,
     notes: props.schedule.notes || '',
+    products: props.schedule.products?.map(p => ({
+      product_id: p.id,
+      dose: p.pivot.dose,
+      hectares: p.pivot.hectares,
+      quantity: p.pivot.quantity,
+    })) || [],
   }
   setTimeout(() => { isInternalChange.value = false }, 0)
 }
