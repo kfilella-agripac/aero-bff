@@ -1,9 +1,9 @@
 <template>
-  <div class="pista-planning-report">
+  <div class="pista-planning-report p-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
       <div>
-        <h2 class="text-2xl font-black text-slate-800 tracking-tight">Cumplimiento por Pistas</h2>
-        <p class="text-sm text-slate-500 font-medium">Análisis de ejecución planificada vs real</p>
+        <h1 class="text-2xl font-bold text-slate-800">Reporte de Cumplimiento por Pistas</h1>
+        <p class="text-slate-600 mt-1">Análisis de ejecución planificada vs real</p>
       </div>
 
       <div class="flex gap-2">
@@ -91,11 +91,11 @@
       stripedRows
       responsiveLayout="scroll"
       v-model:expandedRows="expandedRows"
-      class="p-datatable-sm shadow-sm border border-slate-200 rounded-xl overflow-hidden"
+      class="p-datatable-sm shadow-sm border border-slate-200 rounded-xl overflow-hidden text-sm"
     >
       <Column expander style="width: 3rem" />
       <Column field="name" header="Pista" sortable class="font-bold text-slate-700" />
-      <Column header="Schedules (E/P)" class="text-center">
+      <Column header="Programaciones (Ej./Plan.)" class="text-center">
         <template #body="{ data }">
           <div class="flex flex-col items-center">
             <div class="font-bold">
@@ -119,7 +119,7 @@
       <Column field="compliance_percentage" header="% Cumplimiento Hec." sortable class="text-center">
         <template #body="{ data }">
           <div 
-            class="inline-block px-3 py-1 rounded-full text-sm font-black border"
+            class="inline-block px-3 py-1 rounded-full text-sm font-bold border"
             :class="getComplianceStyle(data.compliance_percentage)"
           >
             {{ data.compliance_percentage }}%
@@ -138,9 +138,9 @@
         <div class="p-6 bg-slate-50/50">
           <div class="flex items-center gap-2 mb-4">
             <div class="w-1 h-4 bg-blue-500 rounded-full"></div>
-            <h4 class="text-sm font-black text-slate-700 uppercase tracking-tight">Detalle de Planificación - {{ data.name }}</h4>
+            <h4 class="text-base font-bold text-slate-800 tracking-tight">Detalle de Planificación - {{ data.name }}</h4>
           </div>
-          <DataTable :value="data.schedules" class="p-datatable-sm bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+          <DataTable :value="data.schedules" class="p-datatable-sm bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden text-sm">
             <Column field="scheduled_date" header="Fecha" class="text-xs font-medium" />
             <Column field="code" header="Código" class="text-xs font-bold text-blue-600" />
             <Column field="piloto.name" header="Piloto" class="text-xs" />
@@ -173,7 +173,7 @@
                   <Tag
                     :value="slotProps.data.is_executed ? 'EJECUTADO' : 'PENDIENTE'"
                     :severity="slotProps.data.is_executed ? 'success' : 'warning'"
-                    class="text-[9px] font-black"
+                    class="text-[9px] font-bold"
                   />
                 </div>
               </template>
@@ -388,6 +388,7 @@ onMounted(() => {
 
 <style scoped>
 .pista-planning-report {
-  margin-top: 1rem;
+  background-color: #f8fafc;
+  min-height: 100vh;
 }
 </style>
