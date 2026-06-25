@@ -59,7 +59,7 @@
           <span class="font-bold">Motivo del Administrador:</span> "{{ latestRequest.admin_notes || 'Sin observaciones adicionales' }}"
         </p>
         <p class="text-xs text-red-700 mt-2 italic">
-          Rechazado por {{ latestRequest.resolved_by?.name || 'Administrador' }} el {{ formatDateTime(latestRequest.resolved_at) }}
+          Rechazado por {{ latestRequest.resolvedBy?.name || 'Administrador' }} el {{ formatDateTime(latestRequest.resolved_at) }}
         </p>
       </div>
       <Button 
@@ -81,7 +81,7 @@
           <span class="font-bold">Observaciones del Administrador:</span> "{{ latestRequest.admin_notes || 'Vuelos desbloqueados correctamente' }}"
         </p>
         <p class="text-xs text-green-700 mt-2 italic">
-          Aprobado por {{ latestRequest.resolved_by?.name || 'Administrador' }} el {{ formatDateTime(latestRequest.resolved_at) }}
+          Aprobado por {{ latestRequest.resolvedBy?.name || 'Administrador' }} el {{ formatDateTime(latestRequest.resolved_at) }}
         </p>
       </div>
     </div>
@@ -110,7 +110,7 @@
           </div>
         </div>
         <p class="text-xs text-amber-700 mt-2 italic">
-          Solicitado por {{ latestRequest.requested_by?.name || 'Usuario desconocido' }} el {{ formatDateTime(latestRequest.created_at) }}
+          Solicitado por {{ latestRequest.requestedBy?.name || 'Usuario desconocido' }} el {{ formatDateTime(latestRequest.created_at) }}
         </p>
       </div>
       <div class="flex flex-col gap-2">
@@ -263,6 +263,14 @@
                     @click="approveIndividual(data)"
                     severity="success"
                     :disabled="isWeekLocked"
+                  />
+                  <Button
+                    icon="pi pi-file"
+                    text
+                    rounded
+                    @click="$router.push({ name: 'schedule-daily-reports', params: { scheduleId: data.id } })"
+                    severity="secondary"
+                    v-tooltip.top="'Ver reportes diarios'"
                   />
                   <Button
                     icon="pi pi-pencil"
