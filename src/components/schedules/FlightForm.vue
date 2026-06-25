@@ -224,6 +224,26 @@
       </small>
     </div>
 
+    <!-- Estimated Tachometer Hours -->
+    <div class="mt-4">
+      <label for="estimated_hours" class="block text-sm font-semibold text-slate-700 mb-2">
+        Horas de Tacómetro Estimadas
+      </label>
+      <InputNumber
+        id="estimated_hours"
+        v-model="modelValue.estimated_tachometer_hours"
+        :min="0"
+        :minFractionDigits="2"
+        :maxFractionDigits="2"
+        placeholder="0.00"
+        class="w-full"
+        suffix=" hrs"
+      />
+      <small class="text-slate-500 block mt-1">
+        Utilizado para validar límites de vuelo del piloto antes de la ejecución.
+      </small>
+    </div>
+
     <!-- Zona (optional) -->
     <div>
       <label for="zona" class="block text-sm font-semibold text-slate-700 mb-2">
@@ -266,6 +286,101 @@
       />
     </div>
 
+    <!-- Products and Doses -->
+    <div v-if="!isEditMode" class="mt-6 border-t border-slate-200 pt-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i class="pi pi-box text-blue-600"></i>
+          Productos y Dosis (Opcional)
+        </h3>
+        <Button 
+          type="button" 
+          label="Añadir Producto" 
+          icon="pi pi-plus" 
+          size="small" 
+          outlined 
+          @click="addProduct"
+          :disabled="disabled"
+        />
+      </div>
+
+      <div ref="productsList" class="space-y-4">
+        <div v-if="!modelValue.products || modelValue.products.length === 0" class="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+          <p class="text-slate-500 text-sm">No se han registrado productos para este vuelo.</p>
+        </div>
+
+        <div 
+          v-for="(product, index) in modelValue.products" 
+          :key="index"
+          class="p-4 bg-slate-50 rounded-xl border border-slate-200 relative group overflow-hidden"
+        >
+          <Button 
+            type="button" 
+            icon="pi pi-trash" 
+            severity="danger" 
+            text 
+            rounded 
+            class="absolute top-2 right-2" 
+            @click="removeProduct(index)"
+            :disabled="disabled"
+          />
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 pr-10">
+            <div class="min-w-0">
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Producto</label>
+              <Dropdown
+                v-model="product.product_id"
+                :options="productsOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar..."
+                class="w-full min-w-0"
+                filter
+                :disabled="disabled"
+              />
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Dosis (L/has)</label>
+              <InputNumber
+                v-model="product.dose"
+                :min="0"
+                :minFractionDigits="4"
+                :maxFractionDigits="6"
+                class="w-full min-w-0"
+                inputClass="w-full min-w-0"
+                fluid
+                @input="updateProductQuantity(index)"
+                :disabled="disabled"
+              />
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hectáreas</label>
+              <InputNumber
+                v-model="product.hectares"
+                :min="0"
+                class="w-full min-w-0"
+                inputClass="w-full min-w-0"
+                fluid
+                @input="updateProductQuantity(index)"
+                :disabled="disabled"
+              />
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total (L/KG)</label>
+              <InputNumber
+                v-model="product.quantity"
+                disabled
+                :minFractionDigits="2"
+                class="w-full min-w-0"
+                inputClass="w-full min-w-0"
+                fluid
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Validation Summary -->
     <div v-if="validationSummary && !disabled" class="mt-4">
       <Message v-if="!validationSummary.canCreate" severity="error" :closable="false">
@@ -294,6 +409,7 @@ import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
+import Button from 'primevue/button'
 
 const props = defineProps<{
   modelValue: any
@@ -306,6 +422,7 @@ const props = defineProps<{
   farmOptions: any[]
   fincaSectorOptions: any[]
   zonaOptions: any[]
+  productsOptions: any[]
   selectedAircraft: any
   selectedFarm: any
   selectedFincaSector: any
@@ -337,5 +454,32 @@ function getZonaLabel(zonaId: number) {
 
 function getFincaSectorLabel(sectorId: number) {
   return props.fincaSectorOptions.find((s: any) => s.value === sectorId)?.label || ''
+}
+
+function addProduct() {
+  if (!props.modelValue.products) {
+    props.modelValue.products = []
+  }
+  props.modelValue.products.push({
+    product_id: null,
+    dose: 0,
+    hectares: 0,
+    quantity: 0
+  })
+}
+
+function removeProduct(index: number) {
+  if (props.modelValue.products && props.modelValue.products.length > index) {
+    props.modelValue.products.splice(index, 1)
+  }
+}
+
+function updateProductQuantity(index: number) {
+  if (props.modelValue.products && props.modelValue.products.length > index) {
+    const product = props.modelValue.products[index]
+    const dose = product.dose || 0
+    const hectares = product.hectares || 0
+    product.quantity = parseFloat((dose * hectares).toFixed(2))
+  }
 }
 </script>
