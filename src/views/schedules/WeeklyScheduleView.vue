@@ -15,7 +15,7 @@
         <Button
           label="Crear Vuelo"
           icon="pi pi-plus"
-          @click="showCreateDialog = true"
+          @click="openCreateDialog"
           class="bg-blue-600 hover:bg-blue-700 border-blue-600"
         />
       </div>
@@ -117,13 +117,24 @@
             </Column>
             <Column header="Acciones">
               <template #body="{ data }">
-                <Button
-                  icon="pi pi-pencil"
-                  text
-                  rounded
-                  @click="editSchedule(data)"
-                  severity="secondary"
-                />
+                <div class="flex items-center gap-1">
+                  <Button
+                    icon="pi pi-file"
+                    text
+                    rounded
+                    @click="$router.push({ name: 'schedule-daily-reports', params: { scheduleId: data.id } })"
+                    severity="secondary"
+                    v-tooltip.top="'Ver reportes diarios'"
+                  />
+                  <Button
+                    icon="pi pi-pencil"
+                    text
+                    rounded
+                    @click="editSchedule(data)"
+                    severity="secondary"
+                    v-tooltip.top="'Editar horario'"
+                  />
+                </div>
               </template>
             </Column>
 
@@ -134,7 +145,7 @@
                 <Button
                   label="Crear Primer Vuelo"
                   icon="pi pi-plus"
-                  @click="showCreateDialog = true"
+                  @click="openCreateDialog"
                   outlined
                 />
               </div>
@@ -341,6 +352,11 @@ function showPrevueloDetail(schedule: FlightSchedule) {
   showPrevueloDialog.value = true
 }
 
+function openCreateDialog() {
+  editingSchedule.value = undefined
+  showCreateDialog.value = true
+}
+
 function editSchedule(schedule: FlightSchedule) {
   editingSchedule.value = schedule
   showCreateDialog.value = true
@@ -348,6 +364,7 @@ function editSchedule(schedule: FlightSchedule) {
 
 function onScheduleCreated() {
   showCreateDialog.value = false
+  editingSchedule.value = undefined
   schedulesQuery.refetch()
 }
 

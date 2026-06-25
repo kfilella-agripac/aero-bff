@@ -38,6 +38,12 @@ const router = createRouter({
           meta: { requiresAdmin: true },
         },
         {
+          path: 'schedules/:scheduleId/vuelos-dia',
+          name: 'schedule-daily-reports',
+          component: () => import('@/views/schedules/ScheduleDailyReportsView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
           path: 'bitacora',
           name: 'bitacora',
           component: () => import('@/views/bitacora/BitacoraView.vue'),
