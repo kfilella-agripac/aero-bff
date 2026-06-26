@@ -33,8 +33,11 @@ Adaptar el panel de administración para soportar la creación y edición de hor
   * Ajustado el chequeo de entrada en `onMounted` para dejar pasar al jefe de pista y agregado renderizado condicional en la plantilla para mostrar el dashboard del jefe de pista si corresponde.
 * **[JefePistaDashboard.vue](file:///home/kfilella/workspace/aero/aero-front/src/components/dashboard/JefePistaDashboard.vue):**
   * Creado el componente del Dashboard especializado para el Jefe de Pista. Presenta estadísticas del día, tarjetas de asignación rápida y listado de vuelos de su pista.
-  * **Mejoras de Usabilidad:**
-    * **Edición en Caliente Directa:** Permite cambiar la asignación constantemente y de forma directa en los dropdowns integrados de las tarjetas de vuelos ya asignados, reduciendo los clics y habilitando botones de guardar y deshacer ante cambios.
+  * **Mejoras de Usabilidad y Estructura:**
+    * **Separación en Pestañas:** Se divide la vista en dos sub-pantallas independientes: *Resumen del Día* (para ver estadísticas y la cuadrícula informativa completa) y *Asignar Vuelos* (que maximiza el espacio vertical y se dedica 100% al trabajo interactivo de asignaciones).
+    * **Listado Unificado de Asignaciones:** Se unificó el listado eliminando la separación física entre "pendientes" y "asignados" para evitar saltos bruscos en el scroll de la pantalla. En su lugar, se utilizan indicadores visuales (`Tags`) claros de estado: *Pendiente* (ámbar), *Asignado* (verde) y *Bloqueado* (gris/candado).
+    * **Edición en Caliente Directa:** Permite realizar y cambiar la asignación constantemente de forma directa sobre los dropdowns de las tarjetas, apareciendo botones de confirmación y deshacer solo cuando hay cambios locales sin guardar.
     * **Navegación de Fechas Rápida:** Añadidos botones de flechas (`<` y `>`) para avanzar y retroceder día por día de forma ágil, además de un botón rápido para volver al día de "Hoy".
     * **Bloqueo por Actividad:** Se evalúa la presencia de actividad real (vuelos iniciados o prevuelos listos). Si el vuelo cuenta con actividad, se deshabilitan los dropdowns de reasignación y se muestra un indicador visual de bloqueo (`Tag` con candado y Tooltip explicativo) para mantener la integridad e impedir cambios no permitidos.
+
 
