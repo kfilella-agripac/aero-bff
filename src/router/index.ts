@@ -63,6 +63,18 @@ const router = createRouter({
           meta: { requiresAdmin: true },
         },
         {
+          path: 'jefes-plataforma',
+          name: 'jefes-plataforma',
+          component: () => import('@/views/jefesPlataforma/JefesPlataformaView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
+          path: 'jefes-pista',
+          name: 'jefes-pista',
+          component: () => import('@/views/jefesPista/JefesPistaView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
           path: 'aircraft',
           name: 'aircraft',
           component: () => import('@/views/aircraft/AircraftView.vue'),

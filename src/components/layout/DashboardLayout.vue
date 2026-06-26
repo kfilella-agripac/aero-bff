@@ -110,6 +110,26 @@
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
+                to="/jefes-plataforma"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/jefes-plataforma' }"
+              >
+                <i class="pi pi-users text-lg"></i>
+                <span>Jefes de Plataforma</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/jefes-pista"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/jefes-pista' }"
+              >
+                <i class="pi pi-users text-lg"></i>
+                <span>Jefes de Pista</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
                 to="/aircraft"
                 class="nav-link"
                 :class="{ 'nav-link-active': $route.path === '/aircraft' }"
