@@ -46,6 +46,9 @@ export const useAuthStore = defineStore('auth', () => {
       token.value = null
       user.value = null
       localStorage.removeItem('auth_token')
+      import('@/router').then((routerModule) => {
+        routerModule.default.push('/login')
+      })
     }
   }
 

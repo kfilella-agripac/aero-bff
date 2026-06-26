@@ -58,6 +58,16 @@
                 <span>Inicio</span>
               </router-link>
             </li>
+            <li v-if="authStore.isJefePista || authStore.isAdmin">
+              <router-link
+                to="/asignar-vuelos"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/asignar-vuelos' }"
+              >
+                <i class="pi pi-pencil text-lg"></i>
+                <span>Asignar Vuelos</span>
+              </router-link>
+            </li>
             <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
               <router-link
                 to="/schedules/weekly"

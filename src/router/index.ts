@@ -27,6 +27,12 @@ const router = createRouter({
           meta: { requiresStaff: true },
         },
         {
+          path: 'asignar-vuelos',
+          name: 'asignar-vuelos',
+          component: () => import('@/views/schedules/AsignarVuelosView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
           path: 'schedules',
           name: 'schedules',
           component: () => import('@/views/schedules/SchedulesListView.vue'),
