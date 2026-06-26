@@ -1,251 +1,291 @@
 <template>
   <div class="space-y-6">
-    <!-- Header Summary Card -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <span class="px-3 py-1 text-xs font-semibold bg-blue-50 text-blue-600 rounded-full">
-            Jefe de Pista
-          </span>
-          <h2 class="text-2xl font-bold text-slate-800 mt-2">
-            Pista asignada: <span class="text-blue-600">{{ pistaName }}</span>
-          </h2>
-          <p class="text-slate-500 text-sm mt-1">
-            Asigne pilotos y aeronaves a los vuelos programados y aprobados de su pista.
-          </p>
-        </div>
-        
-        <!-- Date Selector with Navigation -->
-        <div class="flex flex-col gap-2">
-          <label class="text-sm font-semibold text-slate-600">
-            Fecha de asignaciones
-          </label>
-          <div class="flex items-center gap-2">
-            <Button
-              icon="pi pi-chevron-left"
-              severity="secondary"
-              outlined
-              @click="navigateDate(-1)"
-              v-tooltip.top="'Día Anterior'"
-              class="w-10 h-10 border-slate-300 text-slate-600 hover:bg-slate-50"
-            />
-            <Calendar
-              v-model="selectedDate"
-              dateFormat="yy-mm-dd"
-              showIcon
-              class="w-44"
-              @update:model-value="refetchSchedules"
-            />
-            <Button
-              icon="pi pi-chevron-right"
-              severity="secondary"
-              outlined
-              @click="navigateDate(1)"
-              v-tooltip.top="'Día Siguiente'"
-              class="w-10 h-10 border-slate-300 text-slate-600 hover:bg-slate-50"
-            />
-            <Button
-              label="Hoy"
-              severity="secondary"
-              outlined
-              @click="goToToday"
-              class="h-10 font-semibold border-slate-300 text-slate-600 hover:bg-slate-50"
-            />
-          </div>
-        </div>
+    <!-- Header -->
+    <div class="flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-6 py-4 shadow-sm">
+      <div>
+        <span class="px-2.5 py-0.5 text-[10px] font-bold bg-blue-50 text-blue-600 rounded-full uppercase tracking-wider">
+          Rol: Jefe de Pista
+        </span>
+        <h2 class="text-xl font-bold text-slate-800 mt-1">
+          Pista: <span class="text-blue-600">{{ pistaName }}</span>
+        </h2>
+      </div>
+      <div class="text-sm text-slate-500 font-medium">
+        {{ format(selectedDate, 'dd MMMM yyyy') }}
       </div>
     </div>
 
-    <!-- Quick Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-slate-500 text-sm font-medium">Total Programaciones del Día</p>
-          <p class="text-3xl font-extrabold text-slate-800 mt-1">{{ schedules.length }}</p>
-        </div>
-        <div class="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-500">
-          <i class="pi pi-calendar text-xl"></i>
-        </div>
-      </div>
-
-      <div class="bg-amber-50/50 rounded-2xl border border-amber-200/60 p-6 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-amber-700 text-sm font-medium">Pendientes de Asignación</p>
-          <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ pendingSchedules.length }}</p>
-        </div>
-        <div class="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center text-amber-600">
-          <i class="pi pi-exclamation-circle text-xl"></i>
-        </div>
-      </div>
-
-      <div class="bg-green-50/50 rounded-2xl border border-green-200/60 p-6 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-green-700 text-sm font-medium">Totalmente Asignados</p>
-          <p class="text-3xl font-extrabold text-green-600 mt-1">{{ completedAssignments.length }}</p>
-        </div>
-        <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-green-600">
-          <i class="pi pi-check-circle text-xl"></i>
-        </div>
-      </div>
+    <!-- Tab Navigation -->
+    <div class="flex border border-slate-200 bg-white rounded-xl p-1 shadow-sm max-w-md">
+      <button
+        @click="activeTab = 'summary'"
+        class="flex-1 py-2.5 px-4 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-2"
+        :class="activeTab === 'summary' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'"
+      >
+        <i class="pi pi-chart-bar"></i>
+        <span>Resumen del Día</span>
+      </button>
+      <button
+        @click="activeTab = 'assign'"
+        class="flex-1 py-2.5 px-4 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-2"
+        :class="activeTab === 'assign' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'"
+      >
+        <i class="pi pi-pencil"></i>
+        <span>Asignar Vuelos</span>
+        <span 
+          v-if="pendingSchedules.length > 0" 
+          class="px-1.5 py-0.5 text-[10px] rounded-full font-extrabold"
+          :class="activeTab === 'assign' ? 'bg-white text-blue-600' : 'bg-amber-100 text-amber-700'"
+        >
+          {{ pendingSchedules.length }}
+        </span>
+      </button>
     </div>
 
-    <!-- Main Content Split -->
-    <div class="grid grid-cols-1 gap-8">
+    <!-- PESTAÑA: RESUMEN DEL DIA -->
+    <div v-if="activeTab === 'summary'" class="space-y-6">
       
-      <!-- PENDIENTES DE ASIGNACION -->
-      <div>
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4">
-          <span class="w-2.5 h-2.5 bg-amber-500 rounded-full"></span>
-          Asignaciones Pendientes
-        </h3>
-        
-        <div v-if="schedulesLoading" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div v-for="i in 2" :key="i" class="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-pulse">
-            <div class="h-6 bg-slate-200 rounded w-1/3"></div>
-            <div class="h-4 bg-slate-200 rounded w-2/3"></div>
-            <div class="h-10 bg-slate-200 rounded"></div>
+      <!-- Date Selector for Summary -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <span class="text-sm font-semibold text-slate-700">Consultar fecha de operaciones:</span>
+        <div class="flex items-center gap-2">
+          <Button
+            icon="pi pi-chevron-left"
+            severity="secondary"
+            outlined
+            @click="navigateDate(-1)"
+            class="w-9 h-9 border-slate-300 text-slate-600 hover:bg-slate-50"
+          />
+          <Calendar
+            v-model="selectedDate"
+            dateFormat="yy-mm-dd"
+            showIcon
+            class="w-40"
+            @update:model-value="refetchSchedules"
+          />
+          <Button
+            icon="pi pi-chevron-right"
+            severity="secondary"
+            outlined
+            @click="navigateDate(1)"
+            class="w-9 h-9 border-slate-300 text-slate-600 hover:bg-slate-50"
+          />
+          <Button
+            label="Hoy"
+            severity="secondary"
+            outlined
+            @click="goToToday"
+            class="h-9 font-bold border-slate-300 text-slate-600 hover:bg-slate-50 text-xs"
+          />
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Total Vuelos del Día</p>
+            <p class="text-2xl font-extrabold text-slate-800 mt-1">{{ schedules.length }}</p>
+          </div>
+          <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center text-slate-500">
+            <i class="pi pi-calendar text-lg"></i>
           </div>
         </div>
 
-        <div v-else-if="pendingSchedules.length === 0" class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-          <i class="pi pi-check text-3xl text-green-500 mb-2"></i>
-          <p class="text-slate-600 font-semibold">¡Todo listo!</p>
-          <p class="text-slate-400 text-sm">No hay vuelos pendientes de asignar para esta fecha.</p>
+        <div class="bg-amber-50/50 rounded-2xl border border-amber-200 p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-amber-700 text-xs font-semibold uppercase tracking-wider">Pendientes de Asignar</p>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1">{{ pendingSchedules.length }}</p>
+          </div>
+          <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600">
+            <i class="pi pi-exclamation-circle text-lg"></i>
+          </div>
         </div>
 
-        <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div 
-            v-for="schedule in pendingSchedules" 
-            :key="schedule.id"
-            class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-shadow"
-          >
-            <div class="flex items-start justify-between gap-4 mb-4">
-              <div>
-                <span class="text-xs font-bold text-blue-600 uppercase">{{ schedule.code || `Vuelo #${schedule.id}` }}</span>
-                <h4 class="text-base font-bold text-slate-800 mt-1">
-                  {{ schedule.finca?.name }}
-                </h4>
-                <p class="text-xs text-slate-500">
-                  Sector: {{ schedule.sector?.name || 'N/A' }} | Hectáreas: {{ schedule.hectares || '0' }}
-                </p>
-              </div>
-              <Tag severity="info" :value="schedule.approval_status" class="uppercase" />
-            </div>
-
-            <!-- Notes -->
-            <p v-if="schedule.notes" class="text-xs bg-slate-50 p-2.5 rounded-lg text-slate-600 mb-4 italic">
-              "{{ schedule.notes }}"
-            </p>
-
-            <!-- Assignments Selectors -->
-            <div class="space-y-4 pt-2 border-t border-slate-100">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                
-                <!-- Aircraft Selector -->
-                <div>
-                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Aeronave</label>
-                  <Dropdown
-                    v-model="assignments[schedule.id].aeronave_id"
-                    :options="aircraftOptions"
-                    optionLabel="label"
-                    optionValue="value"
-                    placeholder="Seleccionar..."
-                    class="w-full text-xs"
-                    @change="onAircraftSelected(schedule.id)"
-                  />
-                </div>
-
-                <!-- Pilot Selector -->
-                <div>
-                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Piloto</label>
-                  <Dropdown
-                    v-model="assignments[schedule.id].piloto_id"
-                    :options="getPilotsForAircraft(schedule.id)"
-                    optionLabel="label"
-                    optionValue="value"
-                    placeholder="Seleccionar..."
-                    class="w-full text-xs"
-                    :disabled="!assignments[schedule.id].aeronave_id"
-                  />
-                </div>
-              </div>
-
-              <!-- Action Button -->
-              <div class="flex justify-end pt-2">
-                <Button
-                  label="Confirmar Asignación"
-                  icon="pi pi-check"
-                  size="small"
-                  class="bg-blue-600 hover:bg-blue-700 text-white font-semibold border-none"
-                  :loading="assignMutation.isPending && selectedAssignId === schedule.id"
-                  :disabled="!assignments[schedule.id].piloto_id || !assignments[schedule.id].aeronave_id"
-                  @click="handleAssign(schedule.id)"
-                />
-              </div>
-            </div>
+        <div class="bg-green-50/50 rounded-2xl border border-green-200 p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-green-700 text-xs font-semibold uppercase tracking-wider">Vuelos Asignados</p>
+            <p class="text-2xl font-extrabold text-green-600 mt-1">{{ completedAssignments.length }}</p>
+          </div>
+          <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center text-green-600">
+            <i class="pi pi-check-circle text-lg"></i>
           </div>
         </div>
       </div>
 
-      <!-- YA ASIGNADOS -->
-      <div>
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4">
-          <span class="w-2.5 h-2.5 bg-green-500 rounded-full"></span>
-          Vuelos Asignados
-        </h3>
+      <!-- Quick Summary Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h3 class="text-base font-bold text-slate-800 mb-4">Vista General de Programaciones</h3>
+        
+        <DataTable
+          :value="schedules"
+          :loading="schedulesLoading"
+          stripedRows
+          class="text-xs"
+          placeholder="No hay programaciones en este día."
+        >
+          <Column field="code" header="Código" sortable />
+          <Column field="finca.name" header="Cliente / Finca" sortable />
+          <Column field="sector.name" header="Sector" />
+          <Column header="Piloto Asignado">
+            <template #body="{ data }">
+              <span v-if="data.piloto" class="font-medium text-slate-800">{{ data.piloto.name }}</span>
+              <span v-else class="text-amber-600 font-semibold italic">Pendiente de asignar</span>
+            </template>
+          </Column>
+          <Column header="Aeronave">
+            <template #body="{ data }">
+              <span v-if="data.aeronave" class="font-medium text-slate-800">{{ data.aeronave.name }} ({{ data.aeronave.registration }})</span>
+              <span v-else class="text-amber-600 font-semibold italic">Pendiente de asignar</span>
+            </template>
+          </Column>
+          <Column header="Estado Asignación">
+            <template #body="{ data }">
+              <Tag 
+                :severity="hasActivity(data) ? 'secondary' : (data.piloto_id && data.aeronave_id ? 'success' : 'warning')" 
+                :value="hasActivity(data) ? 'Bloqueado (Con Actividad)' : (data.piloto_id && data.aeronave_id ? 'Asignado' : 'Pendiente')"
+                :icon="hasActivity(data) ? 'pi pi-lock' : ''"
+              />
+            </template>
+          </Column>
+        </DataTable>
+      </div>
+
+    </div>
+
+    <!-- PESTAÑA: ASIGNAR VUELOS (PANTALLA DE TRABAJO COMPLETA) -->
+    <div v-if="activeTab === 'assign'" class="space-y-6">
+      
+      <!-- Date Navigator (Compact) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-bold text-slate-700">Selector de Fecha</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Use las flechas para saltar rápidamente entre días.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <Button
+            icon="pi pi-chevron-left"
+            severity="secondary"
+            outlined
+            @click="navigateDate(-1)"
+            v-tooltip.top="'Día Anterior'"
+            class="w-10 h-10 border-slate-300 text-slate-600 hover:bg-slate-50"
+          />
+          <Calendar
+            v-model="selectedDate"
+            dateFormat="yy-mm-dd"
+            showIcon
+            class="w-44"
+            @update:model-value="refetchSchedules"
+          />
+          <Button
+            icon="pi pi-chevron-right"
+            severity="secondary"
+            outlined
+            @click="navigateDate(1)"
+            v-tooltip.top="'Día Siguiente'"
+            class="w-10 h-10 border-slate-300 text-slate-600 hover:bg-slate-50"
+          />
+          <Button
+            label="Hoy"
+            severity="secondary"
+            outlined
+            @click="goToToday"
+            class="h-10 font-bold border-slate-300 text-slate-600 hover:bg-slate-50 text-xs"
+          />
+        </div>
+      </div>
+
+      <!-- Unified List of Flight Schedules -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 bg-blue-600 rounded-full"></span>
+            Lista de Vuelos Planificados del Día
+          </h3>
+          <span class="text-xs text-slate-500 font-medium">Total: {{ schedules.length }} vuelos</span>
+        </div>
 
         <div v-if="schedulesLoading" class="space-y-4">
-          <div v-for="i in 2" :key="i" class="bg-white border border-slate-200 rounded-2xl p-6 h-20 animate-pulse"></div>
+          <div v-for="i in 3" :key="i" class="bg-white border border-slate-200 rounded-2xl p-6 h-28 animate-pulse"></div>
         </div>
 
-        <div v-else-if="completedAssignments.length === 0" class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-slate-500">
-          <p class="text-sm">No hay vuelos asignados para esta fecha.</p>
+        <div v-else-if="schedules.length === 0" class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500">
+          <i class="pi pi-calendar-times text-4xl text-slate-300 mb-2"></i>
+          <p class="font-bold">No hay vuelos registrados para esta fecha.</p>
+          <p class="text-xs">Consulte a administración o planifique para ver vuelos aquí.</p>
         </div>
 
         <div v-else class="space-y-4">
           <div 
-            v-for="schedule in completedAssignments" 
+            v-for="schedule in schedules" 
             :key="schedule.id"
-            class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-sm hover:shadow-md transition-shadow"
+            class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6 shadow-sm hover:shadow-md transition-shadow"
           >
-            <div>
-              <div class="flex items-center gap-2">
+            <!-- Flight info -->
+            <div class="flex-1 min-w-[250px]">
+              <div class="flex items-center gap-2.5">
                 <span class="text-xs font-bold text-slate-400">{{ schedule.code || `Vuelo #${schedule.id}` }}</span>
-                <Tag severity="success" value="Asignado" class="text-[10px] py-0 px-1" />
+                
+                <!-- Assignment indicator status -->
+                <Tag 
+                  v-if="hasActivity(schedule)"
+                  severity="secondary" 
+                  value="Bloqueado" 
+                  icon="pi pi-lock"
+                  class="text-[9px] font-bold"
+                />
+                <Tag 
+                  v-else-if="schedule.piloto_id && schedule.aeronave_id"
+                  severity="success" 
+                  value="Asignado" 
+                  class="text-[9px] font-bold"
+                />
+                <Tag 
+                  v-else
+                  severity="warning" 
+                  value="Pendiente" 
+                  class="text-[9px] font-bold"
+                />
               </div>
-              <h4 class="text-sm font-bold text-slate-800 mt-0.5">
-                {{ schedule.finca?.name }} <span class="font-normal text-slate-500">- Sector: {{ schedule.sector?.name || 'N/A' }}</span>
+              <h4 class="text-base font-bold text-slate-800 mt-1">
+                {{ schedule.finca?.name }}
               </h4>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Sector: <span class="font-medium text-slate-700">{{ schedule.sector?.name || 'N/A' }}</span> | 
+                Hectáreas: <span class="font-medium text-slate-700">{{ schedule.hectares || '0' }}</span> |
+                Status: <span class="uppercase text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{{ schedule.status }}</span>
+              </p>
             </div>
 
-            <!-- Hot Editing / Quick Assignment -->
-            <div class="flex flex-wrap items-end gap-4">
+            <!-- Hot Editing / Quick Assignment (Occupies the right side) -->
+            <div class="flex flex-wrap items-end gap-4 min-w-[300px]">
               
               <!-- Aircraft Selector -->
-              <div class="flex flex-col">
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Aeronave</label>
+              <div class="flex flex-col w-full sm:w-56">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Aeronave</label>
                 <Dropdown
                   v-model="assignments[schedule.id].aeronave_id"
                   :options="aircraftOptions"
                   optionLabel="label"
                   optionValue="value"
-                  placeholder="Seleccionar..."
-                  class="w-48 text-xs text-slate-700"
+                  placeholder="Seleccione aeronave..."
+                  class="w-full text-xs text-slate-700"
                   :disabled="hasActivity(schedule)"
                   @change="onAircraftSelected(schedule.id)"
                 />
               </div>
 
               <!-- Pilot Selector -->
-              <div class="flex flex-col">
-                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Piloto</label>
+              <div class="flex flex-col w-full sm:w-56">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Piloto</label>
                 <Dropdown
                   v-model="assignments[schedule.id].piloto_id"
                   :options="getPilotsForAircraft(schedule.id)"
                   optionLabel="label"
                   optionValue="value"
-                  placeholder="Seleccionar..."
-                  class="w-48 text-xs text-slate-700"
+                  placeholder="Seleccione piloto..."
+                  class="w-full text-xs text-slate-700"
                   :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id"
                 />
               </div>
@@ -272,21 +312,18 @@
                 />
               </div>
 
-              <!-- Lock tag if it has activity -->
-              <div v-if="hasActivity(schedule)" class="flex items-center gap-2 pb-1">
-                <Tag
-                  severity="secondary"
-                  value="Bloqueado"
-                  icon="pi pi-lock"
-                  v-tooltip.top="'Este vuelo ya tiene actividad registrada (vuelos o prevuelos) y no se puede modificar.'"
-                />
+              <!-- Info status lock -->
+              <div v-if="hasActivity(schedule)" class="flex items-center gap-1.5 pb-1">
+                <span class="text-[11px] text-slate-400 italic">Vuelo con actividad</span>
               </div>
             </div>
           </div>
         </div>
       </div>
-      
+
     </div>
+
+    <Toast />
   </div>
 </template>
 
@@ -304,6 +341,8 @@ import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
 import type { FlightSchedule } from '@/types/schedule'
 import type { Pilot } from '@/types/pilot'
 import type { Aircraft } from '@/types/aircraft'
@@ -312,6 +351,7 @@ const authStore = useAuthStore()
 const toast = useToast()
 const queryClient = useQueryClient()
 
+const activeTab = ref('summary')
 const selectedDate = ref<Date>(new Date())
 const selectedAssignId = ref<number | null>(null)
 
