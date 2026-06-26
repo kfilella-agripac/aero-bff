@@ -153,7 +153,7 @@ const pistasQuery = useQuery({
 })
 
 const schedulesQuery = useQuery({
-  queryKey: ['schedules', 'jefe-pista', () => format(selectedDate.value, 'yyyy-MM-dd')],
+  queryKey: ['schedules', 'jefe-pista', () => format(selectedDate.value, 'yyyy-MM-dd'), () => authStore.user?.pista_id],
   queryFn: async () => {
     const formatted = format(selectedDate.value, 'yyyy-MM-dd')
     const response = await schedulesApi.getAll({

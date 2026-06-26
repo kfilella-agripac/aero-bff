@@ -57,7 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     try {
       const response = await authApi.me()
-      user.value = response.data
+      user.value = response.data.user
     } catch (err) {
       console.error('Fetch user error:', err)
       logout()

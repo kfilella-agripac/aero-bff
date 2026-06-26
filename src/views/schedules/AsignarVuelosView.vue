@@ -308,6 +308,13 @@ const pistasOptions = computed(() => {
   }))
 })
 
+// Sincronizar selectedPistaId cuando el usuario sea cargado o cambie en Pinia
+watch(() => authStore.user, (newUser) => {
+  if (newUser && !authStore.isAdmin && newUser.pista_id) {
+    selectedPistaId.value = newUser.pista_id
+  }
+}, { immediate: true })
+
 // Auto select first runway for Admin if none selected
 watch(pistasQuery.data, (newPistas) => {
   if (authStore.isAdmin && !selectedPistaId.value && newPistas && newPistas.length > 0) {
