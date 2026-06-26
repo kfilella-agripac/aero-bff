@@ -416,7 +416,7 @@ const assignMutation = useMutation({
     queryClient.setQueryData(
       ['schedules', 'jefe-pista', formattedDate, selectedPistaId.value],
       (oldData: any) => {
-        if (!oldData) return []
+        if (!oldData) return undefined
         return oldData.map((s: any) => s.id === variables.id ? data.schedule : s)
       }
     )
@@ -435,6 +435,9 @@ const assignMutation = useMutation({
     if (variables && variables.id) {
       resetAssignment(variables.id)
     }
+  },
+  onSettled: () => {
+    selectedAssignId.value = null
   }
 })
 
