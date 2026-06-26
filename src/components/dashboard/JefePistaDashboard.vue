@@ -15,18 +15,43 @@
           </p>
         </div>
         
-        <!-- Date Selector -->
-        <div class="flex flex-col gap-2 min-w-[200px]">
+        <!-- Date Selector with Navigation -->
+        <div class="flex flex-col gap-2">
           <label class="text-sm font-semibold text-slate-600">
-            Filtrar por fecha
+            Fecha de asignaciones
           </label>
-          <Calendar
-            v-model="selectedDate"
-            dateFormat="yy-mm-dd"
-            showIcon
-            class="w-full"
-            @update:model-value="refetchSchedules"
-          />
+          <div class="flex items-center gap-2">
+            <Button
+              icon="pi pi-chevron-left"
+              severity="secondary"
+              outlined
+              @click="navigateDate(-1)"
+              v-tooltip.top="'Día Anterior'"
+              class="w-10 h-10 border-slate-300 text-slate-600 hover:bg-slate-50"
+            />
+            <Calendar
+              v-model="selectedDate"
+              dateFormat="yy-mm-dd"
+              showIcon
+              class="w-44"
+              @update:model-value="refetchSchedules"
+            />
+            <Button
+              icon="pi pi-chevron-right"
+              severity="secondary"
+              outlined
+              @click="navigateDate(1)"
+              v-tooltip.top="'Día Siguiente'"
+              class="w-10 h-10 border-slate-300 text-slate-600 hover:bg-slate-50"
+            />
+            <Button
+              label="Hoy"
+              severity="secondary"
+              outlined
+              @click="goToToday"
+              class="h-10 font-semibold border-slate-300 text-slate-600 hover:bg-slate-50"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -74,7 +99,7 @@
           Asignaciones Pendientes
         </h3>
         
-        <div v-if="schedulesLoading" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div v-if="schedulesLoading" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div v-for="i in 2" :key="i" class="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 animate-pulse">
             <div class="h-6 bg-slate-200 rounded w-1/3"></div>
             <div class="h-4 bg-slate-200 rounded w-2/3"></div>
@@ -114,32 +139,32 @@
 
             <!-- Assignments Selectors -->
             <div class="space-y-4 pt-2 border-t border-slate-100">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 
                 <!-- Aircraft Selector -->
                 <div>
-                  <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Aeronave</label>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Aeronave</label>
                   <Dropdown
                     v-model="assignments[schedule.id].aeronave_id"
                     :options="aircraftOptions"
                     optionLabel="label"
                     optionValue="value"
                     placeholder="Seleccionar..."
-                    class="w-full"
+                    class="w-full text-xs"
                     @change="onAircraftSelected(schedule.id)"
                   />
                 </div>
 
                 <!-- Pilot Selector -->
                 <div>
-                  <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Piloto</label>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Piloto</label>
                   <Dropdown
                     v-model="assignments[schedule.id].piloto_id"
                     :options="getPilotsForAircraft(schedule.id)"
                     optionLabel="label"
                     optionValue="value"
                     placeholder="Seleccionar..."
-                    class="w-full"
+                    class="w-full text-xs"
                     :disabled="!assignments[schedule.id].aeronave_id"
                   />
                 </div>
@@ -181,7 +206,7 @@
           <div 
             v-for="schedule in completedAssignments" 
             :key="schedule.id"
-            class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4 shadow-sm hover:shadow-md transition-shadow"
+            class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-sm hover:shadow-md transition-shadow"
           >
             <div>
               <div class="flex items-center gap-2">
@@ -191,61 +216,70 @@
               <h4 class="text-sm font-bold text-slate-800 mt-0.5">
                 {{ schedule.finca?.name }} <span class="font-normal text-slate-500">- Sector: {{ schedule.sector?.name || 'N/A' }}</span>
               </h4>
-              <p class="text-xs text-slate-500 mt-1">
-                Piloto: <span class="font-semibold text-slate-700">{{ schedule.piloto?.name }}</span> | 
-                Aeronave: <span class="font-semibold text-slate-700">{{ schedule.aeronave?.name }} ({{ schedule.aeronave?.registration }})</span>
-              </p>
             </div>
 
-            <!-- Modificar Asignación Button / Dropdown Toggle -->
-            <div class="flex items-center gap-2">
-              <Button
-                v-if="!showEditor[schedule.id]"
-                label="Cambiar"
-                icon="pi pi-pencil"
-                severity="secondary"
-                outlined
-                size="small"
-                @click="enableEditor(schedule.id)"
-              />
+            <!-- Hot Editing / Quick Assignment -->
+            <div class="flex flex-wrap items-end gap-4">
               
-              <div v-else class="flex flex-col md:flex-row items-end md:items-center gap-3">
+              <!-- Aircraft Selector -->
+              <div class="flex flex-col">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Aeronave</label>
                 <Dropdown
                   v-model="assignments[schedule.id].aeronave_id"
                   :options="aircraftOptions"
                   optionLabel="label"
                   optionValue="value"
-                  placeholder="Aeronave"
-                  class="w-40"
+                  placeholder="Seleccionar..."
+                  class="w-48 text-xs text-slate-700"
+                  :disabled="hasActivity(schedule)"
                   @change="onAircraftSelected(schedule.id)"
                 />
-                
+              </div>
+
+              <!-- Pilot Selector -->
+              <div class="flex flex-col">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Piloto</label>
                 <Dropdown
                   v-model="assignments[schedule.id].piloto_id"
                   :options="getPilotsForAircraft(schedule.id)"
                   optionLabel="label"
                   optionValue="value"
-                  placeholder="Piloto"
-                  class="w-40"
-                  :disabled="!assignments[schedule.id].aeronave_id"
+                  placeholder="Seleccionar..."
+                  class="w-48 text-xs text-slate-700"
+                  :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id"
                 />
+              </div>
 
-                <div class="flex gap-2">
-                  <Button
-                    icon="pi pi-check"
-                    severity="success"
-                    size="small"
-                    @click="handleAssign(schedule.id)"
-                    :loading="assignMutation.isPending && selectedAssignId === schedule.id"
-                  />
-                  <Button
-                    icon="pi pi-times"
-                    severity="secondary"
-                    outlined
-                    size="small"
-                    @click="disableEditor(schedule.id)"
-                  />
-                </div>
+              <!-- Action buttons only visible if selection changed -->
+              <div v-if="isChanged(schedule.id) && !hasActivity(schedule)" class="flex gap-2 pb-0.5">
+                <Button
+                  icon="pi pi-check"
+                  severity="success"
+                  rounded
+                  size="small"
+                  v-tooltip.top="'Confirmar cambios'"
+                  @click="handleAssign(schedule.id)"
+                  :loading="assignMutation.isPending && selectedAssignId === schedule.id"
+                />
+                <Button
+                  icon="pi pi-refresh"
+                  severity="secondary"
+                  outlined
+                  rounded
+                  size="small"
+                  v-tooltip.top="'Deshacer cambios'"
+                  @click="resetAssignment(schedule.id)"
+                />
+              </div>
+
+              <!-- Lock tag if it has activity -->
+              <div v-if="hasActivity(schedule)" class="flex items-center gap-2 pb-1">
+                <Tag
+                  severity="secondary"
+                  value="Bloqueado"
+                  icon="pi pi-lock"
+                  v-tooltip.top="'Este vuelo ya tiene actividad registrada (vuelos o prevuelos) y no se puede modificar.'"
+                />
               </div>
             </div>
           </div>
@@ -265,7 +299,7 @@ import { pilotsApi } from '@/api/pilots'
 import { aircraftApi } from '@/api/aircraft'
 import { pistasApi } from '@/api/pistas'
 import { useToast } from 'primevue/usetoast'
-import { format } from 'date-fns'
+import { format, addDays } from 'date-fns'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import Button from 'primevue/button'
@@ -281,19 +315,20 @@ const queryClient = useQueryClient()
 const selectedDate = ref<Date>(new Date())
 const selectedAssignId = ref<number | null>(null)
 
-// UI visibility states per schedule ID
-const showEditor = reactive<Record<number, boolean>>({})
-
 // Holds temporary assignment selections per schedule ID
 const assignments = reactive<Record<number, { piloto_id: number | null, aeronave_id: number | null }>>({})
 
-function enableEditor(scheduleId: number) {
-  showEditor[scheduleId] = true
+// Helper to determine if selection differs from saved DB state
+function isChanged(scheduleId: number): boolean {
+  const schedule = schedules.value.find(s => s.id === scheduleId)
+  if (!schedule) return false
+  const selection = assignments[scheduleId]
+  if (!selection) return false
+  
+  return selection.piloto_id !== schedule.piloto_id || selection.aeronave_id !== schedule.aeronave_id
 }
 
-function disableEditor(scheduleId: number) {
-  showEditor[scheduleId] = false
-  // Revert back selections
+function resetAssignment(scheduleId: number) {
   const schedule = schedules.value.find(s => s.id === scheduleId)
   if (schedule) {
     assignments[scheduleId] = {
@@ -307,19 +342,16 @@ function disableEditor(scheduleId: number) {
 const pilotsQuery = useQuery({
   queryKey: ['pilots'],
   queryFn: async () => (await pilotsApi.getAll()).data,
-  staleTime: 0,
 })
 
 const aircraftQuery = useQuery({
   queryKey: ['aircraft'],
   queryFn: async () => (await aircraftApi.getAll()).data,
-  staleTime: 0,
 })
 
 const pistasQuery = useQuery({
   queryKey: ['pistas'],
   queryFn: async () => (await pistasApi.getActive()).data,
-  staleTime: 0,
 })
 
 const schedulesQuery = useQuery({
@@ -332,7 +364,6 @@ const schedulesQuery = useQuery({
     })
     return response.data.data
   },
-  staleTime: 0,
 })
 
 const schedules = computed<FlightSchedule[]>(() => {
@@ -350,14 +381,14 @@ const pistaName = computed(() => {
 // Populate initial values in assignments reactive object when schedules change
 watch(schedules, (newSchedules) => {
   newSchedules.forEach(schedule => {
-    if (!assignments[schedule.id]) {
+    if (!assignments[schedule.id] || !isChanged(schedule.id)) {
       assignments[schedule.id] = {
         piloto_id: schedule.piloto_id ?? null,
         aeronave_id: schedule.aeronave_id ?? null
       }
     }
   })
-}, { immediate: true })
+}, { immediate: true, deep: true })
 
 const pendingSchedules = computed(() => {
   return schedules.value.filter(s => {
@@ -402,18 +433,40 @@ function getPilotsForAircraft(scheduleId: number) {
   if (!aircraft) return []
 
   const aircraftType = aircraft.aircraft_type
+  const schedule = schedules.value.find(s => s.id === scheduleId)
 
   return pilotsQuery.data.value
     .map((p: Pilot) => {
       const hasLicense = p.licenses?.some(l => l.aircraft_type === aircraftType)
       const hasMedical = p.medical_certificates?.some(c => new Date(c.expiry_date) >= new Date())
-      return { value: p.id, label: p.name, valid: hasLicense && hasMedical }
+      
+      // Permitir que aparezca el piloto que actualmente está asignado en la base de datos
+      const isCurrentlyAssigned = schedule && schedule.piloto_id === p.id
+
+      return { value: p.id, label: p.name, valid: (hasLicense && hasMedical) || isCurrentlyAssigned }
     })
     .filter(p => p.valid)
 }
 
 function refetchSchedules() {
   schedulesQuery.refetch()
+}
+
+function navigateDate(days: number) {
+  selectedDate.value = addDays(selectedDate.value, days)
+  refetchSchedules()
+}
+
+function goToToday() {
+  selectedDate.value = new Date()
+  refetchSchedules()
+}
+
+function hasActivity(schedule: FlightSchedule): boolean {
+  const hasFlights = !!(schedule.flights && schedule.flights.length > 0)
+  const hasPrevueloCessna = !!schedule.prevuelo_cessna
+  const hasPrevueloThrush = !!schedule.prevuelo_thrush
+  return hasFlights || hasPrevueloCessna || hasPrevueloThrush
 }
 
 // Assignment Mutation
@@ -428,7 +481,6 @@ const assignMutation = useMutation({
       detail: data.message || 'Se asignó correctamente piloto y aeronave al vuelo.',
       life: 3000
     })
-    disableEditor(variables.id)
     queryClient.invalidateQueries({ queryKey: ['schedules'] })
   },
   onError: (error: any) => {
@@ -439,6 +491,7 @@ const assignMutation = useMutation({
       detail: message,
       life: 5000
     })
+    resetAssignment(variables.id)
   }
 })
 
