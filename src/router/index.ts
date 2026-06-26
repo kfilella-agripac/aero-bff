@@ -132,7 +132,7 @@ router.beforeEach(async (to, _from, next) => {
 
   const isAuthenticated = authStore.isAuthenticated
   const isAdmin = authStore.isAdmin
-  const isStaff = authStore.isAdmin || authStore.isJefePlataforma
+  const isStaff = authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista
 
   // If going to login and already authenticated, redirect to dashboard
   if (to.path === '/login' && isAuthenticated) {

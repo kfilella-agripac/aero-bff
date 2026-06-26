@@ -35,7 +35,7 @@
     <!-- Pilot Selection -->
     <div>
       <label for="pilot" class="block text-sm font-semibold text-slate-700 mb-2">
-        Piloto <span class="text-red-500">*</span>
+        Piloto
       </label>
       <Dropdown
         id="pilot"
@@ -47,7 +47,7 @@
         class="w-full"
         :loading="loadingStates.pilots"
         :invalid="!!errors.piloto_id"
-        :disabled="disabled || !modelValue.aeronave_id"
+        :disabled="disabled"
       >
         <template #value="{ value }">
           <div v-if="value" class="flex items-center gap-2">
@@ -55,7 +55,7 @@
             <span>{{ getPilotLabel(value) }}</span>
           </div>
           <span v-else class="text-slate-400">
-            {{ modelValue.aeronave_id ? 'Seleccionar piloto' : 'Seleccionar aeronave primero' }}
+            Seleccionar piloto
           </span>
         </template>
         <template #option="{ option }">
@@ -75,7 +75,7 @@
     <!-- Aircraft Selection -->
     <div>
       <label for="aircraft" class="block text-sm font-semibold text-slate-700 mb-2">
-        Aeronave <span class="text-red-500">*</span>
+        Aeronave
       </label>
       <Dropdown
         id="aircraft"

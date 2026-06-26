@@ -62,7 +62,8 @@ export interface User {
   id: number
   name: string
   email: string
-  role: 'piloto' | 'mecanico' | 'admin' | 'jefe_plataforma'
+  role: 'piloto' | 'mecanico' | 'admin' | 'jefe_plataforma' | 'jefe_pista'
+  pista_id?: number | null
   created_at?: string
   updated_at?: string
 }

@@ -36,6 +36,9 @@ export const schedulesApi = {
   update: (id: number, data: UpdateScheduleDto) =>
     apiClient.put<FlightSchedule>(`/flight-schedules/${id}`, data),
 
+  assign: (id: number, data: { piloto_id?: number | null; aeronave_id?: number | null }) =>
+    apiClient.patch<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/assign`, data),
+
   delete: (id: number) =>
     apiClient.delete(`/flight-schedules/${id}`),
 
