@@ -32,4 +32,9 @@ Adaptar el panel de administración para soportar la creación y edición de hor
 * **[DashboardView.vue](file:///home/kfilella/workspace/aero/aero-front/src/views/dashboard/DashboardView.vue):**
   * Ajustado el chequeo de entrada en `onMounted` para dejar pasar al jefe de pista y agregado renderizado condicional en la plantilla para mostrar el dashboard del jefe de pista si corresponde.
 * **[JefePistaDashboard.vue](file:///home/kfilella/workspace/aero/aero-front/src/components/dashboard/JefePistaDashboard.vue):**
-  * Creado el componente del Dashboard especializado para el Jefe de Pista. Presenta estadísticas del día, tarjetas para asignar piloto/aeronave en vuelos pendientes de su pista, visualización de vuelos asignados con opción de cambio rápido, un selector de fecha tipo calendario para consultar históricos y próximos días, y validaciones de disponibilidad en tiempo real.
+  * Creado el componente del Dashboard especializado para el Jefe de Pista. Presenta estadísticas del día, tarjetas de asignación rápida y listado de vuelos de su pista.
+  * **Mejoras de Usabilidad:**
+    * **Edición en Caliente Directa:** Permite cambiar la asignación constantemente y de forma directa en los dropdowns integrados de las tarjetas de vuelos ya asignados, reduciendo los clics y habilitando botones de guardar y deshacer ante cambios.
+    * **Navegación de Fechas Rápida:** Añadidos botones de flechas (`<` y `>`) para avanzar y retroceder día por día de forma ágil, además de un botón rápido para volver al día de "Hoy".
+    * **Bloqueo por Actividad:** Se evalúa la presencia de actividad real (vuelos iniciados o prevuelos listos). Si el vuelo cuenta con actividad, se deshabilitan los dropdowns de reasignación y se muestra un indicador visual de bloqueo (`Tag` con candado y Tooltip explicativo) para mantener la integridad e impedir cambios no permitidos.
+
