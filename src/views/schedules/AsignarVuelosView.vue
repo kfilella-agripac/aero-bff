@@ -425,7 +425,7 @@ const assignMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['schedules'] })
   },
   onError: (error: any, variables: any) => {
-    const message = error.response?.data?.message || 'Error al guardar la asignación'
+    const message = error.response?.data?.error?.message || error.response?.data?.message || 'Error al guardar la asignación'
     toast.add({
       severity: 'error',
       summary: 'Error',
