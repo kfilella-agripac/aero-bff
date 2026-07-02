@@ -152,7 +152,7 @@
                 optionValue="value"
                 placeholder="Seleccione aeronave..."
                 class="w-full text-xs text-slate-700"
-                :disabled="hasActivity(schedule)"
+                :disabled="hasActivity(schedule) || !isApproved(schedule)"
                 @change="onAircraftSelected(schedule.id)"
                 :optionDisabled="(opt) => opt.disabled"
               />
@@ -168,13 +168,13 @@
                 optionValue="value"
                 placeholder="Seleccione piloto..."
                 class="w-full text-xs text-slate-700"
-                :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id"
+                :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id || !isApproved(schedule)"
                 :optionDisabled="(opt) => opt.disabled"
               />
             </div>
 
             <!-- Action buttons only visible if selection changed -->
-            <div v-if="isChanged(schedule.id) && !hasActivity(schedule)" class="flex gap-2 pb-0.5">
+            <div v-if="isChanged(schedule.id) && !hasActivity(schedule) && isApproved(schedule)" class="flex gap-2 pb-0.5">
               <Button
                 icon="pi pi-check"
                 severity="success"
@@ -196,7 +196,13 @@
             </div>
 
             <!-- Info status lock -->
-            <div v-if="hasActivity(schedule)" class="flex items-center gap-1.5 pb-1">
+            <div v-if="!isApproved(schedule)" class="flex items-center gap-1.5 pb-1">
+              <span class="text-[11px] text-amber-600 font-semibold italic bg-amber-50 px-2.5 py-1 border border-amber-200 rounded shadow-sm flex items-center gap-1.5">
+                <i class="pi pi-exclamation-triangle text-amber-500"></i>
+                Planificación no aprobada por el Administrador
+              </span>
+            </div>
+            <div v-else-if="hasActivity(schedule)" class="flex items-center gap-1.5 pb-1">
               <span class="text-[11px] text-slate-400 italic">Vuelo con actividad (No modificable)</span>
             </div>
           </div>
@@ -405,6 +411,10 @@ function getPilotsForAircraft(scheduleId: number) {
       }
     })
     .filter(p => p.valid)
+}
+
+function isApproved(schedule: FlightSchedule): boolean {
+  return schedule.approval_status === 'approved' || schedule.approval_status === 'synced'
 }
 
 function refetchSchedules() {
