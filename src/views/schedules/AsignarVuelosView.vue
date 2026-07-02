@@ -154,6 +154,7 @@
                 class="w-full text-xs text-slate-700"
                 :disabled="hasActivity(schedule)"
                 @change="onAircraftSelected(schedule.id)"
+                :optionDisabled="(opt) => opt.disabled"
               />
             </div>
 
@@ -168,6 +169,7 @@
                 placeholder="Seleccione piloto..."
                 class="w-full text-xs text-slate-700"
                 :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id"
+                :optionDisabled="(opt) => opt.disabled"
               />
             </div>
 
@@ -273,15 +275,10 @@ const pistasQuery = useQuery({
 })
 
 const schedulesQuery = useQuery({
-  queryKey: ['schedules', 'jefe-pista', () => format(selectedDate.value, 'yyyy-MM-dd'), () => selectedPistaId.value],
+  queryKey: ['schedules', 'jefe-pista', () => format(selectedDate.value, 'yyyy-MM-dd')],
   queryFn: async () => {
-    // Si es admin y no ha seleccionado pista, no cargamos nada
-    if (authStore.isAdmin && !selectedPistaId.value) {
-      return []
-    }
     const formatted = format(selectedDate.value, 'yyyy-MM-dd')
     const response = await schedulesApi.getAll({
-      pista_id: selectedPistaId.value,
       date: formatted,
     })
     return response.data.data
@@ -289,7 +286,31 @@ const schedulesQuery = useQuery({
 })
 
 const schedules = computed<FlightSchedule[]>(() => {
-  return schedulesQuery.data.value || []
+  const list = schedulesQuery.data.value || []
+  if (!selectedPistaId.value) return []
+  return list.filter((s: FlightSchedule) => s.pista_id === selectedPistaId.value)
+})
+
+const assignedPilotsOtherPistas = computed<Record<number, string>>(() => {
+  const allSchedules = schedulesQuery.data.value || []
+  const map: Record<number, string> = {}
+  allSchedules.forEach((s: FlightSchedule) => {
+    if (s.piloto_id && s.pista_id !== selectedPistaId.value) {
+      map[s.piloto_id] = s.pista?.name || `Pista ${s.pista_id}`
+    }
+  })
+  return map
+})
+
+const assignedAircraftsOtherPistas = computed<Record<number, string>>(() => {
+  const allSchedules = schedulesQuery.data.value || []
+  const map: Record<number, string> = {}
+  allSchedules.forEach((s: FlightSchedule) => {
+    if (s.aeronave_id && s.pista_id !== selectedPistaId.value) {
+      map[s.aeronave_id] = s.pista?.name || `Pista ${s.pista_id}`
+    }
+  })
+  return map
 })
 
 const schedulesLoading = computed(() => schedulesQuery.isLoading.value)
@@ -342,11 +363,15 @@ const aircraftOptions = computed(() => {
       if (!a.registration_expiry_date || a.registration_status !== 'active') return false
       return new Date(a.registration_expiry_date) > new Date()
     })
-    .map((a: Aircraft) => ({
-      value: a.id,
-      label: `${a.name} (${a.registration})`,
-      type: a.aircraft_type
-    }))
+    .map((a: Aircraft) => {
+      const otherPista = assignedAircraftsOtherPistas.value[a.id]
+      return {
+        value: a.id,
+        label: `${a.name} (${a.registration})${otherPista ? ` - Ocupada en ${otherPista}` : ''}`,
+        type: a.aircraft_type,
+        disabled: !!otherPista
+      }
+    })
 })
 
 function onAircraftSelected(scheduleId: number) {
@@ -370,8 +395,14 @@ function getPilotsForAircraft(scheduleId: number) {
       
       // Permitir que aparezca el piloto que actualmente está asignado en la base de datos
       const isCurrentlyAssigned = schedule && schedule.piloto_id === p.id
+      const otherPista = assignedPilotsOtherPistas.value[p.id]
 
-      return { value: p.id, label: p.name, valid: (hasLicense && hasMedical) || isCurrentlyAssigned }
+      return { 
+        value: p.id, 
+        label: `${p.name}${otherPista ? ` - Ocupado en ${otherPista}` : ''}`, 
+        valid: (hasLicense && hasMedical) || isCurrentlyAssigned,
+        disabled: !!otherPista && !isCurrentlyAssigned
+      }
     })
     .filter(p => p.valid)
 }
