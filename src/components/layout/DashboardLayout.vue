@@ -98,6 +98,9 @@
                 <span>Reportes</span>
               </router-link>
             </li>
+            <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Gestión de Base
+            </li>
             <li v-if="authStore.isAdmin">
               <router-link
                 to="/pilots"
@@ -127,9 +130,6 @@
                 <i class="pi pi-file text-lg"></i>
                 <span>Documentos</span>
               </router-link>
-            </li>
-            <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Gestión de Base
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
