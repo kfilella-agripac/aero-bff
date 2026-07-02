@@ -399,8 +399,10 @@ function getPilotsForAircraft(scheduleId: number) {
       const hasLicense = p.licenses?.some(l => l.aircraft_type === aircraftType)
       const hasMedical = p.medical_certificates?.some(c => new Date(c.expiry_date) >= new Date())
       
-      // Permitir que aparezca el piloto que actualmente está asignado en la base de datos
-      const isCurrentlyAssigned = schedule && schedule.piloto_id === p.id
+      // Permitir que aparezca el piloto que actualmente está asignado en la base de datos si la aeronave es la misma
+      const isCurrentlyAssigned = schedule && 
+        schedule.piloto_id === p.id && 
+        assignments[scheduleId]?.aeronave_id === schedule.aeronave_id
       const otherPista = assignedPilotsOtherPistas.value[p.id]
 
       return { 
