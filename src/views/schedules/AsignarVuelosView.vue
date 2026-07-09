@@ -133,6 +133,9 @@
               {{ schedule.finca?.name }}
             </h4>
             <p class="text-xs text-slate-500 mt-0.5">
+              <span v-if="selectedPistaId === 'all'" class="mr-1.5">
+                Pista: <span class="font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">{{ schedule.pista?.name || 'N/A' }}</span> |
+              </span>
               Sector: <span class="font-medium text-slate-700">{{ schedule.sector?.name || 'N/A' }}</span> | 
               Hectáreas: <span class="font-medium text-slate-700">{{ schedule.hectares || '0' }}</span> |
               Estado Plan: <span class="uppercase text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{{ schedule.status }}</span>
@@ -155,6 +158,7 @@
                 :disabled="hasActivity(schedule) || !isApproved(schedule)"
                 @change="onAircraftSelected(schedule.id)"
                 :optionDisabled="(opt) => opt.disabled"
+                showClear
               />
             </div>
 
@@ -170,6 +174,7 @@
                 class="w-full text-xs text-slate-700"
                 :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id || !isApproved(schedule)"
                 :optionDisabled="(opt) => opt.disabled"
+                showClear
               />
             </div>
 
@@ -239,7 +244,7 @@ const queryClient = useQueryClient()
 
 const selectedDate = ref<Date>(new Date())
 const selectedAssignId = ref<number | null>(null)
-const selectedPistaId = ref<number | null>(authStore.user?.pista_id || null)
+const selectedPistaId = ref<number | string | null>(authStore.user?.pista_id || null)
 
 // Holds temporary assignment selections per schedule ID
 const assignments = reactive<Record<number, { piloto_id: number | null, aeronave_id: number | null }>>({})
@@ -293,6 +298,9 @@ const schedulesQuery = useQuery({
 
 const schedules = computed<FlightSchedule[]>(() => {
   const list = schedulesQuery.data.value || []
+  if (selectedPistaId.value === 'all') {
+    return list
+  }
   if (!selectedPistaId.value) return []
   return list.filter((s: FlightSchedule) => s.pista_id === selectedPistaId.value)
 })
@@ -301,7 +309,7 @@ const assignedPilotsOtherPistas = computed<Record<number, string>>(() => {
   const allSchedules = schedulesQuery.data.value || []
   const map: Record<number, string> = {}
   allSchedules.forEach((s: FlightSchedule) => {
-    if (s.piloto_id && s.pista_id !== selectedPistaId.value) {
+    if (s.piloto_id && selectedPistaId.value !== 'all' && s.pista_id !== selectedPistaId.value) {
       map[s.piloto_id] = s.pista?.name || `Pista ${s.pista_id}`
     }
   })
@@ -312,8 +320,8 @@ const assignedAircraftsOtherPistas = computed<Record<number, string>>(() => {
   const allSchedules = schedulesQuery.data.value || []
   const map: Record<number, string> = {}
   allSchedules.forEach((s: FlightSchedule) => {
-    if (s.aeronave_id && s.pista_id !== selectedPistaId.value) {
-      map[s.aeronave_id] = s.pista?.name || `Pista ${s.pista_id}`
+    if (s.aeronave_id && selectedPistaId.value !== 'all' && s.pista_id !== selectedPistaId.value) {
+      map[s.aeronave_id] = s.pista?.name || `Pista ${s.aeronave_id}`
     }
   })
   return map
@@ -322,6 +330,7 @@ const assignedAircraftsOtherPistas = computed<Record<number, string>>(() => {
 const schedulesLoading = computed(() => schedulesQuery.isLoading.value)
 
 const pistaName = computed(() => {
+  if (selectedPistaId.value === 'all') return 'Todas las pistas'
   if (!selectedPistaId.value || !pistasQuery.data.value) return 'Cargando...'
   const pista = pistasQuery.data.value.find((p: any) => p.id === selectedPistaId.value)
   return pista ? pista.name : 'No asignada'
@@ -329,10 +338,17 @@ const pistaName = computed(() => {
 
 const pistasOptions = computed(() => {
   if (!pistasQuery.data.value) return []
-  return pistasQuery.data.value.map((p: any) => ({
+  const options = pistasQuery.data.value.map((p: any) => ({
     value: p.id,
     label: p.name
   }))
+  if (authStore.isAdmin) {
+    options.unshift({
+      value: 'all',
+      label: 'Todos'
+    })
+  }
+  return options
 })
 
 // Sincronizar selectedPistaId cuando el usuario sea cargado o cambie en Pinia
@@ -342,10 +358,10 @@ watch(() => authStore.user, (newUser) => {
   }
 }, { immediate: true })
 
-// Auto select first runway for Admin if none selected
+// Auto select 'all' (Todos) for Admin if none selected
 watch(pistasQuery.data, (newPistas) => {
   if (authStore.isAdmin && !selectedPistaId.value && newPistas && newPistas.length > 0) {
-    selectedPistaId.value = newPistas[0].id
+    selectedPistaId.value = 'all'
   }
 }, { immediate: true })
 
@@ -455,9 +471,8 @@ const assignMutation = useMutation({
 
     const formattedDate = format(selectedDate.value, 'yyyy-MM-dd')
     
-    // 1. Update query cache immediately so the Confirm button disappears on screen instantly
     queryClient.setQueryData(
-      ['schedules', 'jefe-pista', formattedDate, selectedPistaId.value],
+      ['schedules', 'jefe-pista', formattedDate],
       (oldData: any) => {
         if (!oldData) return undefined
         return oldData.map((s: any) => s.id === variables.id ? data.schedule : s)
@@ -486,7 +501,7 @@ const assignMutation = useMutation({
 
 function handleAssign(scheduleId: number) {
   const selection = assignments[scheduleId]
-  if (!selection || !selection.piloto_id || !selection.aeronave_id) return
+  if (!selection) return
 
   selectedAssignId.value = scheduleId
   assignMutation.mutate({
