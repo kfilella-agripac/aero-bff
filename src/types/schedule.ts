@@ -69,8 +69,8 @@ export interface FlightSchedule {
   id: number
   scheduled_date: string
   code?: string
-  piloto_id: number
-  aeronave_id: number
+  piloto_id?: number | null
+  aeronave_id?: number | null
   pista_id: number
   pista?: Pista | null
   finca_id: number
@@ -89,8 +89,8 @@ export interface FlightSchedule {
   notes?: string
   validation_errors?: ValidationError[] | null
   validated_at?: string | null
-  piloto?: Pilot
-  aeronave?: Aircraft
+  piloto?: Pilot | null
+  aeronave?: Aircraft | null
   finca?: Farm
   sector?: Sector | null
   zona?: Zona | null

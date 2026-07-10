@@ -491,6 +491,11 @@
       </div>
     </div>
 
+    <!-- Jefe de Pista Dashboard -->
+    <div v-else-if="authStore.isJefePista">
+      <JefePistaDashboard />
+    </div>
+
     <!-- Critical Alerts Dialog -->
     <Dialog v-model:visible="showAlertsDialog" modal header="Alertas Críticas" :style="{ width: '500px' }">
       <div class="space-y-4">
@@ -553,6 +558,7 @@ import { useToast } from 'primevue/usetoast'
 import { format } from 'date-fns'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
+import JefePistaDashboard from '@/components/dashboard/JefePistaDashboard.vue'
 import Skeleton from 'primevue/skeleton'
 import Dialog from 'primevue/dialog'
 import type { WeeklyPlanning } from '@/types/schedule'
@@ -565,8 +571,8 @@ const showAlertsDialog = ref(false)
 const isApprovingUnlock = ref<number | null>(null)
 
 onMounted(() => {
-  // If user is not admin or jefe_plataforma, they shouldn't be here
-  if (!authStore.isAdmin && !authStore.isJefePlataforma) {
+  // If user is not admin, jefe_plataforma or jefe_pista, they shouldn't be here
+  if (!authStore.isAdmin && !authStore.isJefePlataforma && !authStore.isJefePista) {
     router.push('/login')
   }
 })

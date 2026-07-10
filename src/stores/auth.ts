@@ -13,6 +13,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => !!token.value && !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
   const isJefePlataforma = computed(() => user.value?.role === 'jefe_plataforma')
+  const isJefePista = computed(() => user.value?.role === 'jefe_pista')
   const isPilot = computed(() => user.value?.role === 'piloto')
   const isMechanic = computed(() => user.value?.role === 'mecanico')
 
@@ -45,6 +46,9 @@ export const useAuthStore = defineStore('auth', () => {
       token.value = null
       user.value = null
       localStorage.removeItem('auth_token')
+      import('@/router').then((routerModule) => {
+        routerModule.default.push('/login')
+      })
     }
   }
 
@@ -53,7 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     try {
       const response = await authApi.me()
-      user.value = response.data
+      user.value = response.data.user
     } catch (err) {
       console.error('Fetch user error:', err)
       logout()
@@ -74,6 +78,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isAdmin,
     isJefePlataforma,
+    isJefePista,
     isPilot,
     isMechanic,
     canApprove,
