@@ -418,13 +418,23 @@ const selectedAircraft = computed(() => {
 })
 
 const validPilotsForAircraft = computed(() => {
-  if (!formData.value.aeronave_id || !pilotsQuery.data.value || !selectedAircraft.value) return []
+  if (!pilotsQuery.data.value) return []
+  
+  if (!formData.value.aeronave_id || !selectedAircraft.value) {
+    return pilotsQuery.data.value
+      .map((p: Pilot) => {
+        const hasMedical = p.medical_certificates?.some(c => new Date(c.expiry_date) >= new Date())
+        return { value: p.id, label: p.name, valid: !!hasMedical }
+      })
+      .filter(p => p.valid)
+  }
+
   const aircraftType = selectedAircraft.value.aircraft_type
   return pilotsQuery.data.value
     .map((p: Pilot) => {
       const hasLicense = p.licenses?.some(l => l.aircraft_type === aircraftType)
       const hasMedical = p.medical_certificates?.some(c => new Date(c.expiry_date) >= new Date())
-      return { value: p.id, label: p.name, valid: hasLicense && hasMedical }
+      return { value: p.id, label: p.name, valid: !!hasLicense && !!hasMedical }
     })
     .filter(p => p.valid)
 })
@@ -478,8 +488,6 @@ watch(() => formData.value.finca_sector_id, (newSectorId) => {
 const validationSummary = computed(() => {
   const errs: string[] = []
   if (!formData.value.scheduled_date) errs.push('La fecha de vuelo es requerida')
-  if (!formData.value.aeronave_id) errs.push('La aeronave es requerida')
-  if (!formData.value.piloto_id) errs.push('El piloto es requerido')
   if (!formData.value.pista_id) errs.push('La pista es requerida')
   if (!formData.value.finca_id) errs.push('La finca es requerida')
   return { canCreate: errs.length === 0, errors: errs }
@@ -621,8 +629,8 @@ async function populateFormForEdit() {
   formData.value = {
     scheduled_date: new Date(y, m - 1, d),
     code: props.schedule.code || '',
-    piloto_id: props.schedule.piloto_id,
-    aeronave_id: props.schedule.aeronave_id,
+    piloto_id: props.schedule.piloto_id ?? null,
+    aeronave_id: props.schedule.aeronave_id ?? null,
     pista_id: props.schedule.pista_id,
     finca_id: props.schedule.finca_id,
     zona_id: props.schedule.zona_id || null,

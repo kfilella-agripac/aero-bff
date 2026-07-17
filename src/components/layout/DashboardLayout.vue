@@ -58,6 +58,16 @@
                 <span>Inicio</span>
               </router-link>
             </li>
+            <li v-if="authStore.isJefePista || authStore.isAdmin">
+              <router-link
+                to="/asignar-vuelos"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/asignar-vuelos' }"
+              >
+                <i class="pi pi-pencil text-lg"></i>
+                <span>Asignar Vuelos</span>
+              </router-link>
+            </li>
             <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
               <router-link
                 to="/schedules/weekly"
@@ -88,15 +98,8 @@
                 <span>Reportes</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin">
-              <router-link
-                to="/documents"
-                class="nav-link"
-                :class="{ 'nav-link-active': $route.path === '/documents' }"
-              >
-                <i class="pi pi-file text-lg"></i>
-                <span>Documentos</span>
-              </router-link>
+            <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Gestión de Base
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
@@ -118,8 +121,15 @@
                 <span>Aeronaves</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Gestión de Base
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/documents"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/documents' }"
+              >
+                <i class="pi pi-file text-lg"></i>
+                <span>Documentos</span>
+              </router-link>
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
@@ -179,6 +189,26 @@
               >
                 <i class="pi pi-box text-lg"></i>
                 <span>Productos</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/jefes-plataforma"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/jefes-plataforma' }"
+              >
+                <i class="pi pi-users text-lg"></i>
+                <span>Jefes de Plataforma</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/jefes-pista"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/jefes-pista' }"
+              >
+                <i class="pi pi-users text-lg"></i>
+                <span>Jefes de Pista</span>
               </router-link>
             </li>
             <li v-if="authStore.isAdmin">
