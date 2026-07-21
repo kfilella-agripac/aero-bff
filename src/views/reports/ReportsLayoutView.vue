@@ -2,16 +2,16 @@
   <div class="reports-module">
     <!-- Tab Navigation -->
     <TabView>
-      <TabPanel value="0" header="Dashboard">
+      <TabPanel v-if="false" value="0" header="Dashboard">
         <ReportsDashboard />
       </TabPanel>
-      <TabPanel value="1" header="Aeronaves">
+      <TabPanel v-if="false" value="1" header="Aeronaves">
         <AircraftReports />
       </TabPanel>
-      <TabPanel value="2" header="Pilotos">
+      <TabPanel v-if="false" value="2" header="Pilotos">
         <PilotReports />
       </TabPanel>
-      <TabPanel value="3" header="Operaciones">
+      <TabPanel v-if="false" value="3" header="Operaciones">
         <OperationsReports />
       </TabPanel>
       <TabPanel value="4" header="Planificación">
@@ -22,6 +22,9 @@
       </TabPanel>
       <TabPanel value="6" header="Consumo de Combustible">
         <FuelConsumptionReports />
+      </TabPanel>
+      <TabPanel value="7" header="Saltos Tacómetro">
+        <TachometerJumpsReport />
       </TabPanel>
     </TabView>
   </div>
@@ -37,6 +40,7 @@ import OperationsReports from './OperationsReportsView.vue'
 import PlanningReport from './PlanningReportView.vue'
 import PistaPlanningReport from './PistaPlanningReport.vue'
 import FuelConsumptionReports from './FuelConsumptionReportsView.vue'
+import TachometerJumpsReport from './TachometerJumpsReport.vue'
 </script>
 
 <style scoped>

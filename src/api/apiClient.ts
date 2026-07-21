@@ -8,12 +8,18 @@ const apiClient = axios.create({
   },
 })
 
-// Request interceptor: Add auth token
+// Request interceptor: Add auth token and handle FormData
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('auth_token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  
+  if (config.data instanceof FormData) {
+    // Let browser set the correct content-type with boundary automatically
+    delete config.headers['Content-Type']
+  }
+  
   return config
 })
 

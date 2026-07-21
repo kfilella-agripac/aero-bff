@@ -7,6 +7,14 @@
       </div>
       <div class="flex items-center gap-3">
         <Button
+          label="Exportar PDF"
+          icon="pi pi-file-pdf"
+          @click="exportToPdf"
+          severity="danger"
+          outlined
+          :loading="exportingPdf"
+        />
+        <Button
           label="Exportar Excel"
           icon="pi pi-file-excel"
           @click="exportToExcel"
@@ -322,6 +330,9 @@ import { fincasApi } from '@/api/fincas'
 import { pistasApi } from '@/api/pistas'
 import { zonaApi } from '@/api/zonas'
 import { fincaSectorsApi } from '@/api/fincaSectors'
+import { utils, writeFile } from 'xlsx'
+import { reportsApi } from '@/api/reports'
+import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -334,6 +345,8 @@ import PrevueloViewerDialog from '@/components/bitacora/PrevueloViewerDialog.vue
 import FlightLogsViewerDialog from '@/components/bitacora/FlightLogsViewerDialog.vue'
 import type { FlightSchedule, Flight } from '@/types/schedule'
 
+const toast = useToast()
+const exportingPdf = ref(false)
 const showPrevueloDialog = ref(false)
 const showFlightLogsDialog = ref(false)
 const selectedScheduleId = ref<number | null>(null)
@@ -655,28 +668,47 @@ function exportToExcel() {
   }))
 
   if (data.length === 0) {
+    toast.add({ severity: 'warn', summary: 'Atención', detail: 'No hay datos para exportar', life: 3000 })
     return
   }
 
-  const headers = Object.keys(data[0])
-  const csvRows = [
-    headers.join(','),
-    ...data.map((row: any) => 
-      headers.map(header => {
-        const value = row[header]
-        const stringValue = String(value ?? '')
-        if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-          return `"${stringValue.replace(/"/g, '""')}"`
-        }
-        return stringValue
-      }).join(',')
-    )
-  ]
-  
-  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `bitacora_${format(new Date(), 'yyyy-MM-dd')}.csv`
-  link.click()
+  const ws = utils.json_to_sheet(data)
+  const wb = utils.book_new()
+  utils.book_append_sheet(wb, ws, 'Bitácora')
+  writeFile(wb, `bitacora_${format(new Date(), 'yyyy-MM-dd')}.xlsx`)
+  toast.add({ severity: 'success', summary: 'Éxito', detail: 'Reporte Excel (.xlsx) descargado', life: 3000 })
+}
+
+async function exportToPdf() {
+  exportingPdf.value = true
+  try {
+    const params: Record<string, any> = {}
+    if (filters.value.date_from) {
+      params.date_from = format(filters.value.date_from, 'yyyy-MM-dd')
+    }
+    if (filters.value.date_to) {
+      params.date_to = format(filters.value.date_to, 'yyyy-MM-dd')
+    }
+    if (filters.value.piloto_id) params.piloto_id = filters.value.piloto_id
+    if (filters.value.aeronave_id) params.aeronave_id = filters.value.aeronave_id
+    if (filters.value.pista_id) params.pista_id = filters.value.pista_id
+    if (filters.value.finca_id) params.finca_id = filters.value.finca_id
+    if (filters.value.zona_id) params.zona_id = filters.value.zona_id
+    if (filters.value.finca_sector_id) params.finca_sector_id = filters.value.finca_sector_id
+    if (filters.value.status) params.status = filters.value.status
+
+    const response = await reportsApi.downloadBitacoraPdf(params)
+    const blob = new Blob([response.data], { type: 'application/pdf' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `bitacora_${format(new Date(), 'yyyy-MM-dd')}.pdf`
+    link.click()
+    toast.add({ severity: 'success', summary: 'Éxito', detail: 'Reporte PDF descargado', life: 3000 })
+  } catch (error) {
+    console.error('Error al exportar PDF:', error)
+    toast.add({ severity: 'error', summary: 'Error', detail: 'No se pudo generar el PDF de bitácora', life: 5000 })
+  } finally {
+    exportingPdf.value = false
+  }
 }
 </script>

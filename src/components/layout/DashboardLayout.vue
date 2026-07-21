@@ -98,6 +98,16 @@
                 <span>Reportes</span>
               </router-link>
             </li>
+            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+              <router-link
+                to="/novedades"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path.startsWith('/novedades') }"
+              >
+                <i class="pi pi-exclamation-circle text-lg"></i>
+                <span>Novedades</span>
+              </router-link>
+            </li>
             <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
               Gestión de Base
             </li>
@@ -119,6 +129,16 @@
               >
                 <i class="pi pi-send text-lg"></i>
                 <span>Aeronaves</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
+                to="/novedad-tipos"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/novedad-tipos' }"
+              >
+                <i class="pi pi-tags text-lg"></i>
+                <span>Config. Novedades</span>
               </router-link>
             </li>
             <li v-if="authStore.isAdmin">

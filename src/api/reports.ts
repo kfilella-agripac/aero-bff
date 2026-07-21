@@ -247,6 +247,10 @@ export const reportsApi = {
     return apiClient.get(`/reports/aircraft/${aircraftId}/tachometer-history`, { params: filters })
   },
 
+  getTachometerJumps(filters?: { date_from?: string; date_to?: string; aeronave_id?: number; reason_type?: string }) {
+    return apiClient.get('/reports/tachometer-jumps', { params: filters })
+  },
+
   getAircraftPerformance(aircraftId: number, filters?: ReportFilters) {
     return apiClient.get(`/reports/aircraft/${aircraftId}/performance`, { params: filters })
   },
@@ -313,6 +317,10 @@ export const reportsApi = {
 
   downloadFuelConsumptionPdf(filters?: PlanningFilters & { chart_by_pilot?: string; chart_by_aircraft?: string; chart_by_client?: string }): Promise<AxiosResponse<any>> {
     return apiClient.post('/reports/operations/fuel-consumption/pdf', filters, { responseType: 'blob' })
+  },
+
+  downloadBitacoraPdf(params?: any): Promise<AxiosResponse<any>> {
+    return apiClient.post('/reports/bitacora/pdf', params, { responseType: 'blob' })
   }
 }
 
