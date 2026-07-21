@@ -6,7 +6,6 @@ import { novedadesApi } from '@/api/novedades'
 import { aircraftApi } from '@/api/aircraft'
 import { novedadTiposApi } from '@/api/novedadTipos'
 import { useToast } from 'primevue/usetoast'
-import { z } from 'zod'
 import Button from 'primevue/button'
 import Dropdown from 'primevue/dropdown'
 import DatePicker from 'primevue/datepicker'
@@ -14,9 +13,13 @@ import Tag from 'primevue/tag'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 
+import { useAuthStore } from '@/stores/auth'
+import InputText from 'primevue/inputtext'
+
 const router = useRouter()
 const route = useRoute()
 const toast = useToast()
+const authStore = useAuthStore()
 
 const novedadId = computed(() => route.params.id ? Number(route.params.id) : null)
 const isEditing = computed(() => !!novedadId.value)
@@ -60,23 +63,20 @@ const showTacometroForm = computed(() => {
 const queryClient = useQueryClient()
 
 const saveMutation = useMutation({
-  mutationFn: (data: FormData | { id: number, payload: Partial<any> }) => {
-    if (isEditing.value) {
-      const p = data as { id: number, payload: Partial<any> }
-      return novedadesApi.update(p.id, p.payload)
-    } else {
-      return novedadesApi.create(data as FormData)
+  mutationFn: ({ id, payload }: { id?: number; payload: any }) => {
+    if (id) {
+      return novedadesApi.update(id, payload)
     }
+    return novedadesApi.create(payload)
   },
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ['novedades'] })
     queryClient.invalidateQueries({ queryKey: ['tachometer-jumps'] })
-    queryClient.invalidateQueries({ queryKey: ['aeronaves'] })
-    toast.add({ severity: 'success', summary: 'Éxito', detail: isEditing.value ? 'Novedad actualizada' : 'Novedad registrada', life: 3000 })
+    toast.add({ severity: 'success', summary: 'Éxito', detail: 'Novedad guardada correctamente', life: 3000 })
     router.push('/novedades')
   },
   onError: (error: any) => {
-    const detail = error?.response?.data?.message || 'Error al guardar novedad'
+    const detail = error?.response?.data?.message || 'Ocurrió un error al guardar la novedad'
     toast.add({ severity: 'error', summary: 'Error', detail, life: 5000 })
   }
 })

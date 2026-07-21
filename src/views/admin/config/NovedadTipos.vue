@@ -31,12 +31,13 @@ const dialogVisible = ref(false)
 const isEditing = ref(false)
 const formData = ref<Partial<NovedadTipo>>({
   nombre: '',
+  codigo_sap: '',
   justifica_salto_tacometro: false,
   descripcion: ''
 })
 
 const openNew = () => {
-  formData.value = { nombre: '', justifica_salto_tacometro: false, descripcion: '' }
+  formData.value = { nombre: '', codigo_sap: '', justifica_salto_tacometro: false, descripcion: '' }
   isEditing.value = false
   dialogVisible.value = true
 }
@@ -89,14 +90,14 @@ const save = () => {
     <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-3xl font-bold text-slate-800">Tipos de Novedades</h1>
-        <p class="text-slate-600 mt-1">Configurar las razones por las que se puede registrar una novedad</p>
+        <p class="text-slate-600 mt-1">Configurar las razones por las que se puede registrar una novedad y sus códigos SAP</p>
       </div>
       <Button label="Nuevo Tipo" icon="pi pi-plus" @click="openNew" class="bg-blue-600 hover:bg-blue-700 border-blue-600" />
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
       <DataTable :value="novedadTipos" :loading="isLoading" dataKey="id" :filters="filters" filterDisplay="menu"
-        :globalFilterFields="['nombre']" responsiveLayout="scroll" stripedRows class="text-sm" :rows="10" :paginator="true">
+        :globalFilterFields="['nombre', 'codigo_sap']" responsiveLayout="scroll" stripedRows class="text-sm" :rows="10" :paginator="true">
         
         <template #header>
           <div class="flex justify-end p-2">
@@ -108,6 +109,12 @@ const save = () => {
       </template>
 
       <Column field="nombre" header="Nombre" sortable />
+      <Column field="codigo_sap" header="Código SAP" sortable>
+        <template #body="slotProps">
+          <Tag v-if="slotProps.data.codigo_sap" :value="slotProps.data.codigo_sap" severity="secondary" />
+          <span v-else class="text-slate-400 italic text-xs">N/A</span>
+        </template>
+      </Column>
       <Column field="justifica_salto_tacometro" header="Justifica Salto" sortable>
         <template #body="slotProps">
           <Tag :severity="slotProps.data.justifica_salto_tacometro ? 'danger' : 'info'" 
@@ -130,6 +137,10 @@ const save = () => {
         <div>
           <label for="nombre" class="block text-sm font-semibold text-slate-700 mb-2">Nombre <span class="text-red-500">*</span></label>
           <InputText id="nombre" v-model.trim="formData.nombre" required autofocus class="w-full" />
+        </div>
+        <div>
+          <label for="codigo_sap" class="block text-sm font-semibold text-slate-700 mb-2">Código SAP (Opcional)</label>
+          <InputText id="codigo_sap" v-model.trim="formData.codigo_sap" placeholder="Ej: SAP-MAINT-102" class="w-full" />
         </div>
         <div class="flex items-center pt-2">
           <Checkbox v-model="formData.justifica_salto_tacometro" inputId="justifica" :binary="true" />

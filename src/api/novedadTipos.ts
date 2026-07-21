@@ -3,6 +3,7 @@ import apiClient from './apiClient'
 export interface NovedadTipo {
     id: number
     nombre: string
+    codigo_sap?: string | null
     justifica_salto_tacometro: boolean
     descripcion: string | null
     created_at?: string

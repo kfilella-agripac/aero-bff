@@ -7,6 +7,7 @@ export interface Novedad {
     id: number
     aeronave_id: number
     novedad_tipo_id: number
+    codigo_sap?: string | null
     user_id: number
     fecha: string
     descripcion: string | null

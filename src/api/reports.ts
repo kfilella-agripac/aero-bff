@@ -251,6 +251,10 @@ export const reportsApi = {
     return apiClient.get('/reports/tachometer-jumps', { params: filters })
   },
 
+  downloadTachometerJumpsPdf(filters?: { date_from?: string; date_to?: string; aeronave_id?: number; reason_type?: string }): Promise<AxiosResponse<any>> {
+    return apiClient.post('/reports/tachometer-jumps/pdf', filters, { responseType: 'blob' })
+  },
+
   getAircraftPerformance(aircraftId: number, filters?: ReportFilters) {
     return apiClient.get(`/reports/aircraft/${aircraftId}/performance`, { params: filters })
   },
