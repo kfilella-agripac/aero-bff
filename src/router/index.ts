@@ -69,6 +69,12 @@ const router = createRouter({
           meta: { requiresAdmin: true },
         },
         {
+          path: 'mecanicos',
+          name: 'mecanicos',
+          component: () => import('@/views/mecanicos/MecanicosView.vue'),
+          meta: { requiresAdmin: true },
+        },
+        {
           path: 'jefes-plataforma',
           name: 'jefes-plataforma',
           component: () => import('@/views/jefesPlataforma/JefesPlataformaView.vue'),

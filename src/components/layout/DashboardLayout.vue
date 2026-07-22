@@ -123,6 +123,16 @@
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
+                to="/mecanicos"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path === '/mecanicos' }"
+              >
+                <i class="pi pi-wrench text-lg"></i>
+                <span>Mecánicos</span>
+              </router-link>
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link
                 to="/aircraft"
                 class="nav-link"
                 :class="{ 'nav-link-active': $route.path === '/aircraft' }"
