@@ -58,8 +58,8 @@
                 <label class="text-xs font-medium text-slate-500 uppercase">Aeronaves</label>
                 <MultiSelect
                   v-model="filters.aeronave_ids"
-                  :options="options.aircraft"
-                  optionLabel="registration"
+                  :options="aircraftOptions"
+                  optionLabel="label"
                   optionValue="id"
                   placeholder="Todas las Aeronaves"
                   class="w-full p-fluid p-inputtext-sm"
@@ -355,6 +355,13 @@ const options = reactive({
   fincas: [] as Farm[],
   zonas: [] as Zona[],
   pistas: [] as Pista[],
+})
+
+const aircraftOptions = computed(() => {
+  return (options.aircraft || []).map((a: any) => ({
+    ...a,
+    label: a.name && a.registration ? `${a.name} (${a.registration})` : (a.name || a.registration || 'Desconocida')
+  }))
 })
 
 // Chart computed configurations

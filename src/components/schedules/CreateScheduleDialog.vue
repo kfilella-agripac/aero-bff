@@ -405,7 +405,7 @@ const validAircraftOptions = computed(() => {
     })
     .map((a: Aircraft) => ({
       value: a.id,
-      label: a.name,
+      label: a.name && a.registration ? `${a.name} (${a.registration})` : (a.name || a.registration),
       type: a.aircraft_type,
       registration: a.registration,
       valid: true,

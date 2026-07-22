@@ -44,6 +44,12 @@ const { data: aeronavesResponse, isLoading: loadingAeronaves } = useQuery({
 })
 
 const aeronaves = computed(() => aeronavesResponse.value?.data || [])
+const aeronavesOptions = computed(() => {
+  return aeronaves.value.map((a: any) => ({
+    ...a,
+    label: a.name && a.registration ? `${a.name} (${a.registration})` : (a.name || a.registration || 'Desconocida')
+  }))
+})
 
 const formatDateStr = (d?: Date) => {
   if (!d) return undefined
@@ -185,10 +191,10 @@ const downloadPdf = async () => {
             <label class="block text-xs font-medium text-slate-600 mb-1.5">
               <i class="pi pi-send mr-1.5"></i>Aeronave
             </label>
-            <Dropdown v-model="queryFilters.aeronave_id" :options="aeronaves" optionLabel="registration"
+            <Dropdown v-model="queryFilters.aeronave_id" :options="aeronavesOptions" optionLabel="label"
               optionValue="id" placeholder="Todas las Aeronaves" showClear :loading="loadingAeronaves" class="w-full">
               <template #option="slotProps">
-                {{ slotProps.option.registration }} - {{ slotProps.option.name }}
+                {{ slotProps.option.label }}
               </template>
             </Dropdown>
           </div>

@@ -30,6 +30,12 @@ const { data: aeronavesResponse, isLoading: loadingAeronaves } = useQuery({
 })
 
 const aeronaves = computed(() => aeronavesResponse.value?.data || [])
+const aeronavesOptions = computed(() => {
+  return aeronaves.value.map((a: any) => ({
+    ...a,
+    label: a.name && a.registration ? `${a.name} (${a.registration})` : (a.name || a.registration || 'Desconocida')
+  }))
+})
 
 const { data: tipos, isLoading: loadingTipos } = useQuery({
   queryKey: ['novedad-tipos'],
@@ -208,7 +214,7 @@ const onFilesChange = (event: Event) => {
             <label class="block text-sm font-semibold text-slate-700 mb-2">
               Aeronave <span class="text-red-500">*</span>
             </label>
-            <Dropdown v-model="formData.aeronave_id" :options="aeronaves" optionLabel="registration" optionValue="id"
+            <Dropdown v-model="formData.aeronave_id" :options="aeronavesOptions" optionLabel="label" optionValue="id"
                       placeholder="Seleccionar aeronave" class="w-full" :loading="loadingAeronaves" :disabled="isEditing" />
             <small v-if="errors.aeronave_id" class="text-red-500 block mt-1">{{ errors.aeronave_id }}</small>
           </div>

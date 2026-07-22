@@ -389,7 +389,7 @@ const aircraftOptions = computed(() => {
       const otherPista = assignedAircraftsOtherPistas.value[a.id]
       return {
         value: a.id,
-        label: `${a.name} (${a.registration})${otherPista ? ` - Ocupada en ${otherPista}` : ''}`,
+        label: `${a.name && a.registration ? `${a.name} (${a.registration})` : (a.name || a.registration)}${otherPista ? ` - Ocupada en ${otherPista}` : ''}`,
         type: a.aircraft_type,
         disabled: !!otherPista
       }
