@@ -14,6 +14,7 @@ import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
+import MultiSelect from 'primevue/multiselect'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 import Accordion from 'primevue/accordion'
@@ -30,7 +31,7 @@ const dateRange = ref<{ dateFrom?: Date; dateTo?: Date }>({})
 const queryFilters = ref({
   date_from: undefined as Date | undefined,
   date_to: undefined as Date | undefined,
-  aeronave_id: null as number | null,
+  aeronave_ids: [] as number[],
   reason_type: null as string | null
 })
 
@@ -65,7 +66,7 @@ const { data: jumps, isLoading, isFetching, refetch } = useQuery({
     return reportsApi.getTachometerJumps({
       date_from: formatDateStr(queryFilters.value.date_from),
       date_to: formatDateStr(queryFilters.value.date_to),
-      aeronave_id: queryFilters.value.aeronave_id || undefined,
+      aeronave_ids: queryFilters.value.aeronave_ids?.length ? queryFilters.value.aeronave_ids : undefined,
       reason_type: queryFilters.value.reason_type || undefined
     })
   }
@@ -147,7 +148,7 @@ const downloadPdf = async () => {
     const params = {
       date_from: formatDateStr(queryFilters.value.date_from),
       date_to: formatDateStr(queryFilters.value.date_to),
-      aeronave_id: queryFilters.value.aeronave_id || undefined,
+      aeronave_ids: queryFilters.value.aeronave_ids?.length ? queryFilters.value.aeronave_ids : undefined,
       reason_type: queryFilters.value.reason_type || undefined
     }
     const response = await reportsApi.downloadTachometerJumpsPdf(params)
@@ -191,12 +192,17 @@ const downloadPdf = async () => {
             <label class="block text-xs font-medium text-slate-600 mb-1.5">
               <i class="pi pi-send mr-1.5"></i>Aeronave
             </label>
-            <Dropdown v-model="queryFilters.aeronave_id" :options="aeronavesOptions" optionLabel="label"
-              optionValue="id" placeholder="Todas las Aeronaves" showClear :loading="loadingAeronaves" class="w-full">
-              <template #option="slotProps">
-                {{ slotProps.option.label }}
-              </template>
-            </Dropdown>
+            <MultiSelect
+              v-model="queryFilters.aeronave_ids"
+              :options="aeronavesOptions"
+              optionLabel="label"
+              optionValue="id"
+              placeholder="Todas las Aeronaves"
+              class="w-full"
+              display="chip"
+              filter
+              :loading="loadingAeronaves"
+            />
           </div>
           <div class="flex-1 min-w-[200px]">
             <label class="block text-xs font-medium text-slate-600 mb-1.5">
