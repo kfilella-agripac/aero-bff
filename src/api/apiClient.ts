@@ -16,8 +16,14 @@ apiClient.interceptors.request.use((config) => {
   }
   
   if (config.data instanceof FormData) {
-    // Let browser set the correct content-type with boundary automatically
-    delete config.headers['Content-Type']
+    // Let browser set the correct content-type with boundary automatically for FormData in Axios 1.x
+    if (config.headers && typeof config.headers.delete === 'function') {
+      config.headers.delete('Content-Type')
+      config.headers.delete('content-type')
+    } else if (config.headers) {
+      delete config.headers['Content-Type']
+      delete config.headers['content-type']
+    }
   }
   
   return config

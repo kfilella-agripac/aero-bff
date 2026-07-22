@@ -151,10 +151,24 @@ const submit = () => {
     return
   }
 
+  const formatDateStr = (fechaVal: any): string => {
+    if (!fechaVal) return ''
+    let d: Date
+    if (fechaVal instanceof Date) {
+      d = fechaVal
+    } else {
+      d = new Date(fechaVal)
+    }
+    if (isNaN(d.getTime())) {
+      return String(fechaVal)
+    }
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`
+  }
+
   if (isEditing.value) {
     // For edit, send fecha, descripcion, novedad_tipo_id, and tacometro_nuevo
     const updatePayload: any = {
-      fecha: formData.value.fecha.toISOString().slice(0, 19).replace('T', ' '),
+      fecha: formatDateStr(formData.value.fecha),
       descripcion: formData.value.descripcion,
       novedad_tipo_id: formData.value.novedad_tipo_id
     }
@@ -163,27 +177,39 @@ const submit = () => {
     }
     saveMutation.mutate({ id: novedadId.value!, payload: updatePayload })
   } else {
-    const payload = new FormData()
-    payload.append('aeronave_id', formData.value.aeronave_id!.toString())
-    payload.append('novedad_tipo_id', formData.value.novedad_tipo_id!.toString())
-    
-    // Send full local datetime in YYYY-MM-DD HH:mm:ss
-    const d = formData.value.fecha
-    const localDateTimeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`
-    payload.append('fecha', localDateTimeStr)
-    
-    if (formData.value.descripcion) {
-      payload.append('descripcion', formData.value.descripcion)
-    }
-    if (showTacometroForm.value && formData.value.tacometro_nuevo !== null) {
-      payload.append('tacometro_nuevo', formData.value.tacometro_nuevo.toString())
-    }
-    
-    formData.value.files.forEach(file => {
-      payload.append('documents[]', file)
-    })
+    const formattedFecha = formatDateStr(formData.value.fecha)
 
-    saveMutation.mutate(payload)
+    if (formData.value.files && formData.value.files.length > 0) {
+      const payload = new FormData()
+      payload.append('aeronave_id', formData.value.aeronave_id!.toString())
+      payload.append('novedad_tipo_id', formData.value.novedad_tipo_id!.toString())
+      payload.append('fecha', formattedFecha)
+      
+      if (formData.value.descripcion) {
+        payload.append('descripcion', formData.value.descripcion)
+      }
+      if (showTacometroForm.value && formData.value.tacometro_nuevo !== null) {
+        payload.append('tacometro_nuevo', formData.value.tacometro_nuevo.toString())
+      }
+      
+      formData.value.files.forEach(file => {
+        payload.append('documents[]', file)
+      })
+
+      saveMutation.mutate({ payload })
+    } else {
+      const jsonPayload: any = {
+        aeronave_id: formData.value.aeronave_id,
+        novedad_tipo_id: formData.value.novedad_tipo_id,
+        fecha: formattedFecha,
+        descripcion: formData.value.descripcion || null
+      }
+      if (showTacometroForm.value && formData.value.tacometro_nuevo !== null) {
+        jsonPayload.tacometro_nuevo = formData.value.tacometro_nuevo
+      }
+
+      saveMutation.mutate({ payload: jsonPayload })
+    }
   }
 }
 
