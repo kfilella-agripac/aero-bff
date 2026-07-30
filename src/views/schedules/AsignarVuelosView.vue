@@ -109,14 +109,21 @@
               <span class="text-xs font-bold text-slate-400">{{ schedule.code || `Vuelo #${schedule.id}` }}</span>
               
               <!-- Assignment Status Indicator -->
-              <Tag 
-                v-if="hasActivity(schedule)"
-                severity="secondary" 
-                value="Bloqueado" 
+              <Tag
+                v-if="schedule.is_blocked"
+                severity="danger"
+                value="No se Ejecutará"
+                icon="pi pi-ban"
+                class="text-[9px] font-bold"
+              />
+              <Tag
+                v-else-if="hasActivity(schedule)"
+                severity="secondary"
+                value="Bloqueado"
                 icon="pi pi-lock"
                 class="text-[9px] font-bold"
               />
-              <Tag 
+              <Tag
                 v-else-if="schedule.piloto_id && schedule.aeronave_id"
                 severity="success" 
                 value="Asignado" 
@@ -155,7 +162,7 @@
                 optionValue="value"
                 placeholder="Seleccione aeronave..."
                 class="w-full text-xs text-slate-700"
-                :disabled="hasActivity(schedule) || !isApproved(schedule)"
+                :disabled="hasActivity(schedule) || !isApproved(schedule) || schedule.is_blocked"
                 @change="onAircraftSelected(schedule.id)"
                 :optionDisabled="(opt) => opt.disabled"
                 showClear
@@ -172,14 +179,14 @@
                 optionValue="value"
                 placeholder="Seleccione piloto..."
                 class="w-full text-xs text-slate-700"
-                :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id || !isApproved(schedule)"
+                :disabled="hasActivity(schedule) || !assignments[schedule.id].aeronave_id || !isApproved(schedule) || schedule.is_blocked"
                 :optionDisabled="(opt) => opt.disabled"
                 showClear
               />
             </div>
 
             <!-- Action buttons only visible if selection changed -->
-            <div v-if="isChanged(schedule.id) && !hasActivity(schedule) && isApproved(schedule)" class="flex gap-2 pb-0.5">
+            <div v-if="isChanged(schedule.id) && !hasActivity(schedule) && isApproved(schedule) && !schedule.is_blocked" class="flex gap-2 pb-0.5">
               <Button
                 icon="pi pi-check"
                 severity="success"
@@ -201,7 +208,13 @@
             </div>
 
             <!-- Info status lock -->
-            <div v-if="!isApproved(schedule)" class="flex items-center gap-1.5 pb-1">
+            <div v-if="schedule.is_blocked" class="flex items-center gap-1.5 pb-1">
+              <span class="text-[11px] text-red-600 font-semibold italic bg-red-50 px-2.5 py-1 border border-red-200 rounded shadow-sm flex items-center gap-1.5">
+                <i class="pi pi-ban text-red-500"></i>
+                Programación bloqueada: {{ schedule.block_reason }}
+              </span>
+            </div>
+            <div v-else-if="!isApproved(schedule)" class="flex items-center gap-1.5 pb-1">
               <span class="text-[11px] text-amber-600 font-semibold italic bg-amber-50 px-2.5 py-1 border border-amber-200 rounded shadow-sm flex items-center gap-1.5">
                 <i class="pi pi-exclamation-triangle text-amber-500"></i>
                 Planificación no aprobada por el Administrador

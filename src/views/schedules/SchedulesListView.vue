@@ -149,11 +149,14 @@
         </Column>
         <Column field="approval_status" header="Estado Aprobación" sortable>
           <template #body="{ data }">
-            <Tag
-              :severity="getApprovalStatusSeverity(data.approval_status)"
-              :value="getApprovalStatusLabel(data.approval_status)"
-              :icon="getApprovalStatusIcon(data.approval_status)"
-            />
+            <div class="flex flex-col gap-1">
+              <Tag
+                :severity="getApprovalStatusSeverity(data.approval_status)"
+                :value="getApprovalStatusLabel(data.approval_status)"
+                :icon="getApprovalStatusIcon(data.approval_status)"
+              />
+              <Tag v-if="data.is_blocked" severity="danger" value="Bloqueado" icon="pi pi-ban" />
+            </div>
           </template>
         </Column>
         <Column header="Acciones" style="min-width: 150px">
@@ -168,6 +171,7 @@
                 rounded
                 size="small"
                 tooltip="Aprobar"
+                :disabled="data.is_blocked"
                 @click="openApproveDialog(data.id)"
               />
 
@@ -180,6 +184,7 @@
                 rounded
                 size="small"
                 tooltip="Reintentar sincronización"
+                :disabled="data.is_blocked"
                 @click="handleRetrySync(data.id)"
               />
 
@@ -192,6 +197,30 @@
                 size="small"
                 tooltip="Ver historial de sincronización"
                 @click="openSyncHistory(data.id)"
+              />
+
+              <!-- Block / Unblock Button -->
+              <Button
+                v-if="canManageBlock && !data.is_blocked"
+                icon="pi pi-ban"
+                severity="danger"
+                text
+                rounded
+                size="small"
+                tooltip="Marcar que el vuelo no se ejecutará"
+                :disabled="hasPreflight(data)"
+                v-tooltip.top="hasPreflight(data) ? 'No se puede bloquear: ya existe un prevuelo' : ''"
+                @click="openBlockScheduleDialog(data, 'block')"
+              />
+              <Button
+                v-if="canManageBlock && data.is_blocked"
+                icon="pi pi-lock-open"
+                severity="secondary"
+                text
+                rounded
+                size="small"
+                tooltip="Desbloquear programación"
+                @click="openBlockScheduleDialog(data, 'unblock')"
               />
             </div>
           </template>
@@ -207,6 +236,10 @@
               <FlightList
                 :schedule-id="data.id"
                 :flights="data.flights"
+                :approval-status="data.approval_status"
+                :is-blocked="data.is_blocked"
+                :block-reason="data.block_reason"
+                :has-preflight="hasPreflight(data)"
                 @updated="() => onFlightUpdated()"
               />
             </div>
@@ -231,6 +264,16 @@
       v-model:visible="syncHistoryDialogVisible"
       :schedule-id="selectedScheduleId"
     />
+
+    <!-- Block / Unblock Schedule Dialog -->
+    <BlockScheduleDialog
+      v-if="showBlockDialog && blockDialogSchedule"
+      v-model:visible="showBlockDialog"
+      :schedule-id="blockDialogSchedule.id"
+      :mode="blockDialogMode"
+      @blocked="refetchSchedules()"
+      @unblocked="refetchSchedules()"
+    />
   </div>
 </template>
 
@@ -238,6 +281,7 @@
 import { ref, reactive, computed } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { schedulesApi } from '@/api/schedules'
+import { useAuthStore } from '@/stores/auth'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
@@ -248,8 +292,11 @@ import DatePicker from 'primevue/datepicker'
 import FlightList from '@/components/flights/FlightList.vue'
 import ApproveScheduleDialog from '@/components/schedules/ApproveScheduleDialog.vue'
 import SyncHistoryDialog from '@/components/schedules/SyncHistoryDialog.vue'
+import BlockScheduleDialog from '@/components/schedules/BlockScheduleDialog.vue'
+import type { FlightSchedule } from '@/types/schedule'
 
 const queryClient = useQueryClient()
+const authStore = useAuthStore()
 
 // Pagination & Sorting
 const pagination = reactive({
@@ -275,6 +322,22 @@ const expandedRows = ref<Record<number, boolean>>({})
 const approveDialogVisible = ref(false)
 const syncHistoryDialogVisible = ref(false)
 const selectedScheduleId = ref<number | null>(null)
+
+// Block/Unblock
+const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
+const showBlockDialog = ref(false)
+const blockDialogMode = ref<'block' | 'unblock'>('block')
+const blockDialogSchedule = ref<FlightSchedule | null>(null)
+
+function openBlockScheduleDialog(schedule: FlightSchedule, mode: 'block' | 'unblock') {
+  blockDialogSchedule.value = schedule
+  blockDialogMode.value = mode
+  showBlockDialog.value = true
+}
+
+function hasPreflight(schedule: FlightSchedule) {
+  return !!schedule.prevuelo_cessna || !!schedule.prevuelo_thrush
+}
 
 // Filter options
 const approvalStatusOptions = [
