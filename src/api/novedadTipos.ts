@@ -5,6 +5,7 @@ export interface NovedadTipo {
     nombre: string
     codigo_sap?: string | null
     justifica_salto_tacometro: boolean
+    es_bloqueo_vuelo?: boolean
     descripcion: string | null
     created_at?: string
     updated_at?: string

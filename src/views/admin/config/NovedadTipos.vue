@@ -33,11 +33,12 @@ const formData = ref<Partial<NovedadTipo>>({
   nombre: '',
   codigo_sap: '',
   justifica_salto_tacometro: false,
+  es_bloqueo_vuelo: false,
   descripcion: ''
 })
 
 const openNew = () => {
-  formData.value = { nombre: '', codigo_sap: '', justifica_salto_tacometro: false, descripcion: '' }
+  formData.value = { nombre: '', codigo_sap: '', justifica_salto_tacometro: false, es_bloqueo_vuelo: false, descripcion: '' }
   isEditing.value = false
   dialogVisible.value = true
 }
@@ -79,6 +80,18 @@ const confirmDelete = (item: NovedadTipo) => {
   }
 }
 
+const onJustificaChange = () => {
+  if (formData.value.justifica_salto_tacometro) {
+    formData.value.es_bloqueo_vuelo = false
+  }
+}
+
+const onBloqueoChange = () => {
+  if (formData.value.es_bloqueo_vuelo) {
+    formData.value.justifica_salto_tacometro = false
+  }
+}
+
 const save = () => {
   if (!formData.value.nombre) return
   saveMutation.mutate(formData.value)
@@ -101,37 +114,43 @@ const save = () => {
         
         <template #header>
           <div class="flex justify-end p-2">
-          <IconField iconPosition="left">
-            <InputIcon class="pi pi-search" />
-            <InputText v-model="filters['global'].value" placeholder="Buscar..." />
-          </IconField>
-        </div>
-      </template>
+            <IconField iconPosition="left">
+              <InputIcon class="pi pi-search" />
+              <InputText v-model="filters['global'].value" placeholder="Buscar..." />
+            </IconField>
+          </div>
+        </template>
 
-      <Column field="nombre" header="Nombre" sortable />
-      <Column field="codigo_sap" header="Código SAP" sortable>
-        <template #body="slotProps">
-          <Tag v-if="slotProps.data.codigo_sap" :value="slotProps.data.codigo_sap" severity="secondary" />
-          <span v-else class="text-slate-400 italic text-xs">N/A</span>
-        </template>
-      </Column>
-      <Column field="justifica_salto_tacometro" header="Justifica Salto" sortable>
-        <template #body="slotProps">
-          <Tag :severity="slotProps.data.justifica_salto_tacometro ? 'danger' : 'info'" 
-               :value="slotProps.data.justifica_salto_tacometro ? 'Sí' : 'No'" />
-        </template>
-      </Column>
-      <Column field="descripcion" header="Descripción" />
-      <Column :exportable="false" style="min-width:8rem">
-        <template #body="slotProps">
-          <Button icon="pi pi-pencil" text rounded severity="secondary" @click="edit(slotProps.data)" v-tooltip.top="'Editar'" />
-          <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(slotProps.data)" v-tooltip.top="'Eliminar'" />
-        </template>
-      </Column>
-    </DataTable>
+        <Column field="nombre" header="Nombre" sortable />
+        <Column field="codigo_sap" header="Código SAP" sortable>
+          <template #body="slotProps">
+            <Tag v-if="slotProps.data.codigo_sap" :value="slotProps.data.codigo_sap" severity="secondary" />
+            <span v-else class="text-slate-400 italic text-xs">N/A</span>
+          </template>
+        </Column>
+        <Column field="justifica_salto_tacometro" header="Justifica Salto" sortable>
+          <template #body="slotProps">
+            <Tag :severity="slotProps.data.justifica_salto_tacometro ? 'danger' : 'info'" 
+                 :value="slotProps.data.justifica_salto_tacometro ? 'Sí' : 'No'" />
+          </template>
+        </Column>
+        <Column field="es_bloqueo_vuelo" header="Bloqueo de Vuelo" sortable>
+          <template #body="slotProps">
+            <Tag :severity="slotProps.data.es_bloqueo_vuelo ? 'warn' : 'secondary'" 
+                 :value="slotProps.data.es_bloqueo_vuelo ? 'Sí' : 'No'" />
+          </template>
+        </Column>
+        <Column field="descripcion" header="Descripción" />
+        <Column :exportable="false" style="min-width:8rem">
+          <template #body="slotProps">
+            <Button icon="pi pi-pencil" text rounded severity="secondary" @click="edit(slotProps.data)" v-tooltip.top="'Editar'" />
+            <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(slotProps.data)" v-tooltip.top="'Eliminar'" />
+          </template>
+        </Column>
+      </DataTable>
     </div>
 
-    <Dialog v-model:visible="dialogVisible" :style="{width: '450px'}" 
+    <Dialog v-model:visible="dialogVisible" :style="{width: '480px'}" 
             :header="isEditing ? 'Editar Tipo de Novedad' : 'Nuevo Tipo de Novedad'" :modal="true">
       <div class="space-y-4 pt-2">
         <div>
@@ -143,8 +162,12 @@ const save = () => {
           <InputText id="codigo_sap" v-model.trim="formData.codigo_sap" placeholder="Ej: SAP-MAINT-102" class="w-full" />
         </div>
         <div class="flex items-center pt-2">
-          <Checkbox v-model="formData.justifica_salto_tacometro" inputId="justifica" :binary="true" />
+          <Checkbox v-model="formData.justifica_salto_tacometro" inputId="justifica" :binary="true" @change="onJustificaChange" />
           <label for="justifica" class="ml-2 text-sm font-semibold text-slate-700">¿Justifica salto de tacómetro?</label>
+        </div>
+        <div class="flex items-center pt-1">
+          <Checkbox v-model="formData.es_bloqueo_vuelo" inputId="es_bloqueo" :binary="true" @change="onBloqueoChange" />
+          <label for="es_bloqueo" class="ml-2 text-sm font-semibold text-slate-700">¿Es motivo de Bloqueo de Vuelo?</label>
         </div>
         <div>
           <label for="descripcion" class="block text-sm font-semibold text-slate-700 mb-2">Descripción</label>

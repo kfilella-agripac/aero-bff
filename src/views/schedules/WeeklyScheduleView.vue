@@ -244,12 +244,13 @@
                     :value="data.approval_status === 'pending' ? 'Borrador' : 'Aprobado'"
                     icon="pi pi-shield"
                   />
+                  <Tag v-if="data.is_blocked" severity="danger" value="Bloqueado" icon="pi pi-ban" />
                   <Tag
-                    :severity="data.status === 'completed' ? 'success' : 'info'"
-                    :value="data.status === 'scheduled' ? 'Programado' : (data.status === 'completed' ? 'Completado' : data.status)"
+                    v-else
+                    :severity="data.status === 'completed' ? 'success' : (data.status === 'cancelled' ? 'danger' : 'info')"
+                    :value="data.status === 'scheduled' ? 'Programado' : (data.status === 'completed' ? 'Completado' : (data.status === 'cancelled' ? 'Cancelado' : data.status))"
                     variant="outline"
                   />
-                  <Tag v-if="data.is_blocked" severity="danger" value="Bloqueado" icon="pi pi-ban" />
                 </div>
               </template>
             </Column>

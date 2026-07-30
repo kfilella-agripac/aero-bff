@@ -102,8 +102,20 @@ export const schedulesApi = {
     ),
 
   // Block / Unblock endpoints
-  block: (id: number, data: BlockScheduleDto) =>
-    apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/block`, data),
+  block: (id: number, data: BlockScheduleDto) => {
+    if (data.documents && data.documents.length > 0) {
+      const formData = new FormData()
+      formData.append('novedad_tipo_id', String(data.novedad_tipo_id))
+      formData.append('reason', data.reason)
+      data.documents.forEach((file) => {
+        formData.append('documents[]', file)
+      })
+      return apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/block`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+    }
+    return apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/block`, data)
+  },
 
   unblock: (id: number) =>
     apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/unblock`),

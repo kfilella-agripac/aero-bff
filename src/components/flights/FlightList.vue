@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Message from 'primevue/message'
+import Tag from 'primevue/tag'
 import FlightDialog from './FlightDialog.vue'
 import BlockScheduleDialog from '@/components/schedules/BlockScheduleDialog.vue'
 import { flightsApi } from '@/api/flights'
@@ -18,6 +19,8 @@ const props = defineProps<{
   approvalStatus: string
   isBlocked?: boolean
   blockReason?: string | null
+  novedadTipoName?: string | null
+  novedadDocuments?: Array<{ id: number; filename: string; path: string; mime_type: string }>
   hasPreflight?: boolean
 }>()
 
@@ -131,8 +134,24 @@ async function confirmDelete(flight: Flight) {
       <Message severity="error" icon="pi pi-ban" :closable="false">
         <div class="flex items-center justify-between gap-3">
           <div class="flex flex-col gap-1">
-            <span class="font-bold">Vuelo Bloqueado: no se ejecutará.</span>
-            <span v-if="blockReason" class="text-sm">{{ blockReason }}</span>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-red-800">Vuelo Bloqueado: no se ejecutará.</span>
+              <Tag v-if="novedadTipoName" severity="danger" :value="novedadTipoName" />
+            </div>
+            <span v-if="blockReason" class="text-sm text-slate-700 font-medium">{{ blockReason }}</span>
+            <div v-if="novedadDocuments && novedadDocuments.length > 0" class="mt-2 flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-600">Adjuntos:</span>
+              <a
+                v-for="doc in novedadDocuments"
+                :key="doc.id"
+                :href="doc.path"
+                target="_blank"
+                class="text-xs text-blue-600 hover:underline flex items-center gap-1 bg-white px-2 py-1 rounded border border-slate-200"
+              >
+                <i class="pi pi-paperclip text-[10px]"></i>
+                {{ doc.filename }}
+              </a>
+            </div>
           </div>
           <Button
             v-if="canManageBlock"

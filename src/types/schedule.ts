@@ -1,9 +1,9 @@
-// Flight schedule-related types
-
 import type { Pilot } from './pilot'
 import type { Aircraft } from './aircraft'
 import type { Farm, Sector, FincaSector, Zona, Pista } from './common'
 import type { Product } from './product'
+import type { NovedadTipo } from '../api/novedadTipos'
+import type { Novedad } from '../api/novedades'
 
 export interface ValidationError {
   field: string
@@ -91,6 +91,10 @@ export interface FlightSchedule {
   block_reason?: string | null
   blocked_at?: string | null
   blocked_by_user_id?: number | null
+  novedad_tipo_id?: number | null
+  novedad_id?: number | null
+  novedadTipo?: NovedadTipo | null
+  novedad?: Novedad | null
   validation_errors?: ValidationError[] | null
   validated_at?: string | null
   piloto?: Pilot | null
@@ -154,7 +158,9 @@ export interface UpdateScheduleDto {
 }
 
 export interface BlockScheduleDto {
+  novedad_tipo_id: number
   reason: string
+  documents?: File[]
 }
 
 export interface WeeklyPlanning {
