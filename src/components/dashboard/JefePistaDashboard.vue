@@ -116,8 +116,15 @@
         </Column>
         <Column header="Estado Asignación">
           <template #body="{ data }">
-            <Tag 
-              :severity="hasActivity(data) ? 'secondary' : (data.piloto_id && data.aeronave_id ? 'success' : 'warning')" 
+            <Tag
+              v-if="data.is_blocked"
+              severity="danger"
+              value="No se Ejecutará"
+              icon="pi pi-ban"
+            />
+            <Tag
+              v-else
+              :severity="hasActivity(data) ? 'secondary' : (data.piloto_id && data.aeronave_id ? 'success' : 'warning')"
               :value="hasActivity(data) ? 'Bloqueado (Con Actividad)' : (data.piloto_id && data.aeronave_id ? 'Asignado' : 'Pendiente')"
               :icon="hasActivity(data) ? 'pi pi-lock' : ''"
             />
@@ -180,7 +187,7 @@ const pendingSchedules = computed(() => {
   return schedules.value.filter(s => {
     const isApprovedOrSynced = s.approval_status === 'approved' || s.approval_status === 'synced'
     const isPendingAssign = isApprovedOrSynced && (!s.piloto_id || !s.aeronave_id)
-    return isPendingAssign && s.status === 'scheduled'
+    return isPendingAssign && s.status === 'scheduled' && !s.is_blocked
   })
 })
 

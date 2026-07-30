@@ -10,6 +10,7 @@ import type {
   ConflictCheckParams,
   ConflictResponse,
   WeeklyPlanning,
+  BlockScheduleDto,
 } from '@/types/schedule'
 
 export interface PaginatedResponse<T> {
@@ -99,4 +100,11 @@ export const schedulesApi = {
     apiClient.get<WeeklyScheduleResponse>(
       `/flight-schedules/week/${week}/year/${year}/status`
     ),
+
+  // Block / Unblock endpoints
+  block: (id: number, data: BlockScheduleDto) =>
+    apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/block`, data),
+
+  unblock: (id: number) =>
+    apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/unblock`),
 }

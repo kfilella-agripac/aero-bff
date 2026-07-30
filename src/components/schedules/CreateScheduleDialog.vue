@@ -126,7 +126,7 @@
                       class="w-full min-w-0"
                       inputClass="w-full min-w-0"
                       fluid
-                      @input="updateProductQuantity(index)"
+                      @input="(e: InputNumberInputEvent) => updateProductQuantity(index, 'dose', e.value)"
                       :disabled="isLocked"
                     />
                   </div>
@@ -138,7 +138,7 @@
                       class="w-full min-w-0"
                       inputClass="w-full min-w-0"
                       fluid
-                      @input="updateProductQuantity(index)"
+                      @input="(e: InputNumberInputEvent) => updateProductQuantity(index, 'hectares', e.value)"
                       :disabled="isLocked"
                     />
                   </div>
@@ -230,6 +230,7 @@ import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
 import Dropdown from 'primevue/dropdown'
 import InputNumber from 'primevue/inputnumber'
+import type { InputNumberInputEvent } from 'primevue/inputnumber'
 import DocumentUploader from '@/components/documents/DocumentUploader.vue'
 import FlightForm from './FlightForm.vue'
 import { useToast } from 'primevue/usetoast'
@@ -259,7 +260,7 @@ const visible = computed({
 })
 
 const isEditMode = computed(() => !!props.schedule)
-const isLocked = computed(() => props.schedule?.approval_status === 'approved' || props.schedule?.approval_status === 'synced')
+const isLocked = computed(() => props.schedule?.approval_status === 'approved' || props.schedule?.approval_status === 'synced' || !!props.schedule?.is_blocked)
 
 const documentableType = 'flight_schedule'
 const scheduleId = computed(() => props.schedule?.id ?? null)
@@ -338,9 +339,13 @@ function removeProduct(index: number) {
   formData.value.products = formData.value.products.filter((_, productIndex) => productIndex !== index)
 }
 
-function updateProductQuantity(index: number) {
+function updateProductQuantity(index: number, field?: 'dose' | 'hectares', value?: string | number | null) {
   const product = formData.value.products[index]
   if (!product) return
+
+  if (field) {
+    product[field] = Number(value) || 0
+  }
 
   product.quantity = Number((product.dose * product.hectares).toFixed(2))
 }

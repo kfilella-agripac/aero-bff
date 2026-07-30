@@ -239,16 +239,17 @@
             <Column field="status" header="Estado">
               <template #body="{ data }">
                 <div class="flex flex-col gap-1">
-                  <Tag 
-                    :severity="data.approval_status === 'pending' ? 'warn' : 'success'" 
-                    :value="data.approval_status === 'pending' ? 'Borrador' : 'Aprobado'" 
+                  <Tag
+                    :severity="data.approval_status === 'pending' ? 'warn' : 'success'"
+                    :value="data.approval_status === 'pending' ? 'Borrador' : 'Aprobado'"
                     icon="pi pi-shield"
                   />
-                  <Tag 
-                    :severity="data.status === 'completed' ? 'success' : 'info'" 
-                    :value="data.status === 'scheduled' ? 'Programado' : (data.status === 'completed' ? 'Completado' : data.status)" 
+                  <Tag
+                    :severity="data.status === 'completed' ? 'success' : 'info'"
+                    :value="data.status === 'scheduled' ? 'Programado' : (data.status === 'completed' ? 'Completado' : data.status)"
                     variant="outline"
                   />
+                  <Tag v-if="data.is_blocked" severity="danger" value="Bloqueado" icon="pi pi-ban" />
                 </div>
               </template>
             </Column>
@@ -262,7 +263,7 @@
                     rounded
                     @click="approveIndividual(data)"
                     severity="success"
-                    :disabled="isWeekLocked"
+                    :disabled="isWeekLocked || data.is_blocked"
                   />
                   <Button
                     icon="pi pi-file"
@@ -278,8 +279,8 @@
                     rounded
                     @click="editSchedule(data)"
                     severity="secondary"
-                    :disabled="isWeekLocked || hasActivity(data)"
-                    v-tooltip.top="hasActivity(data) ? 'Vuelo con actividad' : (isWeekLocked ? 'Semana bloqueada' : '')"
+                    :disabled="isWeekLocked || hasActivity(data) || data.is_blocked"
+                    v-tooltip.top="data.is_blocked ? 'Programación bloqueada' : (hasActivity(data) ? 'Vuelo con actividad' : (isWeekLocked ? 'Semana bloqueada' : ''))"
                   />
                   <Button
                     icon="pi pi-trash"
@@ -287,8 +288,27 @@
                     rounded
                     @click="confirmDelete(data)"
                     severity="danger"
-                    :disabled="isWeekLocked || hasActivity(data)"
+                    :disabled="isWeekLocked || hasActivity(data) || data.is_blocked"
                     v-tooltip.top="'Editar horario'"
+                  />
+                  <Button
+                    v-if="canManageBlock && !data.is_blocked"
+                    icon="pi pi-ban"
+                    text
+                    rounded
+                    @click="openBlockScheduleDialog(data, 'block')"
+                    severity="danger"
+                    :disabled="hasPreflight(data)"
+                    v-tooltip.top="hasPreflight(data) ? 'No se puede bloquear: ya existe un prevuelo' : 'Marcar que el vuelo no se ejecutará'"
+                  />
+                  <Button
+                    v-if="canManageBlock && data.is_blocked"
+                    icon="pi pi-lock-open"
+                    text
+                    rounded
+                    @click="openBlockScheduleDialog(data, 'unblock')"
+                    severity="secondary"
+                    v-tooltip.top="'Desbloquear programación'"
                   />
                 </div>
               </template>
@@ -308,10 +328,13 @@
             </template>
             <template #expansion="slotProps">
               <div class="p-4 bg-slate-50 border-b border-slate-200">
-                <FlightList 
-                  :schedule-id="slotProps.data.id" 
-                  :flights="slotProps.data.flights || []" 
+                <FlightList
+                  :schedule-id="slotProps.data.id"
+                  :flights="slotProps.data.flights || []"
                   :approval-status="slotProps.data.approval_status"
+                  :is-blocked="slotProps.data.is_blocked"
+                  :block-reason="slotProps.data.block_reason"
+                  :has-preflight="hasPreflight(slotProps.data)"
                   @updated="schedulesQuery.refetch()"
                 />
               </div>
@@ -398,6 +421,16 @@
       @resolved="schedulesQuery.refetch()"
       @view-flight="viewFlightDetails"
     />
+
+    <!-- Block / Unblock Schedule Dialog -->
+    <BlockScheduleDialog
+      v-if="showBlockDialog && blockDialogSchedule"
+      v-model:visible="showBlockDialog"
+      :schedule-id="blockDialogSchedule.id"
+      :mode="blockDialogMode"
+      @blocked="schedulesQuery.refetch()"
+      @unblocked="schedulesQuery.refetch()"
+    />
   </div>
 </template>
 
@@ -420,6 +453,7 @@ import CreateScheduleDialog from '@/components/schedules/CreateScheduleDialog.vu
 import PreFlightDetailDialog from '@/components/schedules/PreFlightDetailDialog.vue'
 import RequestUnlockDialog from '@/components/schedules/RequestUnlockDialog.vue'
 import ResolveUnlockDialog from '@/components/schedules/ResolveUnlockDialog.vue'
+import BlockScheduleDialog from '@/components/schedules/BlockScheduleDialog.vue'
 import FlightList from '@/components/flights/FlightList.vue'
 import type { FlightSchedule } from '@/types/schedule'
 
@@ -442,6 +476,22 @@ const showResolveDialog = ref(false)
 const unlockJustification = ref('')
 const isRequestingUnlock = ref(false)
 const isUnlocking = ref(false)
+
+// Block/Unblock state
+const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
+const showBlockDialog = ref(false)
+const blockDialogMode = ref<'block' | 'unblock'>('block')
+const blockDialogSchedule = ref<FlightSchedule | null>(null)
+
+function openBlockScheduleDialog(schedule: FlightSchedule, mode: 'block' | 'unblock') {
+  blockDialogSchedule.value = schedule
+  blockDialogMode.value = mode
+  showBlockDialog.value = true
+}
+
+function hasPreflight(schedule: FlightSchedule) {
+  return !!schedule.prevuelo_cessna || !!schedule.prevuelo_thrush
+}
 
 const currentDate = new Date()
 const currentWeek = ref(getWeekNumber(currentDate))

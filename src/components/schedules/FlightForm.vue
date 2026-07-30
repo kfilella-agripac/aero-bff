@@ -349,7 +349,7 @@
                 class="w-full min-w-0"
                 inputClass="w-full min-w-0"
                 fluid
-                @input="updateProductQuantity(index)"
+                @input="(e: InputNumberInputEvent) => updateProductQuantity(index, 'dose', e.value)"
                 :disabled="disabled"
               />
             </div>
@@ -361,7 +361,7 @@
                 class="w-full min-w-0"
                 inputClass="w-full min-w-0"
                 fluid
-                @input="updateProductQuantity(index)"
+                @input="(e: InputNumberInputEvent) => updateProductQuantity(index, 'hectares', e.value)"
                 :disabled="disabled"
               />
             </div>
@@ -406,6 +406,7 @@ import InputText from 'primevue/inputtext'
 import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
 import InputNumber from 'primevue/inputnumber'
+import type { InputNumberInputEvent } from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
@@ -474,9 +475,12 @@ function removeProduct(index: number) {
   }
 }
 
-function updateProductQuantity(index: number) {
+function updateProductQuantity(index: number, field?: 'dose' | 'hectares', value?: string | number | null) {
   if (props.modelValue.products && props.modelValue.products.length > index) {
     const product = props.modelValue.products[index]
+    if (field) {
+      product[field] = Number(value) || 0
+    }
     const dose = product.dose || 0
     const hectares = product.hectares || 0
     product.quantity = parseFloat((dose * hectares).toFixed(2))

@@ -87,6 +87,10 @@ export interface FlightSchedule {
   week_number: number
   year: number
   notes?: string
+  is_blocked?: boolean
+  block_reason?: string | null
+  blocked_at?: string | null
+  blocked_by_user_id?: number | null
   validation_errors?: ValidationError[] | null
   validated_at?: string | null
   piloto?: Pilot | null
@@ -99,6 +103,7 @@ export interface FlightSchedule {
   flights?: Flight[]
   sync_requests?: FlightScheduleSync[]
   approvedByUser?: { id: number; name: string; email: string } | null
+  blockedByUser?: { id: number; name: string; email: string } | null
   prevuelo_cessna?: any
   prevuelo_thrush?: any
   airworthiness?: 'ok' | 'not_ok' | null
@@ -146,6 +151,10 @@ export interface UpdateScheduleDto {
   approval_status?: ApprovalStatus
   notes?: string
   products?: ScheduleProductDto[]
+}
+
+export interface BlockScheduleDto {
+  reason: string
 }
 
 export interface WeeklyPlanning {

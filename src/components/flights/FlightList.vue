@@ -6,18 +6,24 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Message from 'primevue/message'
 import FlightDialog from './FlightDialog.vue'
+import BlockScheduleDialog from '@/components/schedules/BlockScheduleDialog.vue'
 import { flightsApi } from '@/api/flights'
 import { schedulesApi } from '@/api/schedules'
 import { useToast } from 'primevue/usetoast'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{
   scheduleId: number
   flights: Flight[]
   approvalStatus: string
+  isBlocked?: boolean
+  blockReason?: string | null
+  hasPreflight?: boolean
 }>()
 
 const emit = defineEmits(['updated'])
 const toast = useToast()
+const authStore = useAuthStore()
 
 const showDialog = ref(false)
 const selectedFlight = ref<Flight | null>(null)
@@ -27,6 +33,20 @@ const canAddFlights = ref(true)
 const isAuthorized = ref(true)
 const isApproved = computed(() => props.approvalStatus !== 'pending')
 const operationWarnings = ref<string[]>([])
+
+const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
+const showBlockDialog = ref(false)
+const blockDialogMode = ref<'block' | 'unblock'>('block')
+
+function openBlockDialog() {
+  blockDialogMode.value = 'block'
+  showBlockDialog.value = true
+}
+
+function openUnblockDialog() {
+  blockDialogMode.value = 'unblock'
+  showBlockDialog.value = true
+}
 
 onMounted(async () => {
   await checkStatus()
@@ -107,6 +127,26 @@ async function confirmDelete(flight: Flight) {
 
 <template>
   <div class="mt-4">
+    <div v-if="isBlocked" class="mb-4">
+      <Message severity="error" icon="pi pi-ban" :closable="false">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex flex-col gap-1">
+            <span class="font-bold">Vuelo Bloqueado: no se ejecutará.</span>
+            <span v-if="blockReason" class="text-sm">{{ blockReason }}</span>
+          </div>
+          <Button
+            v-if="canManageBlock"
+            label="Desbloquear"
+            icon="pi pi-lock-open"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="openUnblockDialog"
+          />
+        </div>
+      </Message>
+    </div>
+
     <div v-if="!isApproved" class="mb-4">
       <Message severity="info" icon="pi pi-lock" :closable="false">
         <span class="font-bold">Planificación en Borrador:</span>
@@ -133,15 +173,28 @@ async function confirmDelete(flight: Flight) {
           Bloqueado: existen registros de vuelo en programaciones posteriores.
         </p>
       </div>
-      <Button 
-        label="Agregar Vuelo" 
-        icon="pi pi-plus" 
-        size="small" 
-        severity="info" 
-        @click="openCreate"
-        :disabled="!canAddFlights || !isAuthorized || !isApproved || fetchingStatus"
-        :loading="fetchingStatus"
-      />
+      <div class="flex gap-2">
+        <Button
+          v-if="canManageBlock && !isBlocked"
+          label="Vuelo no se Ejecutará"
+          icon="pi pi-ban"
+          size="small"
+          severity="danger"
+          outlined
+          @click="openBlockDialog"
+          :disabled="hasPreflight"
+          v-tooltip.top="hasPreflight ? 'No se puede bloquear: ya existe un prevuelo asociado' : ''"
+        />
+        <Button
+          label="Agregar Vuelo"
+          icon="pi pi-plus"
+          size="small"
+          severity="info"
+          @click="openCreate"
+          :disabled="!canAddFlights || !isAuthorized || !isApproved || fetchingStatus || isBlocked"
+          :loading="fetchingStatus"
+        />
+      </div>
     </div>
 
     <DataTable :value="flights" stripedRows size="small" class="text-sm" sortField="tacometro_salida" :sortOrder="1">
@@ -162,22 +215,22 @@ async function confirmDelete(flight: Flight) {
       <Column header="Acciones" style="width: 100px">
         <template #body="{ data }">
           <div class="flex gap-2">
-            <Button 
-              icon="pi pi-pencil" 
-              text 
-              rounded 
-              size="small" 
-              @click="openEdit(data)" 
-              :disabled="!canAddFlights || !isApproved"
+            <Button
+              icon="pi pi-pencil"
+              text
+              rounded
+              size="small"
+              @click="openEdit(data)"
+              :disabled="!canAddFlights || !isApproved || isBlocked"
             />
-            <Button 
-              icon="pi pi-trash" 
-              text 
-              rounded 
-              size="small" 
-              severity="danger" 
-              @click="confirmDelete(data)" 
-              :disabled="!canAddFlights || !isApproved"
+            <Button
+              icon="pi pi-trash"
+              text
+              rounded
+              size="small"
+              severity="danger"
+              @click="confirmDelete(data)"
+              :disabled="!canAddFlights || !isApproved || isBlocked"
             />
           </div>
         </template>
@@ -195,6 +248,15 @@ async function confirmDelete(flight: Flight) {
       :schedule-id="scheduleId"
       :flight="selectedFlight"
       @saved="emit('updated')"
+    />
+
+    <BlockScheduleDialog
+      v-if="showBlockDialog"
+      v-model:visible="showBlockDialog"
+      :schedule-id="scheduleId"
+      :mode="blockDialogMode"
+      @blocked="emit('updated')"
+      @unblocked="emit('updated')"
     />
   </div>
 </template>
