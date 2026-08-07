@@ -186,6 +186,7 @@
                 v-model="formData.acumulados_fecha_corte"
                 dateFormat="yy-mm-dd"
                 showIcon
+                appendTo="body"
                 :disabled="accumulatorsLocked"
                 :invalid="!!errors.acumulados_fecha_corte"
                 class="w-full"
@@ -222,7 +223,7 @@
           </div>
         </div>
         <p class="text-sm text-slate-500">
-          Fecha de corte: {{ selectedAircraftForAccumulators.acumulados_fecha_corte || 'Sin definir' }}
+          Fecha de corte: {{ formatCutoffDate(selectedAircraftForAccumulators.acumulados_fecha_corte) }}
         </p>
       </div>
       <template #footer><Button label="Cerrar" @click="showAccumulatorsDialog = false" /></template>
@@ -403,7 +404,7 @@ function openEditDialog(aircraft: Aircraft) {
     vuelos: aircraft.vuelos?.toString() ?? '',
     fuselaje: aircraft.fuselaje?.toString() ?? '',
     helice: aircraft.helice?.toString() ?? '',
-    acumulados_fecha_corte: aircraft.acumulados_fecha_corte ? new Date(`${aircraft.acumulados_fecha_corte}T00:00:00`) : null,
+    acumulados_fecha_corte: parseDateOnly(aircraft.acumulados_fecha_corte),
     fuel_cap: aircraft.fuel_cap?.toString() || '',
     water_cap: aircraft.water_cap?.toString() || '',
     mixture_cap: aircraft.mixture_cap?.toString() || '',
@@ -501,6 +502,23 @@ function accumulatorSummary(aircraft: Aircraft) {
     { label: 'Fuselaje', value: aircraft.fuselaje ?? '—' },
     { label: 'Hélice', value: aircraft.helice ?? '—' },
   ]
+}
+
+function formatCutoffDate(value?: string | null) {
+  if (!value) return 'Sin definir'
+
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/)
+  return match ? `${match[1]} ${match[2]}` : value
+}
+
+function parseDateOnly(value?: string | null) {
+  if (!value) return null
+
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!match) return null
+
+  const [, year, month, day] = match
+  return new Date(Number(year), Number(month) - 1, Number(day))
 }
 
 async function deleteAircraft() {
