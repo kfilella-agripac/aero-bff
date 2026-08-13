@@ -214,18 +214,17 @@ async function calculateMd5(file: File): Promise<string> {
   return spark.end()
 }
 
-// Restore this helper with the S3 upload block below.
-// function hexToBase64(hex: string): string {
-//   const bytes = new Uint8Array(hex.length / 2)
-//   for (let i = 0; i < hex.length; i += 2) {
-//     bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16)
-//   }
-//   let binary = ''
-//   for (let i = 0; i < bytes.length; i++) {
-//     binary += String.fromCharCode(bytes[i])
-//   }
-//   return btoa(binary)
-// }
+function hexToBase64(hex: string): string {
+  const bytes = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16)
+  }
+  let binary = ''
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i])
+  }
+  return btoa(binary)
+}
 
 async function uploadFile(file: File) {
   if (!props.documentableId) {
@@ -275,9 +274,6 @@ async function uploadFile(file: File) {
       md5_hash: md5Hash,
     })
 
-    // Temporary test bypass: skip direct S3 upload while bucket CORS is being configured.
-    // Restore this block when S3 uploads are enabled again.
-    /*
     const uploadResponse = await fetch(data.upload_url, {
       method: 'PUT',
       body: file,
@@ -287,12 +283,6 @@ async function uploadFile(file: File) {
       },
     })
 
-    if (!uploadResponse.ok) {
-      throw new Error('Failed to upload file to S3')
-    }
-    */
-
-    const uploadResponse = { ok: true }
     if (!uploadResponse.ok) {
       throw new Error('Failed to upload file to S3')
     }

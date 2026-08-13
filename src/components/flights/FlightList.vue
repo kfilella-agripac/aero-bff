@@ -20,7 +20,7 @@ const props = defineProps<{
   isBlocked?: boolean
   blockReason?: string | null
   novedadTipoName?: string | null
-  novedadDocuments?: Array<{ id: number; filename: string; path: string; mime_type: string }>
+  novedadDocuments?: Array<{ id: number; filename: string; path: string; url?: string; mime_type: string }>
   hasPreflight?: boolean
 }>()
 
@@ -40,6 +40,13 @@ const operationWarnings = ref<string[]>([])
 const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
 const showBlockDialog = ref(false)
 const blockDialogMode = ref<'block' | 'unblock'>('block')
+
+function resolveDocumentUrl(doc: { path: string; url?: string }): string {
+  if (doc.url) return doc.url
+  const prefix = import.meta.env.VITE_S3_PUBLIC_URL || ''
+  if (doc.path.startsWith('http')) return doc.path
+  return `${prefix}/${doc.path}`.replace(/\/+/g, '/').replace(/^https:\//, 'https://')
+}
 
 function openBlockDialog() {
   blockDialogMode.value = 'block'
@@ -144,7 +151,7 @@ async function confirmDelete(flight: Flight) {
               <a
                 v-for="doc in novedadDocuments"
                 :key="doc.id"
-                :href="doc.path"
+                :href="resolveDocumentUrl(doc)"
                 target="_blank"
                 class="text-xs text-blue-600 hover:underline flex items-center gap-1 bg-white px-2 py-1 rounded border border-slate-200"
               >

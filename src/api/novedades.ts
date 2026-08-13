@@ -26,6 +26,7 @@ export interface Novedad {
         id: number
         filename: string
         path: string
+        url?: string
         mime_type: string
         size: number
     }>

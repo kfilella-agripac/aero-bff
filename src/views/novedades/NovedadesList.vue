@@ -26,6 +26,13 @@ const confirm = useConfirm()
 const toast = useToast()
 const router = useRouter()
 
+function resolveDocumentUrl(doc: { path: string; url?: string }): string {
+  if (doc.url) return doc.url
+  const prefix = import.meta.env.VITE_S3_PUBLIC_URL || ''
+  if (doc.path.startsWith('http')) return doc.path
+  return `${prefix}/${doc.path}`.replace(/\/+/g, '/').replace(/^https:\//, 'https://')
+}
+
 // Función auxiliar para obtener el rango inicial de 7 días (hoy inclusive)
 function getInitialDates() {
   const to = new Date()
@@ -406,7 +413,7 @@ function openEntityModal(novedad: Novedad) {
                 <a
                   v-for="doc in slotProps.data.documents"
                   :key="doc.id"
-                  :href="doc.path"
+                  :href="resolveDocumentUrl(doc)"
                   target="_blank"
                   class="text-xs text-blue-600 hover:underline flex items-center gap-1 bg-slate-50 px-2 py-0.5 rounded border border-slate-200"
                 >
