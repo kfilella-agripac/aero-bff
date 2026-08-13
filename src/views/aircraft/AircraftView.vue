@@ -35,9 +35,25 @@
             <Tag :value="data.registration_status || 'desconocido'" :severity="getStatusSeverity(data)" />
           </template>
         </Column>
+        <Column header="Acumulados">
+          <template #body="{ data }">
+            <Tag
+              :value="data.acumulados_inicializados_at ? 'Inicializados' : 'Pendientes'"
+              :severity="data.acumulados_inicializados_at ? 'success' : 'warn'"
+            />
+          </template>
+        </Column>
         <Column header="Acciones">
           <template #body="{ data }">
             <div class="flex gap-2">
+              <Button
+                icon="pi pi-chart-bar"
+                text
+                rounded
+                severity="info"
+                @click="openAccumulatorsDialog(data)"
+                v-tooltip.top="'Acumulados operativos'"
+              />
               <Button
                 icon="pi pi-folder"
                 text
@@ -84,7 +100,7 @@
       v-model:visible="showDialog"
       modal
       :header="editingAircraft ? 'Editar Aeronave' : 'Agregar Nueva Aeronave'"
-      :style="{ width: '500px' }"
+      :style="{ width: '760px' }"
     >
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <div class="grid grid-cols-2 gap-4">
@@ -141,6 +157,44 @@
             <Calendar v-model="formData.insurance_expiry_date" dateFormat="yy-mm-dd" showIcon class="w-full" />
           </div>
         </div>
+
+        <div class="border-t border-slate-200 pt-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="font-bold text-slate-800">Acumulados operativos</h3>
+              <p class="text-xs text-slate-500">Carga el cierre oficial anterior a la fecha de corte.</p>
+            </div>
+            <Tag v-if="accumulatorsLocked" value="Gestionados por reportes" severity="info" />
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div v-for="field in accumulatorFields" :key="field.key">
+              <label class="block text-sm font-semibold text-slate-700 mb-2">{{ field.label }} *</label>
+              <InputText
+                v-model="formData[field.key]"
+                type="number"
+                min="0"
+                :step="field.integer ? '1' : '0.01'"
+                :disabled="accumulatorsLocked"
+                :invalid="!!errors[field.key]"
+                class="w-full"
+              />
+              <small v-if="errors[field.key]" class="text-red-500 block mt-1">{{ errors[field.key] }}</small>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-2">Fecha de corte *</label>
+              <Calendar
+                v-model="formData.acumulados_fecha_corte"
+                dateFormat="yy-mm-dd"
+                showIcon
+                appendTo="body"
+                :disabled="accumulatorsLocked"
+                :invalid="!!errors.acumulados_fecha_corte"
+                class="w-full"
+              />
+              <small v-if="errors.acumulados_fecha_corte" class="text-red-500 block mt-1">{{ errors.acumulados_fecha_corte }}</small>
+            </div>
+          </div>
+        </div>
       </form>
       <template #footer>
         <div class="flex justify-end gap-3">
@@ -148,6 +202,31 @@
           <Button :label="editingAircraft ? 'Guardar Cambios' : 'Crear Aeronave'" icon="pi pi-check" @click="handleSubmit" :loading="isSubmitting" />
         </div>
       </template>
+    </Dialog>
+
+    <Dialog v-model:visible="showAccumulatorsDialog" modal header="Acumulados operativos" :style="{ width: '560px' }">
+      <div v-if="selectedAircraftForAccumulators" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="font-bold text-slate-800">{{ selectedAircraftForAccumulators.name }}</p>
+            <p class="text-sm text-slate-500">{{ selectedAircraftForAccumulators.registration }}</p>
+          </div>
+          <Tag
+            :value="selectedAircraftForAccumulators.acumulados_inicializados_at ? 'Inicializados' : 'Pendientes'"
+            :severity="selectedAircraftForAccumulators.acumulados_inicializados_at ? 'success' : 'warn'"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div v-for="item in accumulatorSummary(selectedAircraftForAccumulators)" :key="item.label" class="rounded-lg bg-slate-50 p-3">
+            <p class="text-xs font-semibold uppercase text-slate-500">{{ item.label }}</p>
+            <p class="text-lg font-bold text-slate-800">{{ item.value }}</p>
+          </div>
+        </div>
+        <p class="text-sm text-slate-500">
+          Fecha de corte: {{ formatCutoffDate(selectedAircraftForAccumulators.acumulados_fecha_corte) }}
+        </p>
+      </div>
+      <template #footer><Button label="Cerrar" @click="showAccumulatorsDialog = false" /></template>
     </Dialog>
 
     <!-- Delete Confirmation -->
@@ -213,9 +292,11 @@ const queryClient = useQueryClient()
 const showDialog = ref(false)
 const showDeleteDialog = ref(false)
 const showDocumentsDialog = ref(false)
+const showAccumulatorsDialog = ref(false)
 const editingAircraft = ref<Aircraft | null>(null)
 const deletingAircraft = ref<Aircraft | null>(null)
 const selectedAircraftForDocuments = ref<Aircraft | null>(null)
+const selectedAircraftForAccumulators = ref<Aircraft | null>(null)
 const aircraftDocuments = ref<Document[]>([])
 const isSubmitting = ref(false)
 const isDeleting = ref(false)
@@ -227,6 +308,13 @@ const formData = ref({
   registration: '',
   registration_status: 'active',
   tacometro: '',
+  motor_hora: '',
+  horas_vuelo: '',
+  arranques: '',
+  vuelos: '',
+  fuselaje: '',
+  helice: '',
+  acumulados_fecha_corte: null as Date | null,
   fuel_cap: '',
   water_cap: '',
   mixture_cap: '',
@@ -235,6 +323,18 @@ const formData = ref({
 })
 
 const errors = ref<Record<string, string>>({})
+
+type AccumulatorFormKey = 'motor_hora' | 'horas_vuelo' | 'arranques' | 'vuelos' | 'fuselaje' | 'helice'
+const accumulatorFields: Array<{ key: AccumulatorFormKey; label: string; integer: boolean }> = [
+  { key: 'motor_hora', label: 'Motor Hora', integer: true },
+  { key: 'horas_vuelo', label: 'Horas de Vuelo', integer: false },
+  { key: 'arranques', label: 'Arranques', integer: true },
+  { key: 'vuelos', label: 'Número de Vuelos', integer: true },
+  { key: 'fuselaje', label: 'Fuselaje', integer: false },
+  { key: 'helice', label: 'Hélice', integer: false },
+]
+
+const accumulatorsLocked = computed(() => (editingAircraft.value?.operational_reports_count ?? 0) > 0)
 
 const aircraftTypes = [
   { label: 'Cessna', value: 'cessna' },
@@ -281,6 +381,8 @@ function openCreateDialog() {
   formData.value = {
     name: '', model: '', aircraft_type: '', registration: '',
     registration_status: 'active', tacometro: '', fuel_cap: '', water_cap: '', mixture_cap: '',
+    motor_hora: '', horas_vuelo: '', arranques: '', vuelos: '', fuselaje: '', helice: '',
+    acumulados_fecha_corte: null,
     registration_expiry_date: null, insurance_expiry_date: null,
   }
   errors.value = {}
@@ -296,6 +398,13 @@ function openEditDialog(aircraft: Aircraft) {
     registration: aircraft.registration,
     registration_status: aircraft.registration_status || 'active',
     tacometro: aircraft.tacometro?.toString() || '',
+    motor_hora: aircraft.motor_hora?.toString() ?? '',
+    horas_vuelo: aircraft.horas_vuelo?.toString() ?? '',
+    arranques: aircraft.arranques?.toString() ?? '',
+    vuelos: aircraft.vuelos?.toString() ?? '',
+    fuselaje: aircraft.fuselaje?.toString() ?? '',
+    helice: aircraft.helice?.toString() ?? '',
+    acumulados_fecha_corte: parseDateOnly(aircraft.acumulados_fecha_corte),
     fuel_cap: aircraft.fuel_cap?.toString() || '',
     water_cap: aircraft.water_cap?.toString() || '',
     mixture_cap: aircraft.mixture_cap?.toString() || '',
@@ -321,6 +430,11 @@ async function handleSubmit() {
   if (!formData.value.fuel_cap) errors.value.fuel_cap = 'La capacidad de combustible es requerida'
   if (!formData.value.water_cap) errors.value.water_cap = 'La capacidad de agua es requerida'
   if (!formData.value.mixture_cap) errors.value.mixture_cap = 'La capacidad de mezcla es requerida'
+  accumulatorFields.forEach(({ key }) => {
+    if (formData.value[key] === '') errors.value[key] = 'Este acumulado es requerido'
+    else if (Number(formData.value[key]) < 0) errors.value[key] = 'No puede ser negativo'
+  })
+  if (!formData.value.acumulados_fecha_corte) errors.value.acumulados_fecha_corte = 'La fecha de corte es requerida'
 
   if (Object.keys(errors.value).length > 0) return
 
@@ -333,6 +447,13 @@ async function handleSubmit() {
       registration: formData.value.registration,
       registration_status: formData.value.registration_status,
       tacometro: formData.value.tacometro ? parseFloat(formData.value.tacometro) : 0,
+      motor_hora: Number(formData.value.motor_hora),
+      horas_vuelo: Number(formData.value.horas_vuelo),
+      arranques: Number(formData.value.arranques),
+      vuelos: Number(formData.value.vuelos),
+      fuselaje: Number(formData.value.fuselaje),
+      helice: Number(formData.value.helice),
+      acumulados_fecha_corte: formData.value.acumulados_fecha_corte ? formatDateForApi(formData.value.acumulados_fecha_corte) : null,
       fuel_cap: formData.value.fuel_cap ? parseFloat(formData.value.fuel_cap) : 0,
       water_cap: formData.value.water_cap ? parseFloat(formData.value.water_cap) : 0,
       mixture_cap: formData.value.mixture_cap ? parseFloat(formData.value.mixture_cap) : 0,
@@ -365,6 +486,39 @@ async function handleSubmit() {
 function confirmDeleteAircraft(aircraft: Aircraft) {
   deletingAircraft.value = aircraft
   showDeleteDialog.value = true
+}
+
+function openAccumulatorsDialog(aircraft: Aircraft) {
+  selectedAircraftForAccumulators.value = aircraft
+  showAccumulatorsDialog.value = true
+}
+
+function accumulatorSummary(aircraft: Aircraft) {
+  return [
+    { label: 'Motor Hora', value: aircraft.motor_hora ?? '—' },
+    { label: 'Horas de Vuelo', value: aircraft.horas_vuelo ?? '—' },
+    { label: 'Arranques', value: aircraft.arranques ?? '—' },
+    { label: 'Número de Vuelos', value: aircraft.vuelos ?? '—' },
+    { label: 'Fuselaje', value: aircraft.fuselaje ?? '—' },
+    { label: 'Hélice', value: aircraft.helice ?? '—' },
+  ]
+}
+
+function formatCutoffDate(value?: string | null) {
+  if (!value) return 'Sin definir'
+
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/)
+  return match ? `${match[1]} ${match[2]}` : value
+}
+
+function parseDateOnly(value?: string | null) {
+  if (!value) return null
+
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!match) return null
+
+  const [, year, month, day] = match
+  return new Date(Number(year), Number(month) - 1, Number(day))
 }
 
 async function deleteAircraft() {
