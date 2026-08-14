@@ -105,6 +105,39 @@
       </template>
     </Card>
 
+    <Card class="mt-6">
+      <template #title>
+        <div class="flex items-center gap-2">
+          <i class="pi pi-hashtag text-blue-600"></i>
+          <span class="text-base font-semibold text-slate-700">Código de órdenes de fumigación</span>
+        </div>
+      </template>
+      <template #content>
+        <p class="text-sm text-slate-500 mb-4">
+          Este será el código de la próxima orden y no puede ser menor o igual al máximo histórico.
+        </p>
+        <div class="max-w-sm">
+          <label for="fumigation_order_next_code" class="block text-sm font-medium text-slate-700 mb-2">Próximo código</label>
+          <InputNumber
+            id="fumigation_order_next_code"
+            v-model="fumigationOrderNextCode"
+            :min="1"
+            :useGrouping="false"
+            fluid
+            :invalid="!!fumigationCodeError"
+          />
+          <small v-if="fumigationCodeError" class="text-red-500 block mt-1">{{ fumigationCodeError }}</small>
+        </div>
+        <Button
+          label="Guardar próximo código"
+          icon="pi pi-check"
+          class="mt-4"
+          :loading="savingFumigationCode"
+          @click="saveFumigationCode"
+        />
+      </template>
+    </Card>
+
     <Message
       v-if="successMessage"
       severity="success"
@@ -150,6 +183,9 @@ const errorMessage = ref('')
 const thrushRate = ref<number | null>(null)
 const cessnaRate = ref<number | null>(null)
 const savingFuel = ref(false)
+const fumigationOrderNextCode = ref<number | null>(null)
+const fumigationCodeError = ref('')
+const savingFumigationCode = ref(false)
 
 async function loadSettings() {
   if (!authStore.isAdmin) {
@@ -163,8 +199,28 @@ async function loadSettings() {
 
     thrushRate.value = parseFloat(res.data.data?.fuel_consumption_thrush) || 58
     cessnaRate.value = parseFloat(res.data.data?.fuel_consumption_cessna) || 26
+    const nextCode = Number(res.data.data?.fumigation_order_next_code)
+    fumigationOrderNextCode.value = Number.isInteger(nextCode) && nextCode > 0 ? nextCode : null
   } catch {
     errorMessage.value = 'Error al cargar configuración'
+  }
+}
+
+async function saveFumigationCode() {
+  fumigationCodeError.value = ''
+  successMessage.value = ''
+  if (!fumigationOrderNextCode.value || fumigationOrderNextCode.value < 1) {
+    fumigationCodeError.value = 'Ingresa un entero positivo.'
+    return
+  }
+  savingFumigationCode.value = true
+  try {
+    await settingsApi.update('fumigation_order_next_code', fumigationOrderNextCode.value)
+    successMessage.value = 'Próximo código de orden actualizado correctamente'
+  } catch (e: any) {
+    fumigationCodeError.value = e?.response?.data?.errors?.value?.[0] || e?.response?.data?.message || 'No se pudo actualizar el código.'
+  } finally {
+    savingFumigationCode.value = false
   }
 }
 

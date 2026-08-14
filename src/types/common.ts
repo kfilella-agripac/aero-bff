@@ -11,6 +11,7 @@ export interface Farm {
   sap_code?: string
   created_at: string
   updated_at: string
+  cliente?: Client | null
 }
 
 export interface Pista {
@@ -28,6 +29,8 @@ export interface Sector {
   id: number
   name: string
   zona_id: number
+  sap_code?: string | null
+  zona?: Zona | null
   created_at: string
   updated_at: string
 }

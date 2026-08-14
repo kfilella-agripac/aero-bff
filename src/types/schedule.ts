@@ -4,6 +4,7 @@ import type { Farm, Sector, FincaSector, Zona, Pista } from './common'
 import type { Product } from './product'
 import type { NovedadTipo } from '../api/novedadTipos'
 import type { Novedad } from '../api/novedades'
+import type { FumigationOrder } from './fumigationOrder'
 
 export interface ValidationError {
   field: string
@@ -76,6 +77,7 @@ export interface FlightSchedule {
   finca_id: number
   sector_id?: number | null
   finca_sector_id?: number | null
+  fumigation_order_id?: number | null
   zona_id?: number | null
   hectares?: number
   estimated_tachometer_hours?: number
@@ -104,6 +106,7 @@ export interface FlightSchedule {
   zona?: Zona | null
   fincaSector?: FincaSector | null
   finca_sector?: FincaSector | null
+  fumigation_order?: FumigationOrder | null
   flights?: Flight[]
   sync_requests?: FlightScheduleSync[]
   approvedByUser?: { id: number; name: string; email: string } | null
@@ -130,6 +133,7 @@ export interface CreateScheduleDto {
   aeronave_id: number
   pista_id: number
   finca_id: number
+  fumigation_order_id?: number | null
   sector_id?: number | null
   finca_sector_id?: number | null
   zona_id?: number | null
@@ -146,6 +150,7 @@ export interface UpdateScheduleDto {
   aeronave_id?: number
   pista_id?: number
   finca_id?: number
+  fumigation_order_id?: number | null
   sector_id?: number | null
   finca_sector_id?: number | null
   zona_id?: number | null

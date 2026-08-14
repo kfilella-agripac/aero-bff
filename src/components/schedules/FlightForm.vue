@@ -158,7 +158,7 @@
         class="w-full"
         :loading="loadingStates.farms"
         :invalid="!!errors.finca_id"
-        :disabled="disabled"
+        :disabled="disabled || locationLocked"
         filter
       >
         <template #value="{ value }">
@@ -170,6 +170,17 @@
         </template>
       </Dropdown>
       <small v-if="errors.finca_id" class="text-red-500">{{ errors.finca_id }}</small>
+    </div>
+
+    <div v-if="modelValue.zona_id">
+      <label for="sector" class="block text-sm font-semibold text-slate-700 mb-2">Sector geográfico (Opcional)</label>
+      <Dropdown
+        id="sector" v-model="modelValue.sector_id" :options="sectorOptions"
+        optionLabel="label" optionValue="value" placeholder="Seleccionar sector"
+        class="w-full" showClear filter :invalid="!!errors.sector_id"
+        :disabled="disabled || locationLocked"
+      />
+      <small v-if="errors.sector_id" class="text-red-500">{{ errors.sector_id }}</small>
     </div>
 
     <!-- Finca Sector (optional) -->
@@ -186,7 +197,7 @@
         placeholder="Seleccionar sector"
         class="w-full"
         :loading="loadingStates.sectors"
-        :disabled="disabled"
+        :disabled="disabled || locationLocked"
         showClear
       >
         <template #value="{ value }">
@@ -214,11 +225,13 @@
         id="hectares"
         v-model="modelValue.hectares"
         :min="0"
+        :max="maxHectares"
         placeholder="0.00"
         class="w-full"
         suffix=" has"
         :disabled="disabled"
       />
+      <small v-if="errors.hectares" class="text-red-500 block">{{ errors.hectares }}</small>
       <small class="text-slate-500">
         {{ selectedFincaSector?.has ? `Sector: ${selectedFincaSector.has} has` : selectedFarm?.has ? `Finca: ${selectedFarm.has} has` : '' }}
       </small>
@@ -258,7 +271,7 @@
         placeholder="Seleccionar zona"
         class="w-full"
         :loading="loadingStates.zonas"
-        :disabled="disabled"
+        :disabled="disabled || locationLocked"
         showClear
       >
         <template #value="{ value }">
@@ -287,7 +300,7 @@
     </div>
 
     <!-- Products and Doses -->
-    <div v-if="!isEditMode" class="mt-6 border-t border-slate-200 pt-6">
+    <div v-if="!isEditMode && !hideProducts" class="mt-6 border-t border-slate-200 pt-6">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
           <i class="pi pi-box text-blue-600"></i>
@@ -423,12 +436,16 @@ const props = defineProps<{
   farmOptions: any[]
   fincaSectorOptions: any[]
   zonaOptions: any[]
+  sectorOptions?: any[]
   productsOptions: any[]
   selectedAircraft: any
   selectedFarm: any
   selectedFincaSector: any
   validationSummary: any
   loadingStates: any
+  locationLocked?: boolean
+  hideProducts?: boolean
+  maxHectares?: number
 }>()
 
 defineEmits(['submit', 'aircraft-change'])
