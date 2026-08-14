@@ -25,10 +25,13 @@
         <span>Este vuelo ya ha sido aprobado y está bloqueado. Para editarlo, debe solicitar un desbloqueo al administrador.</span>
       </div>
     </Message>
+    <Message v-if="isOrderLinked" severity="info" class="mb-4" :closable="false">
+      Esta planificación está vinculada a la orden {{ fumigationOrder?.code || schedule?.fumigation_order?.code }}. La ubicación y los productos se administran desde la orden.
+    </Message>
 
     <div v-if="isEditMode">
       <TabView>
-        <TabPanel header="Detalles del Vuelo">
+        <TabPanel value="details" header="Detalles del Vuelo">
           <div class="pt-4">
             <FlightForm 
               v-model="formData" 
@@ -41,18 +44,22 @@
               :farm-options="farmOptions"
               :finca-sector-options="fincaSectorOptions"
               :zona-options="zonaOptions"
+              :sector-options="sectorOptions"
               :products-options="productOptions"
               :selected-aircraft="selectedAircraft"
               :selected-farm="selectedFarm"
               :selected-finca-sector="selectedFincaSector"
               :validation-summary="validationSummary"
               :loading-states="loadingStates"
+              :location-locked="isOrderLinked"
+              :hide-products="isOrderLinked"
+              :max-hectares="fumigationOrder ? Number(fumigationOrder.planning_summary.remaining_hectares) : undefined"
               @aircraft-change="onAircraftChange"
               @submit="handleSubmit"
             />
           </div>
         </TabPanel>
-        <TabPanel header="Documentos">
+        <TabPanel value="documents" header="Documentos">
           <div class="pt-4">
             <DocumentUploader
               :documentable-type="documentableType"
@@ -63,7 +70,7 @@
             />
           </div>
         </TabPanel>
-        <TabPanel header="Productos">
+        <TabPanel value="products" header="Productos">
           <div class="pt-4">
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -77,7 +84,7 @@
                 size="small" 
                 outlined 
                 @click="addProduct"
-                :disabled="isLocked"
+                :disabled="isLocked || isOrderLinked"
               />
             </div>
 
@@ -99,7 +106,7 @@
                   rounded 
                   class="absolute top-2 right-2" 
                   @click="removeProduct(index)"
-                  :disabled="isLocked"
+                  :disabled="isLocked || isOrderLinked"
                 />
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 pr-10">
@@ -113,7 +120,7 @@
                       placeholder="Seleccionar..."
                       class="w-full min-w-0"
                       filter
-                      :disabled="isLocked"
+                      :disabled="isLocked || isOrderLinked"
                     />
                   </div>
                   <div class="min-w-0">
@@ -127,7 +134,7 @@
                       inputClass="w-full min-w-0"
                       fluid
                       @input="(e: InputNumberInputEvent) => updateProductQuantity(index, 'dose', e.value)"
-                      :disabled="isLocked"
+                      :disabled="isLocked || isOrderLinked"
                     />
                   </div>
                   <div class="min-w-0">
@@ -172,12 +179,16 @@
         :farm-options="farmOptions"
         :finca-sector-options="fincaSectorOptions"
         :zona-options="zonaOptions"
+        :sector-options="sectorOptions"
         :products-options="productOptions"
         :selected-aircraft="selectedAircraft"
         :selected-farm="selectedFarm"
         :selected-finca-sector="selectedFincaSector"
         :validation-summary="validationSummary"
         :loading-states="loadingStates"
+        :location-locked="isOrderLinked"
+        :hide-products="isOrderLinked"
+        :max-hectares="fumigationOrder ? Number(fumigationOrder.planning_summary.remaining_hectares) : undefined"
         @aircraft-change="onAircraftChange"
         @submit="handleSubmit"
       />
@@ -222,6 +233,7 @@ import { schedulesApi } from '@/api/schedules'
 import { zonaApi } from '@/api/zonas'
 import { productsApi } from '@/api/products'
 import { fincaSectorsApi } from '@/api/fincaSectors'
+import { sectorsApi } from '@/api/sectors'
 import { format } from 'date-fns'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
@@ -238,10 +250,13 @@ import type { Aircraft } from '@/types/aircraft'
 import type { Pilot } from '@/types/pilot'
 import type { FlightSchedule } from '@/types/schedule'
 import type { Product } from '@/types/product'
+import type { FumigationOrder } from '@/types/fumigationOrder'
+import { normalizeLaravelErrors, parseLocalDate } from '@/utils/fumigationOrders'
 
 const props = defineProps<{
   visible: boolean
   schedule?: FlightSchedule
+  fumigationOrder?: FumigationOrder
 }>()
 
 const emit = defineEmits<{
@@ -260,6 +275,7 @@ const visible = computed({
 })
 
 const isEditMode = computed(() => !!props.schedule)
+const isOrderLinked = computed(() => !!props.fumigationOrder || !!props.schedule?.fumigation_order_id)
 const isLocked = computed(() => props.schedule?.approval_status === 'approved' || props.schedule?.approval_status === 'synced' || !!props.schedule?.is_blocked)
 
 const documentableType = 'flight_schedule'
@@ -278,6 +294,7 @@ const formData = ref({
   pista_id: null as number | null,
   finca_id: null as number | null,
   zona_id: null as number | null,
+  sector_id: null as number | null,
   finca_sector_id: null as number | null,
   hectares: null as number | null,
   estimated_tachometer_hours: 0 as number,
@@ -381,6 +398,11 @@ const zonasQuery = useQuery({
   staleTime: 0,
 })
 
+const sectorsQuery = useQuery({
+  queryKey: ['sectors'],
+  queryFn: async () => (await sectorsApi.getAll()).data,
+})
+
 const fincaSectorsQuery = useQuery({
   queryKey: ['fincaSectors', () => formData.value.finca_id],
   queryFn: async () => {
@@ -474,6 +496,13 @@ const zonaOptions = computed(() => {
   return zonasQuery.data.value.map((z: any) => ({ value: z.id, label: z.name }))
 })
 
+const sectorOptions = computed(() => {
+  if (!sectorsQuery.data.value) return []
+  return sectorsQuery.data.value
+    .filter((sector) => !formData.value.zona_id || sector.zona_id === formData.value.zona_id)
+    .map((sector) => ({ value: sector.id, label: sector.name }))
+})
+
 // Logic
 watch(() => formData.value.finca_id, (newFincaId) => {
   if (isInternalChange.value) return
@@ -495,6 +524,7 @@ const validationSummary = computed(() => {
   if (!formData.value.scheduled_date) errs.push('La fecha de vuelo es requerida')
   if (!formData.value.pista_id) errs.push('La pista es requerida')
   if (!formData.value.finca_id) errs.push('La finca es requerida')
+  if (props.fumigationOrder && (!formData.value.hectares || formData.value.hectares > Number(props.fumigationOrder.planning_summary.remaining_hectares))) errs.push('Las hectáreas deben estar dentro del saldo de la orden')
   return { canCreate: errs.length === 0, errors: errs }
 })
 
@@ -518,6 +548,7 @@ const createMutation = useMutation({
                   error.response?.data?.message || 
                   'Error al crear el horario de vuelo'
     
+    errors.value = normalizeLaravelErrors(error)
     // Check for pilot tachometer limit errors
     if (error.response?.status === 422 && error.response.data.errors?.piloto_id) {
       message = error.response.data.errors.piloto_id[0]
@@ -546,6 +577,7 @@ const updateMutation = useMutation({
                   error.response?.data?.message || 
                   'Error al actualizar el horario de vuelo'
 
+    errors.value = normalizeLaravelErrors(error)
     // Check for pilot tachometer limit errors
     if (error.response?.status === 422 && error.response.data.errors?.piloto_id) {
       message = error.response.data.errors.piloto_id[0]
@@ -565,7 +597,7 @@ async function handleSubmit() {
   if (!validationSummary.value.canCreate || isLocked.value) return
   isSubmitting.value = true
   try {
-    const payload = {
+    const payload: Record<string, any> = {
       scheduled_date: format(formData.value.scheduled_date!, 'yyyy-MM-dd'),
       code: formData.value.code || undefined,
       piloto_id: formData.value.piloto_id,
@@ -573,18 +605,22 @@ async function handleSubmit() {
       pista_id: formData.value.pista_id,
       finca_id: formData.value.finca_id,
       zona_id: formData.value.zona_id || undefined,
+      sector_id: formData.value.sector_id || undefined,
       finca_sector_id: formData.value.finca_sector_id || undefined,
       hectares: formData.value.hectares || undefined,
       estimated_tachometer_hours: formData.value.estimated_tachometer_hours || 0,
       notes: formData.value.notes || undefined,
-      products: formData.value.products
+      fumigation_order_id: props.fumigationOrder?.id ?? props.schedule?.fumigation_order_id ?? undefined,
+    }
+    if (!isOrderLinked.value) {
+      payload.products = formData.value.products
         .filter(p => p.product_id !== null)
         .map(p => ({
           product_id: p.product_id as number,
           dose: p.dose,
           hectares: p.hectares,
           quantity: p.quantity,
-        })),
+        }))
     }
     if (isEditMode.value && props.schedule) {
       await updateMutation.mutateAsync({ id: props.schedule.id, data: payload })
@@ -604,7 +640,7 @@ function closeDialog() {
 function resetForm() {
   formData.value = {
     scheduled_date: null, code: '', piloto_id: null, aeronave_id: null,
-    pista_id: null, finca_id: null, zona_id: null, finca_sector_id: null,
+    pista_id: null, finca_id: null, zona_id: null, sector_id: null, finca_sector_id: null,
     hectares: null, estimated_tachometer_hours: 0, notes: '', products: [],
   }
   errors.value = {}
@@ -617,6 +653,8 @@ watch(visible, async (newValue) => {
     documents.value = []
   } else if (props.schedule) {
     await populateFormForEdit()
+  } else if (props.fumigationOrder) {
+    populateFormForOrder()
   }
 })
 
@@ -639,6 +677,7 @@ async function populateFormForEdit() {
     pista_id: props.schedule.pista_id,
     finca_id: props.schedule.finca_id,
     zona_id: props.schedule.zona_id || null,
+    sector_id: props.schedule.sector_id || null,
     finca_sector_id: props.schedule.finca_sector_id || null,
     hectares: props.schedule.hectares || null,
     estimated_tachometer_hours: props.schedule.estimated_tachometer_hours || 0,
@@ -650,6 +689,19 @@ async function populateFormForEdit() {
       quantity: p.pivot.quantity,
     })) || [],
   }
+  setTimeout(() => { isInternalChange.value = false }, 0)
+}
+
+function populateFormForOrder() {
+  if (!props.fumigationOrder) return
+  isInternalChange.value = true
+  formData.value.scheduled_date = parseLocalDate(props.fumigationOrder.application_date)
+  formData.value.finca_id = props.fumigationOrder.finca_id
+  formData.value.zona_id = props.fumigationOrder.zona_id
+  formData.value.sector_id = props.fumigationOrder.sector_id || null
+  formData.value.finca_sector_id = props.fumigationOrder.finca_sector_id || null
+  formData.value.hectares = Number(props.fumigationOrder.planning_summary.remaining_hectares)
+  formData.value.products = []
   setTimeout(() => { isInternalChange.value = false }, 0)
 }
 </script>

@@ -1,6 +1,6 @@
 // API-related types
 
-export type UserRole = 'piloto' | 'mecanico' | 'admin'
+export type UserRole = 'piloto' | 'mecanico' | 'admin' | 'jefe_plataforma' | 'jefe_pista'
 
 export interface ApiError {
   message: string

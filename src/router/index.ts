@@ -159,6 +159,30 @@ const router = createRouter({
           meta: { requiresStaff: true },
         },
         {
+          path: 'fumigation-orders',
+          name: 'fumigation-orders',
+          component: () => import('@/views/fumigationOrders/FumigationOrdersListView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
+          path: 'fumigation-orders/new',
+          name: 'fumigation-orders-new',
+          component: () => import('@/views/fumigationOrders/FumigationOrderFormView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
+          path: 'fumigation-orders/:id',
+          name: 'fumigation-orders-detail',
+          component: () => import('@/views/fumigationOrders/FumigationOrderDetailView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
+          path: 'fumigation-orders/:id/edit',
+          name: 'fumigation-orders-edit',
+          component: () => import('@/views/fumigationOrders/FumigationOrderFormView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
           path: 'reports',
           name: 'reports',
           component: () => import('@/views/reports/ReportsLayoutView.vue'),
