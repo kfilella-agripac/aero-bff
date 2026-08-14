@@ -13,10 +13,10 @@ docker compose up --build
 
 > Clona los repos en el **filesystem de WSL** (no en `/mnt/c/...`) para un buen rendimiento de los bind mounts.
 
-- Frontend: http://localhost:5173 (dev server con hot-reload)
-- Preview de producción (nginx): http://localhost:8081
-- API: http://localhost:8001/api (variable `VITE_API_BASE_URL`)
-- Mailpit: http://localhost:8026
+- Frontend: http://localhost:5173 o **http://local.aero.front** (dev server con hot-reload; requiere `make hosts` en aero-back)
+- Preview de producción (nginx): http://localhost:8081 o http://local.aero.preview
+- API: relativa (`VITE_API_BASE_URL=/api`): el dev server proxya `/api` al backend y el gateway `local.aero.front` también — funciona con o sin hostnames
+- Mailpit: http://localhost:8026 o http://local.aero.mail
 
 ## Detalles
 

@@ -14,7 +14,8 @@ export default defineConfig({
     port: 5173,
     host: true, // Recommended: Expose the server to the local network
     allowedHosts: [
-      'kfilella-frontend.sape-tunel.org'
+      'kfilella-frontend.sape-tunel.org',
+      'local.aero.front'
     ],
     // Polling: necesario para que el hot-reload funcione con bind mounts
     // de Docker Desktop en WSL2 (inotify no se propaga de forma confiable).
