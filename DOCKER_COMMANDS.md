@@ -18,7 +18,7 @@ make help            # lista todos los objetivos
 | `make build` | Build de producción dentro del contenedor (genera `/app/dist`) |
 | `make lint` | ESLint |
 | `make typecheck` | Verificación de tipos (`vue-tsc --noEmit`) |
-| `make shell` | Terminal `sh` dentro del contenedor frontend |
+| `make shell` / `make sh` | Terminal `sh` dentro del contenedor frontend |
 | `make logs` | Logs del dev server |
 | `make preview` | Regenera la imagen nginx (preview en http://localhost:8081) |
 
