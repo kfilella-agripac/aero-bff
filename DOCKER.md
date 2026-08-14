@@ -6,9 +6,12 @@ El frontend se ejecuta en el stack de Docker de **Aero-Back** (el `compose.yaml`
 
 ```bash
 # Desde aero-back (con este repo clonado como ../aero-front)
+git checkout docker          # si aún no estás en la rama docker (o ya mergeada en main)
 cd ../aero-back
 docker compose up --build
 ```
+
+> Clona los repos en el **filesystem de WSL** (no en `/mnt/c/...`) para un buen rendimiento de los bind mounts.
 
 - Frontend: http://localhost:5173 (dev server con hot-reload)
 - Preview de producción (nginx): http://localhost:8081
