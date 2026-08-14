@@ -41,4 +41,4 @@ npm install
 npm run dev   # requiere la API en http://localhost:8000 → ajusta VITE_API_BASE_URL
 ```
 
-Guía completa del stack: [`aero-back/DOCKER.md`](../aero-back/DOCKER.md).
+Guía completa del stack: [`aero-back/DOCKER.md`](../aero-back/DOCKER.md). · **Guía rápida de comandos de desarrollo: [DOCKER_COMMANDS.md](./DOCKER_COMMANDS.md)** — incluye atajos con `make lint`, `make build`, `make preview` y alias.
