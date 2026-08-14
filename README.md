@@ -2,6 +2,20 @@
 
 Vue 3 + TypeScript + PrimeVue frontend for the Flight Scheduling System.
 
+## Docker (desarrollo)
+
+La forma recomendada de levantar el frontend es a través del stack de Docker de `aero-back` (requiere clonar ambos repositorios como carpetas hermanas):
+
+```bash
+cd ../aero-back
+docker compose up --build
+```
+
+- Frontend: http://localhost:5173 (hot-reload con polling para WSL2)
+- API: http://localhost:8001/api
+
+Guía completa: [`DOCKER.md`](./DOCKER.md) y [`aero-back/DOCKER.md`](../aero-back/DOCKER.md).
+
 ## Technology Stack
 
 - **Framework**: Vue 3.5.13 (Composition API)

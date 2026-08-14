@@ -25,6 +25,7 @@
 - `docs/`: Historical development logs and technical notes.
 
 ## Building and Running
+- **Docker (recomendado):** a través del stack de `aero-back` — `docker compose up --build` (frontend en :5173, API en :8001). Ver `DOCKER.md`.
 - **Development**: `npm run dev` (Starts Vite dev server on port 5173).
 - **Production Build**: `npm run build` (Outputs to `dist/`).
 - **Preview Build**: `npm run preview` (Serves the production build locally).
