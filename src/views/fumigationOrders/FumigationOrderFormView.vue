@@ -223,15 +223,19 @@ const productList = computed<Product[]>(() => {
 })
 const productOptions = computed(() => productList.value.map(p => ({ value: p.id, label: `${p.name} (${p.unit})` })))
 
-watch(order, value => {
-  if (!value || hydrated.value) return
-  if (!canMutateOrder(value, authStore.user)) {
-    toast.add({ severity: 'warn', summary: 'Sin permisos', detail: 'Solo el autor o un administrador pueden editar esta orden.', life: 5000 })
-    router.replace({ name: 'fumigation-orders-detail', params: { id: value.id } })
-    return
-  }
-  hydrate(value)
-})
+watch(
+  order,
+  value => {
+    if (!value || hydrated.value) return
+    if (!canMutateOrder(value, authStore.user)) {
+      toast.add({ severity: 'warn', summary: 'Sin permisos', detail: 'Solo el autor o un administrador pueden editar esta orden.', life: 5000 })
+      router.replace({ name: 'fumigation-orders-detail', params: { id: value.id } })
+      return
+    }
+    hydrate(value)
+  },
+  { immediate: true },
+)
 watch(() => form.finca_id, (value, previous) => {
   if (hydrated.value || value === previous) return
   form.finca_sector_id = null
@@ -314,6 +318,7 @@ async function submit() {
     const saved = isEdit.value
       ? (await fumigationOrdersApi.update(orderId.value, payload)).data
       : (await fumigationOrdersApi.create(payload)).data
+    queryClient.setQueryData(['fumigation-order', saved.id], saved)
     await queryClient.invalidateQueries({ queryKey: ['fumigation-orders'] })
     toast.add({ severity: 'success', summary: 'Éxito', detail: isEdit.value ? 'Orden actualizada correctamente.' : 'Orden creada correctamente.', life: 3000 })
     router.push({ name: 'fumigation-orders-detail', params: { id: saved.id } })
