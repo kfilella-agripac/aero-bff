@@ -20,9 +20,6 @@
       <TabPanel value="5" header="Cumplimiento Pistas">
         <PistaPlanningReport />
       </TabPanel>
-      <TabPanel value="6" header="Consumo de Combustible">
-        <FuelConsumptionReports />
-      </TabPanel>
       <TabPanel value="7" header="Saltos Tacómetro">
         <TachometerJumpsReport />
       </TabPanel>
@@ -39,7 +36,6 @@ import PilotReports from './PilotReportsView.vue'
 import OperationsReports from './OperationsReportsView.vue'
 import PlanningReport from './PlanningReportView.vue'
 import PistaPlanningReport from './PistaPlanningReport.vue'
-import FuelConsumptionReports from './FuelConsumptionReportsView.vue'
 import TachometerJumpsReport from './TachometerJumpsReport.vue'
 </script>
 

@@ -143,7 +143,7 @@ const candidates = computed<FlightSchedule[]>(() => {
     && !s.flights?.length && !s.prevuelo_cessna && !s.prevuelo_thrush && !s.vuelo_dia)
 })
 const candidateOptions = computed(() => candidates.value.map(s => ({ value: s.id, label: `${dateOnly(s.scheduled_date)} · ${s.code || `Planificación ${s.id}`} · ${s.finca?.name || 'Sin finca'} · ${s.hectares || 0} ha` })))
-function mixtureLabel(value: MixtureType) { return ({ suspension: 'Suspensión', emulsion: 'Emulsión', water: 'Agua' })[value] }
+function mixtureLabel(value: MixtureType) { return ({ suspension: 'Suspensión', emulsion: 'Emulsión', water: 'Agua', foliar: 'Foliar' })[value] }
 function canUnlink(schedule: FlightSchedule) { return schedule.approval_status === 'pending' && !schedule.flights?.length && !schedule.prevuelo_cessna && !schedule.prevuelo_thrush }
 function openLinkDialog() { linkForm.schedule_id = null; linkForm.hectares = null; linkErrors.value = {}; showLinkDialog.value = true }
 function selectCandidate() { const selected = candidates.value.find(s => s.id === linkForm.schedule_id); linkForm.hectares = Math.min(Number(selected?.hectares || 0), summary.value.remaining_hectares) || summary.value.remaining_hectares }

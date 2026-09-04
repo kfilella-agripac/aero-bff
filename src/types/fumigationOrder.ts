@@ -2,7 +2,7 @@ import type { Client, Farm, FincaSector, Sector, User, Zona } from './common'
 import type { FlightSchedule } from './schedule'
 import type { Product } from './product'
 
-export type MixtureType = 'suspension' | 'emulsion' | 'water'
+export type MixtureType = 'suspension' | 'emulsion' | 'water' | 'foliar'
 export type PlanningStatus = 'unplanned' | 'partially_scheduled' | 'fully_scheduled'
 
 export interface PlanningSummary {

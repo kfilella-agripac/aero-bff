@@ -57,6 +57,30 @@ const router = createRouter({
           meta: { requiresStaff: true },
         },
         {
+          path: 'fuel-controls',
+          name: 'fuel-controls',
+          component: () => import('@/views/fuelControls/FuelControlsListView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
+          path: 'fuel-controls/new',
+          name: 'fuel-controls-new',
+          component: () => import('@/views/fuelControls/FuelControlFormView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
+          path: 'fuel-controls/:id',
+          name: 'fuel-controls-detail',
+          component: () => import('@/views/fuelControls/FuelControlDetailView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
+          path: 'fuel-controls/:id/edit',
+          name: 'fuel-controls-edit',
+          component: () => import('@/views/fuelControls/FuelControlFormView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
           path: 'documents',
           name: 'documents',
           component: () => import('@/views/documents/DocumentsView.vue'),
