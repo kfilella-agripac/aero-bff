@@ -48,12 +48,22 @@
               <tr v-for="(entry, index) in form.entries" :key="entryKeys[index]" :class="{ 'bg-amber-50': calculation(index).mismatch }">
                 <td class="cell font-bold">{{ index + 1 }}</td>
                 <td class="cell">
-                  <Select v-model="entry.flight_id" :options="flightOptions(entry.flight_id)" optionLabel="label" optionValue="value" showClear class="w-full" :disabled="!canLoadFlights" />
+                  <Select
+                    v-model="entry.flight_id"
+                    :options="flightOptions(entry.flight_id)"
+                    optionLabel="label"
+                    optionValue="value"
+                    showClear
+                    class="w-full"
+                    :disabled="!canLoadFlights"
+                    :loading="flightsQuery.isFetching.value"
+                    @update:modelValue="selectFlight(entry, $event)"
+                  />
                   <FieldError :value="entryError(index, 'flight_id')" />
                 </td>
                 <td class="cell"><InputText v-model="entry.departure_time" type="time" class="w-full" /><FieldError :value="entryError(index, 'departure_time')" /></td>
-                <td class="cell"><InputText v-model="entry.arrival_time" type="time" class="w-full" /><FieldError :value="entryError(index, 'arrival_time')" /></td>
-                <td class="cell"><InputNumber v-model="entry.load_wait_minutes" :min="0" fluid /><FieldError :value="entryError(index, 'load_wait_minutes')" /></td>
+                <td class="cell"><InputText v-model="entry.arrival_time" type="time" class="w-full" @change="recalculateTimesFrom(index + 1)" /><FieldError :value="entryError(index, 'arrival_time')" /></td>
+                <td class="cell"><InputNumber v-model="entry.load_wait_minutes" :min="0" fluid @update:modelValue="updateWait(index, $event)" /><FieldError :value="entryError(index, 'load_wait_minutes')" /></td>
                 <td class="cell"><InputNumber v-model="entry.remaining_gallons" :min="0" :maxFractionDigits="2" fluid /><FieldError :value="entryError(index, 'remaining_gallons')" /></td>
                 <td class="cell"><InputNumber v-model="entry.supplied_gallons" :min="0" :maxFractionDigits="2" fluid /><FieldError :value="entryError(index, 'supplied_gallons')" /></td>
                 <td class="cell font-semibold">{{ decimal(calculation(index).available) }}</td>
@@ -114,8 +124,8 @@ import { aircraftApi } from '@/api/aircraft'
 import { pistasApi } from '@/api/pistas'
 import { pilotsApi } from '@/api/pilots'
 import { mecanicoApi } from '@/api/mecanico'
-import { emptyFuelEntry, entryCalculation, fuelControlTotals, normalizeFuelErrors } from '@/utils/fuelControls'
-import type { FuelControlPayload, FuelControlReport } from '@/types/fuelControl'
+import { emptyFuelEntry, entryCalculation, fuelControlTotals, normalizeFuelErrors, recalculateFuelTimes } from '@/utils/fuelControls'
+import type { FuelControlEntry, FuelControlPayload, FuelControlReport } from '@/types/fuelControl'
 import SignaturePadField from '@/components/fumigationOrders/SignaturePadField.vue'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
@@ -157,7 +167,11 @@ const form = reactive<FuelControlPayload>({
   fuel_type: 'avgas', tachometer_start: null, tachometer_end: null, closing_remaining_gallons: null, entries: [emptyFuelEntry()],
 })
 
-const reportQuery = useQuery({ queryKey: ['fuel-control', reportId], enabled: isEdit, queryFn: async () => (await fuelControlsApi.getById(reportId.value)).data })
+const reportQuery = useQuery({
+  queryKey: computed(() => ['fuel-control', reportId.value]),
+  enabled: isEdit,
+  queryFn: async () => (await fuelControlsApi.getById(reportId.value)).data,
+})
 const report = computed(() => reportQuery.data.value)
 const aircraftQuery = useQuery({ queryKey: ['aircraft-fuel-options'], queryFn: async () => (await aircraftApi.getAll()).data })
 const runwayQuery = useQuery({ queryKey: ['runway-fuel-options'], queryFn: async () => (await pistasApi.getActive()).data })
@@ -168,18 +182,29 @@ const runwayOptions = computed(() => (runwayQuery.data.value || []).map(x => ({ 
 const pilotOptions = computed(() => (pilotQuery.data.value || []).map(x => ({ value: x.id, label: x.name })))
 const mechanicOptions = computed(() => (mechanicQuery.data.value || []).map(x => ({ value: x.id, label: x.name })))
 const fuelTypes = [{ value: 'avgas', label: 'AVGas' }, { value: 'jp1', label: 'JP1' }]
-const canLoadFlights = computed(() => !!form.report_date && !!form.aeronave_id && !!form.pista_id && !!form.piloto_id)
+const canLoadFlights = computed(() => !!form.report_date && !!form.aeronave_id && !!form.pista_id)
 const flightsQuery = useQuery({
-  queryKey: ['eligible-fuel-flights', computed(() => [form.report_date, form.aeronave_id, form.pista_id, form.piloto_id, reportId.value])],
+  queryKey: computed(() => ['eligible-fuel-flights', form.report_date, form.aeronave_id, form.pista_id, reportId.value]),
   enabled: canLoadFlights,
   queryFn: async () => (await fuelControlsApi.eligibleFlights({
-    report_date: form.report_date, aeronave_id: form.aeronave_id!, pista_id: form.pista_id!, piloto_id: form.piloto_id!,
+    report_date: form.report_date, aeronave_id: form.aeronave_id!, pista_id: form.pista_id!,
     report_id: isEdit.value ? reportId.value : undefined,
   })).data,
 })
 const totals = computed(() => fuelControlTotals(form))
 
 watch(report, value => { if (value && !hydrated.value) hydrate(value) }, { immediate: true })
+watch(() => [form.report_date, form.aeronave_id, form.pista_id] as const, (filters, previousFilters) => {
+  if (hydrated.value || !previousFilters || filters.every((value, index) => value === previousFilters[index])) return
+
+  form.entries.forEach(entry => {
+    if (entry.flight_id) {
+      entry.flight_id = null
+      entry.departure_time = ''
+      entry.arrival_time = ''
+    }
+  })
+})
 watch(() => form.aeronave_id, (id, old) => {
   if (!id || id === old || hydrated.value) return
   const aircraft = aircraftQuery.data.value?.find(x => x.id === id)
@@ -191,6 +216,7 @@ watch(() => form.aeronave_id, (id, old) => {
 })
 
 function hydrate(value: FuelControlReport) {
+  hydrated.value = true
   form.report_date = value.report_date.slice(0, 10)
   form.aeronave_id = value.aeronave_id; form.pista_id = value.pista_id; form.piloto_id = value.piloto_id; form.mecanico_id = value.mecanico_id
   form.fuel_type = value.fuel_type; form.tachometer_start = Number(value.tachometer_start); form.tachometer_end = Number(value.tachometer_end)
@@ -201,21 +227,44 @@ function hydrate(value: FuelControlReport) {
     supplied_gallons: Number(entry.supplied_gallons), consumed_gallons: Number(entry.consumed_gallons),
   }))
   entryKeys.value = form.entries.map(() => nextKey++)
-  hydrated.value = true
   setTimeout(() => { hydrated.value = false }, 0)
 }
 function calculation(index: number) { return entryCalculation(form.entries, index, form.closing_remaining_gallons) }
 function addEntry() { form.entries.push(emptyFuelEntry()); entryKeys.value.push(nextKey++) }
-function removeEntry(index: number) { form.entries.splice(index, 1); entryKeys.value.splice(index, 1) }
+function removeEntry(index: number) { form.entries.splice(index, 1); entryKeys.value.splice(index, 1); recalculateTimesFrom(index) }
 function move(index: number, delta: number) {
   const target = index + delta
   if (target < 0 || target >= form.entries.length) return
   const entry = form.entries.splice(index, 1)[0]; form.entries.splice(target, 0, entry)
   const key = entryKeys.value.splice(index, 1)[0]; entryKeys.value.splice(target, 0, key)
+  recalculateTimesFrom(Math.min(index, target))
 }
 function flightOptions(current: number | null) {
   const selectedElsewhere = new Set(form.entries.map(x => x.flight_id).filter(id => id && id !== current))
-  return (flightsQuery.data.value || []).filter(x => !selectedElsewhere.has(x.id)).map(x => ({ value: x.id, label: 'Vuelo ' + x.flight_number + ' · TAC ' + x.tacometro_salida + '–' + x.tacometro_llegada }))
+  return (flightsQuery.data.value || []).filter(x => !selectedElsewhere.has(x.id)).map(x => ({
+    value: x.id,
+    label: 'Vuelo ' + x.flight_number
+      + (x.departure_time && x.arrival_time ? ' · ' + x.departure_time + '–' + x.arrival_time : '')
+      + ' · TAC ' + x.tacometro_salida + '–' + x.tacometro_llegada,
+  }))
+}
+function selectFlight(entry: FuelControlEntry, flightId: number | null) {
+  entry.flight_id = flightId
+  if (!flightId) return
+
+  const flight = flightsQuery.data.value?.find(candidate => candidate.id === flightId)
+  if (!flight) return
+  if (flight.departure_time) entry.departure_time = flight.departure_time
+  if (flight.arrival_time) entry.arrival_time = flight.arrival_time
+  const index = form.entries.indexOf(entry)
+  recalculateTimesFrom(index)
+}
+function updateWait(index: number, value: number | null) {
+  form.entries[index].load_wait_minutes = Number(value || 0)
+  recalculateTimesFrom(index)
+}
+function recalculateTimesFrom(index: number) {
+  recalculateFuelTimes(form.entries, index, flightsQuery.data.value || [])
 }
 function entryError(index: number, field: string) { return errors.value['entries.' + index + '.' + field] }
 function decimal(value: unknown) { return Number(value || 0).toFixed(2) }
@@ -250,12 +299,19 @@ async function persist() {
       ...form, entries: form.entries.map(entry => ({ ...entry })),
       mechanic_signature: mechanicSignature.value, pilot_signature: pilotSignature.value,
       remove_mechanic_signature: removeMechanicSignature.value, remove_pilot_signature: removePilotSignature.value,
+      expected_revision: isEdit.value ? report.value?.content_revision : undefined,
     }
     const response = isEdit.value ? await fuelControlsApi.update(reportId.value, payload) : await fuelControlsApi.create(payload)
+    queryClient.setQueryData(['fuel-control', response.data.id], response.data)
     await queryClient.invalidateQueries({ queryKey: ['fuel-controls'] })
+    await queryClient.invalidateQueries({ queryKey: ['eligible-fuel-flights'] })
     toast.add({ severity: 'success', summary: 'Guardado', detail: 'El control de combustible fue guardado.', life: 3000 })
-    router.push({ name: 'fuel-controls-detail', params: { id: response.data.id } })
+    await router.push({ name: 'fuel-controls-detail', params: { id: response.data.id } })
   } catch (error: any) {
+    if (error?.response?.status === 409 && error?.response?.data?.code === 'FUEL_CONTROL_STALE') {
+      globalError.value = 'Otro usuario modificó este control. Recargue la página antes de volver a guardar.'
+      return
+    }
     errors.value = normalizeFuelErrors(error)
     globalError.value = error?.response?.data?.message || 'No se pudo guardar el control. Revise los datos.'
   } finally { saving.value = false }

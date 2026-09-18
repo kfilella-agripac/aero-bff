@@ -10,6 +10,9 @@ export interface EligibleFuelFlight {
   flight_number: number
   tacometro_salida: number
   tacometro_llegada: number
+  duration: number | null
+  departure_time: string | null
+  arrival_time: string | null
 }
 export interface FuelControlEntry {
   id?: number
@@ -56,6 +59,7 @@ export interface FuelControlReport {
   mechanic_signature_by?: FuelControlParty | null
   pilot_signature_by?: FuelControlParty | null
   modified_after_signature: boolean
+  content_revision: number
   deleted_at: string | null
   entries: FuelControlEntry[]
   totals: FuelControlTotals
@@ -83,6 +87,7 @@ export interface FuelControlPayload {
   pilot_signature?: string
   remove_mechanic_signature?: boolean
   remove_pilot_signature?: boolean
+  expected_revision?: number
 }
 export interface FuelControlFilters {
   page?: number

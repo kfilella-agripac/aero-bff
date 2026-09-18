@@ -98,7 +98,11 @@ const router = useRouter()
 const toast = useToast()
 const id = computed(() => Number(route.params.id))
 const downloading = ref(false)
-const query = useQuery({ queryKey: ['fuel-control', id], queryFn: async () => (await fuelControlsApi.getById(id.value)).data })
+const query = useQuery({
+  queryKey: computed(() => ['fuel-control', id.value]),
+  queryFn: async () => (await fuelControlsApi.getById(id.value)).data,
+  staleTime: 0,
+})
 const report = computed(() => query.data.value)
 function decimal(value: unknown) { return Number(value || 0).toFixed(2) }
 function signed(value: unknown) { const number = Number(value || 0); return (number > 0 ? '+' : '') + decimal(number) }
