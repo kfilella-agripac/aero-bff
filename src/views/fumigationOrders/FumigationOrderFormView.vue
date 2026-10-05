@@ -194,7 +194,7 @@ const form = reactive({
 })
 
 const mixtureTypes = [
-  { value: 'suspension', label: 'Suspensión' }, { value: 'emulsion', label: 'Emulsión' }, { value: 'water', label: 'Agua' },
+  { value: 'suspension', label: 'Suspensión' }, { value: 'emulsion', label: 'Emulsión' }, { value: 'water', label: 'Agua' }, { value: 'foliar', label: 'Foliar' },
 ]
 
 const orderQuery = useQuery({
