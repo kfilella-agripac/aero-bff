@@ -236,7 +236,7 @@ const schedule = computed<Record<string, unknown> | null>(() => {
 const reports = computed(() => responseData.value?.vuelos_dia ?? [])
 
 const recordRows: RecordRow[] = [
-  { label: 'Hora', previous: 'hora_anterior', day: 'hora_dia', final: 'hora_final', integer: true },
+  { label: 'Ciclo (Ct\'Disk)', previous: 'hora_anterior', day: 'hora_dia', final: 'hora_final', integer: true },
   { label: 'Horas', previous: 'horas_anterior', day: 'horas_dia', final: 'horas_final' },
   { label: 'Arranques', previous: 'arranques_anterior', day: 'arranques_dia', final: 'arranques_final', integer: true },
   { label: 'Vuelos', previous: 'vuelos_anterior', day: 'vuelos_dia', final: 'vuelos_final', integer: true },
