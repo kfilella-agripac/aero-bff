@@ -55,6 +55,66 @@
     <Card class="mt-6">
       <template #title>
         <div class="flex items-center gap-2">
+          <i class="pi pi-calculator text-blue-600"></i>
+          <span class="text-base font-semibold text-slate-700">Cálculo de Ciclo (Ct'Disk)</span>
+        </div>
+      </template>
+      <template #content>
+        <p class="text-sm text-slate-500 mb-4">
+          Factores usados para sugerir el ciclo acumulado a partir de arranques y número de vuelos.
+        </p>
+
+        <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 mb-4 text-sm text-slate-700">
+          {{ cycleFormula }}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label for="abbreviated_cycle_factor" class="block text-sm font-medium text-slate-700 mb-2">
+              Abbreviated Cycle Factor
+            </label>
+            <InputNumber
+              id="abbreviated_cycle_factor"
+              v-model="abbreviatedCycleFactor"
+              :min="0.01"
+              :minFractionDigits="0"
+              :maxFractionDigits="4"
+              :useGrouping="false"
+              fluid
+            />
+          </div>
+          <div>
+            <label for="flight_count_factor" class="block text-sm font-medium text-slate-700 mb-2">
+              Flight Count Factor
+            </label>
+            <InputNumber
+              id="flight_count_factor"
+              v-model="flightCountFactor"
+              :min="0.01"
+              :minFractionDigits="0"
+              :maxFractionDigits="4"
+              :useGrouping="false"
+              fluid
+            />
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 mb-4">
+          El resultado se redondea al entero más cercano: desde 0.5 sube; por debajo de 0.5 baja.
+        </p>
+
+        <Button
+          label="Guardar factores de ciclo"
+          icon="pi pi-check"
+          :loading="savingCycleFactors"
+          @click="saveCycleFactors"
+        />
+      </template>
+    </Card>
+
+    <Card class="mt-6">
+      <template #title>
+        <div class="flex items-center gap-2">
           <i class="pi pi-bolt text-blue-600"></i>
           <span class="text-base font-semibold text-slate-700">Consumo de Combustible</span>
         </div>
@@ -183,6 +243,10 @@ const errorMessage = ref('')
 const thrushRate = ref<number | null>(null)
 const cessnaRate = ref<number | null>(null)
 const savingFuel = ref(false)
+const abbreviatedCycleFactor = ref<number | null>(null)
+const flightCountFactor = ref<number | null>(null)
+const savingCycleFactors = ref(false)
+const cycleFormula = ref('')
 const fumigationOrderNextCode = ref<number | null>(null)
 const fumigationCodeError = ref('')
 const savingFumigationCode = ref(false)
@@ -193,16 +257,43 @@ async function loadSettings() {
     return
   }
   try {
-    const res = await settingsApi.getAll()
+    const [res, cycleConfiguration] = await Promise.all([
+      settingsApi.getAll(),
+      settingsApi.getCycleFactors(),
+    ])
     const emails = res.data.data?.notification_emails
     emailsText.value = Array.isArray(emails) ? emails.join('\n') : ''
 
     thrushRate.value = parseFloat(res.data.data?.fuel_consumption_thrush) || 58
     cessnaRate.value = parseFloat(res.data.data?.fuel_consumption_cessna) || 26
+    abbreviatedCycleFactor.value = Number(cycleConfiguration.data.data.abbreviated_cycle_factor)
+    flightCountFactor.value = Number(cycleConfiguration.data.data.flight_count_factor)
+    cycleFormula.value = cycleConfiguration.data.data.formula
     const nextCode = Number(res.data.data?.fumigation_order_next_code)
     fumigationOrderNextCode.value = Number.isInteger(nextCode) && nextCode > 0 ? nextCode : null
   } catch {
     errorMessage.value = 'Error al cargar configuración'
+  }
+}
+
+async function saveCycleFactors() {
+  successMessage.value = ''
+  errorMessage.value = ''
+  if (!abbreviatedCycleFactor.value || abbreviatedCycleFactor.value <= 0 ||
+      !flightCountFactor.value || flightCountFactor.value <= 0) {
+    errorMessage.value = 'Los factores de ciclo deben ser mayores que cero.'
+    return
+  }
+
+  savingCycleFactors.value = true
+  try {
+    await settingsApi.update('abbreviated_cycle_factor', abbreviatedCycleFactor.value)
+    await settingsApi.update('flight_count_factor', flightCountFactor.value)
+    successMessage.value = 'Factores de ciclo guardados correctamente'
+  } catch (e: any) {
+    errorMessage.value = e?.response?.data?.errors?.value?.[0] ?? 'Error al guardar los factores de ciclo'
+  } finally {
+    savingCycleFactors.value = false
   }
 }
 
