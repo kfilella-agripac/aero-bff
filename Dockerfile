@@ -6,6 +6,10 @@
 
 FROM node:22-alpine
 
+# El npm incluido en node:22 (10.9.x) falla al resolver los peer deps de
+# vitest 4 con "Cannot read properties of null (reading 'edgesOut')".
+RUN npm install -g npm@11
+
 WORKDIR /app
 
 EXPOSE 5173
