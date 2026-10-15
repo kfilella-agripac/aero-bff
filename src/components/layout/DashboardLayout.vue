@@ -88,6 +88,16 @@
                 <span>Bitácora</span>
               </router-link>
             </li>
+            <li v-if="authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista">
+              <router-link
+                to="/fuel-controls"
+                class="nav-link"
+                :class="{ 'nav-link-active': $route.path.startsWith('/fuel-controls') }"
+              >
+                <i class="pi pi-gauge text-lg"></i>
+                <span>Combustible</span>
+              </router-link>
+            </li>
             <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
               <router-link
                 to="/reports"

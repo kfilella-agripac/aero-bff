@@ -177,7 +177,15 @@
                 :disabled="accumulatorsLocked"
                 :invalid="!!errors[field.key]"
                 class="w-full"
+                @update:model-value="handleAccumulatorInput(field.key)"
               />
+              <small v-if="field.key === 'motor_hora'" class="text-slate-400 block mt-1">
+                <span v-if="isCalculatingCycle">Calculando desde la configuración central...</span>
+                <span v-else>Se calcula al cambiar arranques o vuelos, pero puedes editarlo.</span>
+              </small>
+              <small v-if="field.key === 'motor_hora' && cycleCalculationError" class="text-red-500 block mt-1">
+                {{ cycleCalculationError }}
+              </small>
               <small v-if="errors[field.key]" class="text-red-500 block mt-1">{{ errors[field.key] }}</small>
             </div>
             <div>
@@ -269,9 +277,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { aircraftApi } from '@/api/aircraft'
+import { settingsApi } from '@/api/settings'
 import { documentsApi, type Document } from '@/api/documents'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -300,6 +309,11 @@ const selectedAircraftForAccumulators = ref<Aircraft | null>(null)
 const aircraftDocuments = ref<Document[]>([])
 const isSubmitting = ref(false)
 const isDeleting = ref(false)
+const isCalculatingCycle = ref(false)
+const cycleCalculationError = ref('')
+let cycleCalculationTimer: ReturnType<typeof setTimeout> | undefined
+let cycleCalculationSequence = 0
+let manualCycleRevision = 0
 
 const formData = ref({
   name: '',
@@ -326,12 +340,12 @@ const errors = ref<Record<string, string>>({})
 
 type AccumulatorFormKey = 'motor_hora' | 'horas_vuelo' | 'arranques' | 'vuelos' | 'fuselaje' | 'helice'
 const accumulatorFields: Array<{ key: AccumulatorFormKey; label: string; integer: boolean }> = [
-  { key: 'motor_hora', label: 'Motor Hora', integer: true },
   { key: 'horas_vuelo', label: 'Horas de Vuelo', integer: false },
   { key: 'arranques', label: 'Arranques', integer: true },
   { key: 'vuelos', label: 'Número de Vuelos', integer: true },
   { key: 'fuselaje', label: 'Fuselaje', integer: false },
   { key: 'helice', label: 'Hélice', integer: false },
+  { key: 'motor_hora', label: 'Ciclo (Ct\'Disk)', integer: true },
 ]
 
 const accumulatorsLocked = computed(() => (editingAircraft.value?.operational_reports_count ?? 0) > 0)
@@ -377,6 +391,7 @@ function getStatusSeverity(aircraft: Aircraft) {
 }
 
 function openCreateDialog() {
+  cancelCycleCalculation()
   editingAircraft.value = null
   formData.value = {
     name: '', model: '', aircraft_type: '', registration: '',
@@ -390,6 +405,7 @@ function openCreateDialog() {
 }
 
 function openEditDialog(aircraft: Aircraft) {
+  cancelCycleCalculation()
   editingAircraft.value = aircraft
   formData.value = {
     name: aircraft.name,
@@ -416,8 +432,60 @@ function openEditDialog(aircraft: Aircraft) {
 }
 
 function closeDialog() {
+  cancelCycleCalculation()
   showDialog.value = false
   editingAircraft.value = null
+}
+
+function handleAccumulatorInput(key: AccumulatorFormKey) {
+  if (key === 'motor_hora') {
+    manualCycleRevision += 1
+    return
+  }
+  if (key !== 'arranques' && key !== 'vuelos') return
+
+  cycleCalculationSequence += 1
+  const sequence = cycleCalculationSequence
+  if (cycleCalculationTimer) clearTimeout(cycleCalculationTimer)
+  isCalculatingCycle.value = false
+  cycleCalculationError.value = ''
+
+  nextTick(() => {
+    if (formData.value.arranques === '' || formData.value.vuelos === '') return
+    const starts = Number(formData.value.arranques)
+    const flights = Number(formData.value.vuelos)
+    if (!Number.isInteger(starts) || starts < 0 || !Number.isInteger(flights) || flights < 0) return
+
+    const manualRevision = manualCycleRevision
+    cycleCalculationTimer = setTimeout(async () => {
+      isCalculatingCycle.value = true
+      try {
+        const response = await settingsApi.calculateCycle(starts, flights)
+        const inputsAreCurrent = Number(formData.value.arranques) === starts
+          && Number(formData.value.vuelos) === flights
+        if (sequence === cycleCalculationSequence
+          && manualRevision === manualCycleRevision
+          && inputsAreCurrent) {
+          formData.value.motor_hora = response.data.data.cycle.toString()
+        }
+      } catch {
+        if (sequence === cycleCalculationSequence) {
+          cycleCalculationError.value = 'No se pudo calcular automáticamente. Puedes ingresar el ciclo manualmente.'
+        }
+      } finally {
+        if (sequence === cycleCalculationSequence) isCalculatingCycle.value = false
+      }
+    }, 250)
+  })
+}
+
+function cancelCycleCalculation() {
+  cycleCalculationSequence += 1
+  manualCycleRevision = 0
+  if (cycleCalculationTimer) clearTimeout(cycleCalculationTimer)
+  cycleCalculationTimer = undefined
+  isCalculatingCycle.value = false
+  cycleCalculationError.value = ''
 }
 
 async function handleSubmit() {
@@ -495,7 +563,7 @@ function openAccumulatorsDialog(aircraft: Aircraft) {
 
 function accumulatorSummary(aircraft: Aircraft) {
   return [
-    { label: 'Motor Hora', value: aircraft.motor_hora ?? '—' },
+    { label: 'Ciclo (Ct\'Disk)', value: aircraft.motor_hora ?? '—' },
     { label: 'Horas de Vuelo', value: aircraft.horas_vuelo ?? '—' },
     { label: 'Arranques', value: aircraft.arranques ?? '—' },
     { label: 'Número de Vuelos', value: aircraft.vuelos ?? '—' },
