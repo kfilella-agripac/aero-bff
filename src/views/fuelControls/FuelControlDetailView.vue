@@ -50,7 +50,7 @@
           <Column header="Consumo"><template #body="{ data }">{{ decimal(data.consumed_gallons) }}</template></Column>
           <Column header="Esperado"><template #body="{ data }">{{ decimal(data.expected_consumption_gallons) }}</template></Column>
           <Column header="Diferencia"><template #body="{ data }"><Tag :value="signed(data.balance_difference_gallons)" :severity="data.has_balance_mismatch ? 'warn' : 'success'" /></template></Column>
-          <Column header="Observaciones"><template #body="{ data }"><div>{{ data.observations || '-' }}</div><small v-if="data.has_balance_mismatch" class="mt-1 block font-semibold text-amber-700">Ajuste: {{ data.balance_mismatch_reason }}</small></template></Column>
+          <Column header="Observaciones"><template #body="{ data }"><div>{{ data.observations || '-' }}</div><small v-if="data.load_wait_reason" class="mt-1 block">Justificación de espera: {{ data.load_wait_reason }}</small><small v-if="data.has_balance_mismatch" class="mt-1 block font-semibold text-amber-700">Ajuste: {{ data.balance_mismatch_reason }}</small></template></Column>
         </DataTable>
         <div class="border-t border-slate-200 p-4 text-sm"><strong>Remanente final:</strong> {{ decimal(report.closing_remaining_gallons) }} GLS</div>
       </section>

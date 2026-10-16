@@ -1,5 +1,8 @@
 # Reporte de Consumo de Combustible - 24 de Junio de 2026 - Frontend
 
+> Este reporte fue reemplazado por [Anomalías de consumo](2026-10-15-reporte-anomalias-consumo.md). Este documento conserva el diseño anterior como referencia histórica.
+
+
 ## Objetivo
 Desarrollar la interfaz del nuevo Reporte de Consumo de Combustible, integrando filtros multidimensionales, gráficos interactivos de barras y opciones de exportación a Excel y PDF, además de habilitar la configuración de los ratios de consumo (galones/hora) para administradores.
 
