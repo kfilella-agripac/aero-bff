@@ -198,6 +198,51 @@
       </template>
     </Card>
 
+    <Card class="mt-6">
+      <template #title>
+        <div class="flex items-center gap-2">
+          <i class="pi pi-hashtag text-blue-600"></i>
+          <span class="text-base font-semibold text-slate-700">Código de Planificación de Vuelos</span>
+        </div>
+      </template>
+      <template #content>
+        <p class="text-sm text-slate-500 mb-4">
+          Este será el número inicial para el código secuencial de los vuelos. Al actualizarse, se utilizará como la nueva base para el autoincremento.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
+            <span class="text-slate-500 block text-xs font-semibold uppercase tracking-wider mb-1">Último número utilizado</span>
+            <span class="font-bold text-slate-800 text-lg font-mono">{{ flightScheduleLastCode !== null ? flightScheduleLastCode : 'Ninguno' }}</span>
+          </div>
+          <div class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
+            <span class="text-blue-600 block text-xs font-semibold uppercase tracking-wider mb-1">Próximo código a autollenar</span>
+            <span class="font-bold text-blue-900 text-lg font-mono">{{ flightScheduleNextCode !== null ? flightScheduleNextCode : '1' }}</span>
+          </div>
+        </div>
+
+        <div class="max-w-sm">
+          <label for="flight_schedule_next_code" class="block text-sm font-medium text-slate-700 mb-2">Número inicial / Próximo código</label>
+          <InputNumber
+            id="flight_schedule_next_code"
+            v-model="flightScheduleNextCodeInput"
+            :min="1"
+            :useGrouping="false"
+            fluid
+            :invalid="!!flightScheduleCodeError"
+          />
+          <small v-if="flightScheduleCodeError" class="text-red-500 block mt-1">{{ flightScheduleCodeError }}</small>
+        </div>
+        <Button
+          label="Actualizar número inicial"
+          icon="pi pi-check"
+          class="mt-4"
+          :loading="savingFlightScheduleCode"
+          @click="saveFlightScheduleCode"
+        />
+      </template>
+    </Card>
+
     <Message
       v-if="successMessage"
       severity="success"
@@ -251,6 +296,12 @@ const fumigationOrderNextCode = ref<number | null>(null)
 const fumigationCodeError = ref('')
 const savingFumigationCode = ref(false)
 
+const flightScheduleNextCode = ref<number | null>(null)
+const flightScheduleLastCode = ref<number | null>(null)
+const flightScheduleNextCodeInput = ref<number | null>(null)
+const flightScheduleCodeError = ref('')
+const savingFlightScheduleCode = ref(false)
+
 async function loadSettings() {
   if (!authStore.isAdmin) {
     router.push('/dashboard')
@@ -271,6 +322,12 @@ async function loadSettings() {
     cycleFormula.value = cycleConfiguration.data.data.formula
     const nextCode = Number(res.data.data?.fumigation_order_next_code)
     fumigationOrderNextCode.value = Number.isInteger(nextCode) && nextCode > 0 ? nextCode : null
+
+    const scheduleNext = Number(res.data.data?.flight_schedule_next_code)
+    flightScheduleNextCode.value = Number.isInteger(scheduleNext) && scheduleNext > 0 ? scheduleNext : 1
+    flightScheduleNextCodeInput.value = flightScheduleNextCode.value
+    const scheduleLast = res.data.data?.flight_schedule_last_code !== undefined && res.data.data?.flight_schedule_last_code !== null ? Number(res.data.data.flight_schedule_last_code) : null
+    flightScheduleLastCode.value = Number.isInteger(scheduleLast) ? scheduleLast : null
   } catch {
     errorMessage.value = 'Error al cargar configuración'
   }
@@ -312,6 +369,28 @@ async function saveFumigationCode() {
     fumigationCodeError.value = e?.response?.data?.errors?.value?.[0] || e?.response?.data?.message || 'No se pudo actualizar el código.'
   } finally {
     savingFumigationCode.value = false
+  }
+}
+
+async function saveFlightScheduleCode() {
+  flightScheduleCodeError.value = ''
+  successMessage.value = ''
+  if (!flightScheduleNextCodeInput.value || flightScheduleNextCodeInput.value < 1) {
+    flightScheduleCodeError.value = 'Ingresa un entero positivo mayor o igual a 1.'
+    return
+  }
+  savingFlightScheduleCode.value = true
+  try {
+    const res = await settingsApi.update('flight_schedule_next_code', flightScheduleNextCodeInput.value)
+    flightScheduleNextCode.value = res.data.data.value
+    if (res.data.data.last_code !== undefined) {
+      flightScheduleLastCode.value = res.data.data.last_code
+    }
+    successMessage.value = 'Número inicial para planificaciones de vuelo actualizado correctamente'
+  } catch (e: any) {
+    flightScheduleCodeError.value = e?.response?.data?.errors?.value?.[0] || e?.response?.data?.message || 'No se pudo actualizar el número inicial.'
+  } finally {
+    savingFlightScheduleCode.value = false
   }
 }
 

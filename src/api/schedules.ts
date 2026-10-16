@@ -28,6 +28,9 @@ export const schedulesApi = {
   getWeekly: (year: number, week: number) =>
     apiClient.get<WeeklyScheduleResponse>(`/flight-schedules/weekly/${year}/${week}`),
 
+  getNextCode: () =>
+    apiClient.get<{ success: boolean; data: { next_code: number; last_code: number | null } }>('/flight-schedules/next-code'),
+
   getById: (id: number) =>
     apiClient.get<FlightSchedule>(`/flight-schedules/${id}`),
 
