@@ -119,4 +119,15 @@ export const schedulesApi = {
 
   unblock: (id: number) =>
     apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/unblock`),
+
+  sendApprovalEmail: (year: number, week: number) =>
+    apiClient.post<{ success: boolean; message: string }>(
+      `/flight-schedules/week/${week}/year/${year}/send-approval-email`
+    ),
+
+  downloadPistaExcel: (year: number, week: number) =>
+    apiClient.get(`/reports/planning/pistas/excel`, {
+      params: { year, week },
+      responseType: 'blob',
+    }),
 }
