@@ -1,9 +1,10 @@
 import apiClient from './apiClient'
 import type { User, Pista } from '@/types/common'
 
-// Extend User to represent a JefePista including the populated Pista
+// Extend User to represent a JefePista including the populated Pistas
 export interface JefePista extends User {
-  pista?: Pista
+  pistas?: Pista[]
+  pista_ids?: number[]
   password?: string
 }
 

@@ -68,7 +68,7 @@
                 <span>Asignar Vuelos</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin || authStore.isJefePista">
               <router-link
                 to="/schedules/weekly"
                 class="nav-link"
@@ -78,7 +78,7 @@
                 <span>Horarios</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin || authStore.isJefePista">
               <router-link
                 to="/bitacora"
                 class="nav-link"
@@ -88,7 +88,7 @@
                 <span>Bitácora</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista">
+            <li v-if="authStore.isAdmin || authStore.isJefePista">
               <router-link
                 to="/fuel-controls"
                 class="nav-link"
@@ -98,7 +98,7 @@
                 <span>Combustible</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin || authStore.isJefePista">
               <router-link
                 to="/reports"
                 class="nav-link"
@@ -108,7 +108,7 @@
                 <span>Reportes</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma">
+            <li v-if="authStore.isAdmin || authStore.isJefePista">
               <router-link
                 to="/novedades"
                 class="nav-link"
@@ -118,7 +118,7 @@
                 <span>Novedades</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista">
+            <li v-if="authStore.isAdmin || authStore.isJefePista">
               <router-link
                 to="/fumigation-orders"
                 class="nav-link"
@@ -239,16 +239,6 @@
               >
                 <i class="pi pi-box text-lg"></i>
                 <span>Productos</span>
-              </router-link>
-            </li>
-            <li v-if="authStore.isAdmin">
-              <router-link
-                to="/jefes-plataforma"
-                class="nav-link"
-                :class="{ 'nav-link-active': $route.path === '/jefes-plataforma' }"
-              >
-                <i class="pi pi-users text-lg"></i>
-                <span>Jefes de Plataforma</span>
               </router-link>
             </li>
             <li v-if="authStore.isAdmin">

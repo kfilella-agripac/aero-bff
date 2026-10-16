@@ -37,7 +37,7 @@ const isAuthorized = ref(true)
 const isApproved = computed(() => props.approvalStatus !== 'pending')
 const operationWarnings = ref<string[]>([])
 
-const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
+const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePista)
 const showBlockDialog = ref(false)
 const blockDialogMode = ref<'block' | 'unblock'>('block')
 

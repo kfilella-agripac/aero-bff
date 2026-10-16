@@ -38,7 +38,7 @@ describe('fumigation order helpers', () => {
   it('allows mutations only to the author or an admin', () => {
     const order = { created_by_user_id: 7 } as FumigationOrder
     const author = { id: 7, role: 'jefe_pista' } as User
-    const other = { id: 8, role: 'jefe_plataforma' } as User
+    const other = { id: 8, role: 'piloto' } as User
     const admin = { id: 9, role: 'admin' } as User
     expect(canMutateOrder(order, author)).toBe(true)
     expect(canMutateOrder(order, admin)).toBe(true)

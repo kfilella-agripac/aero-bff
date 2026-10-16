@@ -65,7 +65,7 @@
     </div>
 
     <!-- Rejected Request Banner -->
-    <div v-if="latestRequest?.status === 'rejected' && authStore.isJefePlataforma" class="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-4 shadow-sm">
+    <div v-if="latestRequest?.status === 'rejected' && authStore.isJefePista" class="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-4 shadow-sm">
       <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
         <i class="pi pi-times-circle text-red-600 text-xl"></i>
       </div>
@@ -87,7 +87,7 @@
     </div>
 
     <!-- Approved Request Banner (Informational) -->
-    <div v-if="latestRequest?.status === 'approved' && authStore.isJefePlataforma && planningStatus === 'unlocked'" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-4 shadow-sm">
+    <div v-if="latestRequest?.status === 'approved' && authStore.isJefePista && planningStatus === 'unlocked'" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-4 shadow-sm">
       <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
         <i class="pi pi-check-circle text-green-600 text-xl"></i>
       </div>
@@ -138,7 +138,7 @@
           @click="showResolveDialog = true"
         />
         <Button 
-          v-if="authStore.isJefePlataforma && latestRequest.status === 'pending'"
+          v-if="authStore.isJefePista && latestRequest.status === 'pending'"
           label="Editar Solicitud" 
           icon="pi pi-pencil" 
           severity="warn" 
@@ -495,7 +495,7 @@ const isRequestingUnlock = ref(false)
 const isUnlocking = ref(false)
 
 // Block/Unblock state
-const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
+const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePista)
 const showBlockDialog = ref(false)
 const blockDialogMode = ref<'block' | 'unblock'>('block')
 const blockDialogSchedule = ref<FlightSchedule | null>(null)

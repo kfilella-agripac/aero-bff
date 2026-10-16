@@ -324,7 +324,7 @@ const syncHistoryDialogVisible = ref(false)
 const selectedScheduleId = ref<number | null>(null)
 
 // Block/Unblock
-const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
+const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePista)
 const showBlockDialog = ref(false)
 const blockDialogMode = ref<'block' | 'unblock'>('block')
 const blockDialogSchedule = ref<FlightSchedule | null>(null)
