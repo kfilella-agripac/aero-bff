@@ -3,12 +3,12 @@
     <!-- Code -->
     <div>
       <label for="code" class="block text-sm font-semibold text-slate-700 mb-2">
-        Código de Solicitud
+        Código de Vuelo
       </label>
       <InputText
         id="code"
         v-model="modelValue.code"
-        placeholder="ej. RQ-2026-001"
+        placeholder="ej. 1001"
         class="w-full"
         :disabled="disabled"
       />

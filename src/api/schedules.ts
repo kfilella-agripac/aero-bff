@@ -28,6 +28,9 @@ export const schedulesApi = {
   getWeekly: (year: number, week: number) =>
     apiClient.get<WeeklyScheduleResponse>(`/flight-schedules/weekly/${year}/${week}`),
 
+  getNextCode: () =>
+    apiClient.get<{ success: boolean; data: { next_code: number; last_code: number | null } }>('/flight-schedules/next-code'),
+
   getById: (id: number) =>
     apiClient.get<FlightSchedule>(`/flight-schedules/${id}`),
 
@@ -119,4 +122,15 @@ export const schedulesApi = {
 
   unblock: (id: number) =>
     apiClient.post<{ message: string; schedule: FlightSchedule }>(`/flight-schedules/${id}/unblock`),
+
+  sendApprovalEmail: (year: number, week: number) =>
+    apiClient.post<{ success: boolean; message: string }>(
+      `/flight-schedules/week/${week}/year/${year}/send-approval-email`
+    ),
+
+  downloadPistaExcel: (year: number, week: number) =>
+    apiClient.get(`/reports/planning/pistas/excel`, {
+      params: { year, week },
+      responseType: 'blob',
+    }),
 }
