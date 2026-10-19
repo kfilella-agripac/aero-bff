@@ -317,8 +317,8 @@
       </div>
     </div>   
 
-    <!-- Jefe de Plataforma Dashboard -->
-    <div v-else-if="authStore.isJefePlataforma">
+    <!-- Jefe de Pista Dashboard (Unificado con todas las facultades de plataforma y pista) -->
+    <div v-else-if="authStore.isJefePista" class="space-y-8">
       <!-- Main KPIs (Hectares and Weekly Progress) -->
       <div v-if="overviewQuery.data.value" class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         <!-- Hectares Progress Card -->
@@ -456,7 +456,7 @@
       </div>
 
       <!-- Quick Actions (Jefe) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <button
           @click="$router.push('/schedules/weekly')"
           class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-6 px-8 rounded-2xl flex items-center justify-between transition-all duration-300 hover:shadow-xl group"
@@ -474,6 +474,22 @@
         </button>
         
         <button
+          @click="$router.push('/asignar-vuelos')"
+          class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-6 px-8 rounded-2xl flex items-center justify-between transition-all duration-300 hover:shadow-xl group"
+        >
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+              <i class="pi pi-pencil text-2xl"></i>
+            </div>
+            <div class="text-left">
+              <p class="text-lg">Asignar Vuelos</p>
+              <p class="text-indigo-100 text-xs font-normal">Pilotos y aeronaves</p>
+            </div>
+          </div>
+          <i class="pi pi-arrow-right transition-transform group-hover:translate-x-2"></i>
+        </button>
+
+        <button
           @click="$router.push('/bitacora')"
           class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-6 px-8 rounded-2xl flex items-center justify-between transition-all duration-300 hover:shadow-xl group"
         >
@@ -489,10 +505,8 @@
           <i class="pi pi-arrow-right transition-transform group-hover:translate-x-2"></i>
         </button>
       </div>
-    </div>
 
-    <!-- Jefe de Pista Dashboard -->
-    <div v-else-if="authStore.isJefePista">
+      <!-- Detalle Operativo por Pistas -->
       <JefePistaDashboard />
     </div>
 
@@ -571,8 +585,8 @@ const showAlertsDialog = ref(false)
 const isApprovingUnlock = ref<number | null>(null)
 
 onMounted(() => {
-  // If user is not admin, jefe_plataforma or jefe_pista, they shouldn't be here
-  if (!authStore.isAdmin && !authStore.isJefePlataforma && !authStore.isJefePista) {
+  // If user is not admin or jefe_pista, they shouldn't be here
+  if (!authStore.isAdmin && !authStore.isJefePista) {
     router.push('/login')
   }
 })
@@ -583,7 +597,7 @@ const overviewQuery = useQuery({
     const response = await dashboardApi.getOverview()
     return response.data
   },
-  enabled: computed(() => authStore.isAdmin),
+  enabled: computed(() => authStore.isAdmin || authStore.isJefePista),
   staleTime: 0,
   gcTime: 0,
 })

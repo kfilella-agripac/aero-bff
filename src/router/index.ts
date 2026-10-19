@@ -99,12 +99,6 @@ const router = createRouter({
           meta: { requiresAdmin: true },
         },
         {
-          path: 'jefes-plataforma',
-          name: 'jefes-plataforma',
-          component: () => import('@/views/jefesPlataforma/JefesPlataformaView.vue'),
-          meta: { requiresAdmin: true },
-        },
-        {
           path: 'jefes-pista',
           name: 'jefes-pista',
           component: () => import('@/views/jefesPista/JefesPistaView.vue'),
@@ -234,7 +228,7 @@ router.beforeEach(async (to, _from, next) => {
 
   const isAuthenticated = authStore.isAuthenticated
   const isAdmin = authStore.isAdmin
-  const isStaff = authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista
+  const isStaff = authStore.isAdmin || authStore.isJefePista
 
   // If going to login and already authenticated, redirect to dashboard
   if (to.path === '/login' && isAuthenticated) {

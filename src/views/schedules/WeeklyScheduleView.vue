@@ -6,31 +6,48 @@
         <p class="text-slate-600 mt-1">Administrar horarios de vuelo y asignaciones</p>
       </div>
       <div class="flex items-center gap-3">
-        <template v-if="planningStatus === 'approved' || planningStatus === 'synced'">
-          <Tag severity="success" :value="planningStatus === 'synced' ? 'Semana Sincronizada' : 'Semana Aprobada'" icon="pi pi-lock" class="p-2 text-sm" />
-          <Button
-            v-if="authStore.isJefePlataforma"
-            label="Solicitar Edición"
-            icon="pi pi-unlock"
-            @click="showUnlockDialog = true"
-            severity="warn"
-            outlined
-          />
-        </template>
-        <template v-else-if="planningStatus === 'unlock_requested'">
-          <Tag severity="warn" value="Edición Solicitada" icon="pi pi-hourglass" class="p-2 text-sm" />
-        </template>
-        <template v-else>
-          <Button
-            v-if="authStore.canApprove"
-            label="Aprobar Semana"
-            icon="pi pi-check-square"
-            @click="confirmMassApproval"
-            :loading="isApprovingMassive"
-            class="bg-green-600 hover:bg-green-700 border-green-600"
-            :disabled="!hasPendingSchedules"
-          />
-        </template>
+        <!-- Indicador de estado de la semana -->
+        <Tag 
+          v-if="planningStatus === 'approved' || planningStatus === 'synced'"
+          severity="success" 
+          :value="planningStatus === 'synced' ? 'Semana Sincronizada' : 'Semana Aprobada'" 
+          icon="pi pi-check-circle" 
+          class="p-2 text-sm" 
+        />
+
+        <!-- Botón para Aprobar Semana (visible si hay vuelos pendientes por aprobar) -->
+        <Button
+          v-if="authStore.canApprove && hasPendingSchedules"
+          label="Aprobar Semana"
+          icon="pi pi-check-square"
+          @click="confirmMassApproval"
+          :loading="isApprovingMassive"
+          class="bg-green-600 hover:bg-green-700 border-green-600"
+          v-tooltip.top="'Aprobar vuelos pendientes y notificar por correo'"
+        />
+
+        <!-- Botón para Reenviar Correo (visible cuando la semana ya tiene aprobación) -->
+        <Button
+          v-if="authStore.canApprove && (planningStatus === 'approved' || planningStatus === 'synced')"
+          label="Reenviar Correo"
+          icon="pi pi-envelope"
+          @click="resendApprovalEmail"
+          :loading="isSendingEmail"
+          severity="info"
+          outlined
+          v-tooltip.top="'Reenviar correo de aprobación con Excel adjunto'"
+        />
+
+        <!-- Botón Excel Por Pista (siempre disponible) -->
+        <Button
+          label="Excel Por Pista"
+          icon="pi pi-file-excel"
+          @click="downloadPistaExcel"
+          :loading="isDownloadingExcel"
+          severity="success"
+          outlined
+          v-tooltip.top="'Descargar formato simplificado por pista'"
+        />
 
         <Button
           label="Vista de Lista"
@@ -43,13 +60,12 @@
           icon="pi pi-plus"
           @click="openCreateDialog"
           class="bg-blue-600 hover:bg-blue-700 border-blue-600"
-          :disabled="isWeekLocked"
         />
       </div>
     </div>
 
     <!-- Rejected Request Banner -->
-    <div v-if="latestRequest?.status === 'rejected' && authStore.isJefePlataforma" class="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-4 shadow-sm">
+    <div v-if="latestRequest?.status === 'rejected' && authStore.isJefePista" class="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-4 shadow-sm">
       <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
         <i class="pi pi-times-circle text-red-600 text-xl"></i>
       </div>
@@ -71,7 +87,7 @@
     </div>
 
     <!-- Approved Request Banner (Informational) -->
-    <div v-if="latestRequest?.status === 'approved' && authStore.isJefePlataforma && planningStatus === 'unlocked'" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-4 shadow-sm">
+    <div v-if="latestRequest?.status === 'approved' && authStore.isJefePista && planningStatus === 'unlocked'" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-4 shadow-sm">
       <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
         <i class="pi pi-check-circle text-green-600 text-xl"></i>
       </div>
@@ -122,7 +138,7 @@
           @click="showResolveDialog = true"
         />
         <Button 
-          v-if="authStore.isJefePlataforma && latestRequest.status === 'pending'"
+          v-if="authStore.isJefePista && latestRequest.status === 'pending'"
           label="Editar Solicitud" 
           icon="pi pi-pencil" 
           severity="warn" 
@@ -264,7 +280,7 @@
                     rounded
                     @click="approveIndividual(data)"
                     severity="success"
-                    :disabled="isWeekLocked || data.is_blocked"
+                    :disabled="data.is_blocked"
                   />
                   <Button
                     icon="pi pi-file"
@@ -280,8 +296,8 @@
                     rounded
                     @click="editSchedule(data)"
                     severity="secondary"
-                    :disabled="isWeekLocked || hasActivity(data) || data.is_blocked"
-                    v-tooltip.top="data.is_blocked ? 'Programación bloqueada' : (hasActivity(data) ? 'Vuelo con actividad' : (isWeekLocked ? 'Semana bloqueada' : ''))"
+                    :disabled="hasActivity(data) || data.is_blocked"
+                    v-tooltip.top="data.is_blocked ? 'Programación bloqueada' : (hasActivity(data) ? 'Vuelo con actividad' : 'Editar horario')"
                   />
                   <Button
                     icon="pi pi-trash"
@@ -289,8 +305,8 @@
                     rounded
                     @click="confirmDelete(data)"
                     severity="danger"
-                    :disabled="isWeekLocked || hasActivity(data) || data.is_blocked"
-                    v-tooltip.top="'Editar horario'"
+                    :disabled="hasActivity(data) || data.is_blocked"
+                    v-tooltip.top="data.is_blocked ? 'Programación bloqueada' : (hasActivity(data) ? 'Vuelo con actividad' : 'Eliminar horario')"
                   />
                   <Button
                     v-if="canManageBlock && !data.is_blocked"
@@ -479,7 +495,7 @@ const isRequestingUnlock = ref(false)
 const isUnlocking = ref(false)
 
 // Block/Unblock state
-const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePlataforma || authStore.isJefePista)
+const canManageBlock = computed(() => authStore.isAdmin || authStore.isJefePista)
 const showBlockDialog = ref(false)
 const blockDialogMode = ref<'block' | 'unblock'>('block')
 const blockDialogSchedule = ref<FlightSchedule | null>(null)
@@ -511,7 +527,7 @@ const planningStatus = computed(() => {
   if (latestRequest.value?.status === 'pending') return 'unlock_requested'
   return status
 })
-const isWeekLocked = computed(() => ['approved', 'synced', 'unlock_requested'].includes(planningStatus.value))
+const isWeekLocked = computed(() => false)
 
 const hasPendingSchedules = computed(() => {
   return schedules.value.some(s => s.approval_status === 'pending')
@@ -770,6 +786,62 @@ async function approveMassive() {
     })
   } finally {
     isApprovingMassive.value = false
+  }
+}
+
+const isSendingEmail = ref(false)
+const isDownloadingExcel = ref(false)
+
+async function resendApprovalEmail() {
+  try {
+    isSendingEmail.value = true
+    const response = await schedulesApi.sendApprovalEmail(currentYear.value, currentWeek.value)
+    toast.add({
+      severity: 'success',
+      summary: 'Correo Enviado',
+      detail: response.data.message || 'El correo de aprobación ha sido enviado.',
+      life: 4000
+    })
+  } catch (error: any) {
+    toast.add({
+      severity: 'error',
+      summary: 'Error al enviar correo',
+      detail: error.response?.data?.message || 'No se pudo enviar el correo de aprobación.',
+      life: 5000
+    })
+  } finally {
+    isSendingEmail.value = false
+  }
+}
+
+async function downloadPistaExcel() {
+  try {
+    isDownloadingExcel.value = true
+    const response = await schedulesApi.downloadPistaExcel(currentYear.value, currentWeek.value)
+    const blob = new Blob([response.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `planificacion_semanal_pistas_${currentYear.value}_w${currentWeek.value}.xlsx`
+    link.click()
+    window.URL.revokeObjectURL(url)
+    toast.add({
+      severity: 'success',
+      summary: 'Descarga Iniciada',
+      detail: 'El archivo Excel se ha descargado correctamente.',
+      life: 3000
+    })
+  } catch (error: any) {
+    toast.add({
+      severity: 'error',
+      summary: 'Error al descargar',
+      detail: 'No se pudo generar el archivo Excel.',
+      life: 5000
+    })
+  } finally {
+    isDownloadingExcel.value = false
   }
 }
 </script>

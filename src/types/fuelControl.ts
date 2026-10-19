@@ -21,6 +21,7 @@ export interface FuelControlEntry {
   departure_time: string
   arrival_time: string
   load_wait_minutes: number
+  load_wait_reason?: string | null
   remaining_gallons: number
   supplied_gallons: number
   consumed_gallons: number

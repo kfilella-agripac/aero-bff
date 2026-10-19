@@ -1,14 +1,27 @@
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-6 py-4 shadow-sm">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between bg-white rounded-2xl border border-slate-200 px-6 py-4 shadow-sm gap-4">
       <div>
         <span class="px-2.5 py-0.5 text-[10px] font-bold bg-blue-50 text-blue-600 rounded-full uppercase tracking-wider">
           Rol: Jefe de Pista
         </span>
-        <h2 class="text-xl font-bold text-slate-800 mt-1">
-          Pista: <span class="text-blue-600">{{ pistaName }}</span>
-        </h2>
+        <div class="flex items-center gap-2 mt-1">
+          <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">Pistas:</span>
+          <div v-if="pistaFilterOptions.length > 1" class="w-48">
+            <Dropdown
+              v-model="selectedPistaFilter"
+              :options="pistaFilterOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="text-xs w-full"
+              @change="refetchSchedules"
+            />
+          </div>
+          <span v-else class="text-base font-extrabold text-blue-600">
+            {{ pistaName }}
+          </span>
+        </div>
       </div>
       <div class="text-sm text-slate-500 font-medium">
         {{ format(selectedDate, 'dd MMMM yyyy') }}
@@ -85,7 +98,16 @@
 
     <!-- Quick Summary Table -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <h3 class="text-base font-bold text-slate-800 mb-4">Vista General de Programaciones</h3>
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-800">Vista General de Programaciones</h3>
+        <Button
+          label="Ir a Asignar Vuelos"
+          icon="pi pi-pencil"
+          size="small"
+          outlined
+          @click="$router.push('/asignar-vuelos')"
+        />
+      </div>
       
       <DataTable
         :value="schedules"
@@ -96,10 +118,11 @@
       >
         <template #empty>
           <div class="text-center py-6 text-slate-500">
-            No hay programaciones de vuelo registradas para este día en tu pista.
+            No hay programaciones de vuelo registradas para este día en tus pistas.
           </div>
         </template>
         <Column field="code" header="Código" sortable />
+        <Column field="pista.name" header="Pista" sortable />
         <Column field="finca.name" header="Cliente / Finca" sortable />
         <Column field="sector.name" header="Sector" />
         <Column header="Piloto Asignado">
@@ -136,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useAuthStore } from '@/stores/auth'
 import { schedulesApi } from '@/api/schedules'
@@ -147,11 +170,13 @@ import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
+import Dropdown from 'primevue/dropdown'
 import type { FlightSchedule } from '@/types/schedule'
 
 const authStore = useAuthStore()
 
 const selectedDate = ref<Date>(new Date())
+const selectedPistaFilter = ref<number | string>('all')
 
 // Queries
 const pistasQuery = useQuery({
@@ -160,28 +185,57 @@ const pistasQuery = useQuery({
 })
 
 const schedulesQuery = useQuery({
-  queryKey: ['schedules', 'jefe-pista', () => format(selectedDate.value, 'yyyy-MM-dd'), () => authStore.user?.pista_id],
+  queryKey: ['schedules', 'jefe-pista-dash', () => format(selectedDate.value, 'yyyy-MM-dd')],
   queryFn: async () => {
     const formatted = format(selectedDate.value, 'yyyy-MM-dd')
     const response = await schedulesApi.getAll({
-      pista_id: authStore.user?.pista_id,
       date: formatted,
     })
     return response.data.data
   },
 })
 
+const userPistaIds = computed<number[]>(() => {
+  return authStore.user?.pistas?.map((p: any) => p.id)
+    || authStore.user?.pista_ids
+    || (authStore.user?.pista_id ? [authStore.user.pista_id] : [])
+})
+
+const pistaFilterOptions = computed(() => {
+  if (!pistasQuery.data.value) return []
+  const userPistas = pistasQuery.data.value.filter((p: any) => userPistaIds.value.includes(p.id))
+
+  const options = userPistas.map((p: any) => ({
+    value: p.id,
+    label: p.name,
+  }))
+
+  if (options.length > 1) {
+    options.unshift({
+      value: 'all',
+      label: 'Todas mis pistas',
+    })
+  }
+
+  return options
+})
+
+const pistaName = computed(() => {
+  if (selectedPistaFilter.value === 'all') return 'Todas mis pistas'
+  if (!pistasQuery.data.value) return 'Cargando...'
+  const pista = pistasQuery.data.value.find((p: any) => p.id === selectedPistaFilter.value)
+  return pista ? pista.name : 'No asignada'
+})
+
 const schedules = computed<FlightSchedule[]>(() => {
-  return schedulesQuery.data.value || []
+  const list = schedulesQuery.data.value || []
+  if (selectedPistaFilter.value === 'all') {
+    return list.filter((s: FlightSchedule) => userPistaIds.value.includes(s.pista_id))
+  }
+  return list.filter((s: FlightSchedule) => s.pista_id === selectedPistaFilter.value)
 })
 
 const schedulesLoading = computed(() => schedulesQuery.isLoading.value)
-
-const pistaName = computed(() => {
-  if (!authStore.user?.pista_id || !pistasQuery.data.value) return 'Cargando...'
-  const pista = pistasQuery.data.value.find((p: any) => p.id === authStore.user?.pista_id)
-  return pista ? pista.name : 'No asignado'
-})
 
 const pendingSchedules = computed(() => {
   return schedules.value.filter(s => {
@@ -199,6 +253,10 @@ const completedAssignments = computed(() => {
   })
 })
 
+function hasActivity(schedule: FlightSchedule): boolean {
+  return !!(schedule.flights && schedule.flights.length > 0)
+}
+
 function refetchSchedules() {
   schedulesQuery.refetch()
 }
@@ -211,12 +269,5 @@ function navigateDate(days: number) {
 function goToToday() {
   selectedDate.value = new Date()
   refetchSchedules()
-}
-
-function hasActivity(schedule: FlightSchedule): boolean {
-  const hasFlights = !!(schedule.flights && schedule.flights.length > 0)
-  const hasPrevueloCessna = !!schedule.prevuelo_cessna
-  const hasPrevueloThrush = !!schedule.prevuelo_thrush
-  return hasFlights || hasPrevueloCessna || hasPrevueloThrush
 }
 </script>

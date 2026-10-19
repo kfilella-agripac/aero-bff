@@ -24,9 +24,19 @@
       >
         <Column field="name" header="Nombre" sortable />
         <Column field="email" header="Correo Electrónico" sortable />
-        <Column header="Pista Asignada" sortable sortField="pista.name">
+        <Column header="Pistas Asignadas">
           <template #body="{ data }">
-            <span class="font-medium text-slate-800">{{ data.pista?.name || 'No asignada' }}</span>
+            <div class="flex flex-wrap gap-1">
+              <Tag
+                v-for="pista in (data.pistas || (data.pista ? [data.pista] : []))"
+                :key="pista.id"
+                :value="pista.name"
+                severity="info"
+              />
+              <span v-if="(!data.pistas || data.pistas.length === 0) && !data.pista" class="text-slate-400 italic">
+                Sin pistas asignadas
+              </span>
+            </div>
           </template>
         </Column>
         <Column header="Fecha Registro">
@@ -64,7 +74,7 @@
       v-model:visible="showDialog"
       modal
       :header="editingJefe ? 'Editar Jefe de Pista' : 'Agregar Jefe de Pista'"
-      :style="{ width: '450px' }"
+      :style="{ width: '480px' }"
     >
       <div class="space-y-4">
         <div>
@@ -95,18 +105,19 @@
 
         <div>
           <label class="block text-sm font-semibold text-slate-700 mb-2">
-            Pista Asignada <span class="text-red-500">*</span>
+            Pistas Asignadas <span class="text-red-500">*</span>
           </label>
-          <Dropdown
-            v-model="formData.pista_id"
+          <MultiSelect
+            v-model="formData.pista_ids"
             :options="pistas"
             optionLabel="name"
             optionValue="id"
-            placeholder="Seleccione una pista"
+            display="chip"
+            placeholder="Seleccione una o más pistas"
             class="w-full text-slate-700"
-            :invalid="!!errors.pista_id"
+            :invalid="!!errors.pista_ids"
           />
-          <small v-if="errors.pista_id" class="text-red-500 block mt-1">{{ errors.pista_id }}</small>
+          <small v-if="errors.pista_ids" class="text-red-500 block mt-1">{{ errors.pista_ids }}</small>
         </div>
 
         <div>
@@ -158,7 +169,6 @@
         <i class="pi pi-exclamation-triangle text-red-500 text-2xl"></i>
         <p>¿Está seguro que desea eliminar a <strong>{{ deletingJefe?.name }}</strong>?</p>
       </div>
-      <p class="text-sm text-slate-600">Esta acción no se puede deshacer.</p>
 
       <template #footer>
         <div class="flex justify-end gap-3 mt-4">
@@ -167,6 +177,7 @@
             severity="secondary"
             outlined
             @click="showDeleteDialog = false"
+            :disabled="isDeleting"
           />
           <Button
             label="Eliminar"
@@ -193,9 +204,10 @@ import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Dialog from 'primevue/dialog'
-import Dropdown from 'primevue/dropdown'
+import MultiSelect from 'primevue/multiselect'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
+import Tag from 'primevue/tag'
 import Toast from 'primevue/toast'
 
 const toast = useToast()
@@ -212,7 +224,7 @@ const formData = ref({
   name: '',
   email: '',
   password: '',
-  pista_id: null as number | null,
+  pista_ids: [] as number[],
 })
 
 const errors = ref<Record<string, string>>({})
@@ -242,7 +254,7 @@ function openCreateDialog() {
     name: '',
     email: '',
     password: '',
-    pista_id: null,
+    pista_ids: [],
   }
   errors.value = {}
   showDialog.value = true
@@ -250,11 +262,15 @@ function openCreateDialog() {
 
 function openEditDialog(jefe: any) {
   editingJefe.value = jefe
+  const initialPistaIds = jefe.pistas && jefe.pistas.length > 0
+    ? jefe.pistas.map((p: any) => p.id)
+    : (jefe.pista_ids || (jefe.pista_id ? [jefe.pista_id] : []))
+
   formData.value = {
     name: jefe.name,
     email: jefe.email,
     password: '',
-    pista_id: jefe.pista_id,
+    pista_ids: initialPistaIds,
   }
   errors.value = {}
   showDialog.value = true
@@ -278,8 +294,8 @@ async function handleSubmit() {
     errors.value.email = 'El formato del correo es inválido'
   }
 
-  if (!formData.value.pista_id) {
-    errors.value.pista_id = 'La pista asignada es requerida'
+  if (!formData.value.pista_ids || formData.value.pista_ids.length === 0) {
+    errors.value.pista_ids = 'Debe seleccionar al menos una pista'
   }
 
   if (!editingJefe.value && !formData.value.password) {
@@ -296,7 +312,7 @@ async function handleSubmit() {
     const payload: any = {
       name: formData.value.name,
       email: formData.value.email,
-      pista_id: formData.value.pista_id,
+      pista_ids: formData.value.pista_ids,
     }
     if (formData.value.password) {
       payload.password = formData.value.password
@@ -344,7 +360,6 @@ async function deleteJefe() {
   if (!deletingJefe.value) return
 
   isDeleting.value = true
-
   try {
     await jefePistaApi.delete(deletingJefe.value.id)
     toast.add({
@@ -360,7 +375,7 @@ async function deleteJefe() {
     toast.add({
       severity: 'error',
       summary: 'Error',
-      detail: error.response?.data?.message || 'Error al eliminar',
+      detail: error.response?.data?.message || 'Error al eliminar el Jefe de Pista',
       life: 5000,
     })
   } finally {

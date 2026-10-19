@@ -20,6 +20,9 @@
       <TabPanel value="5" header="Cumplimiento Pistas">
         <PistaPlanningReport />
       </TabPanel>
+      <TabPanel v-if="auth.isAdmin || auth.isJefePlataforma" value="6" header="Anomalías de consumo">
+        <FuelAnomaliesReport />
+      </TabPanel>
       <TabPanel value="7" header="Saltos Tacómetro">
         <TachometerJumpsReport />
       </TabPanel>
@@ -28,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth'
 import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
 import ReportsDashboard from './ReportsDashboardView.vue'
@@ -37,6 +41,8 @@ import OperationsReports from './OperationsReportsView.vue'
 import PlanningReport from './PlanningReportView.vue'
 import PistaPlanningReport from './PistaPlanningReport.vue'
 import TachometerJumpsReport from './TachometerJumpsReport.vue'
+import FuelAnomaliesReport from './FuelAnomaliesReportView.vue'
+const auth = useAuthStore()
 </script>
 
 <style scoped>

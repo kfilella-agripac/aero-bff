@@ -653,10 +653,24 @@ watch(visible, async (newValue) => {
     documents.value = []
   } else if (props.schedule) {
     await populateFormForEdit()
-  } else if (props.fumigationOrder) {
-    populateFormForOrder()
+  } else {
+    if (props.fumigationOrder) {
+      populateFormForOrder()
+    }
+    await loadNextCode()
   }
 })
+
+async function loadNextCode() {
+  try {
+    const res = await schedulesApi.getNextCode()
+    if (res.data?.data?.next_code) {
+      formData.value.code = String(res.data.data.next_code)
+    }
+  } catch (err) {
+    console.error('Error al obtener próximo código:', err)
+  }
+}
 
 watch(() => props.schedule, async (newSchedule) => {
   if (newSchedule && visible.value) {

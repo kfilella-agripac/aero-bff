@@ -71,6 +71,8 @@
                 <td class="cell font-semibold">{{ decimal(calculation(index).expected) }}</td>
                 <td class="cell"><Tag :value="signed(calculation(index).difference)" :severity="calculation(index).mismatch ? 'warn' : 'success'" /></td>
                 <td class="cell">
+                  <Textarea v-if="entry.load_wait_minutes > 8" v-model="entry.load_wait_reason" rows="2" autoResize class="mb-2 w-full" placeholder="Justificación de espera mayor a 8 minutos (obligatoria)" />
+                  <FieldError :value="entryError(index, 'load_wait_reason')" />
                   <Textarea v-model="entry.observations" rows="2" autoResize class="w-full" placeholder="Observaciones" />
                   <Textarea v-if="calculation(index).mismatch" v-model="entry.balance_mismatch_reason" rows="2" autoResize class="mt-2 w-full" placeholder="Justificación obligatoria" />
                   <FieldError :value="entryError(index, 'balance_mismatch_reason')" />
@@ -182,19 +184,19 @@ const runwayOptions = computed(() => (runwayQuery.data.value || []).map(x => ({ 
 const pilotOptions = computed(() => (pilotQuery.data.value || []).map(x => ({ value: x.id, label: x.name })))
 const mechanicOptions = computed(() => (mechanicQuery.data.value || []).map(x => ({ value: x.id, label: x.name })))
 const fuelTypes = [{ value: 'avgas', label: 'AVGas' }, { value: 'jp1', label: 'JP1' }]
-const canLoadFlights = computed(() => !!form.report_date && !!form.aeronave_id && !!form.pista_id)
+const canLoadFlights = computed(() => !!form.report_date && !!form.aeronave_id && !!form.pista_id && !!form.piloto_id)
 const flightsQuery = useQuery({
-  queryKey: computed(() => ['eligible-fuel-flights', form.report_date, form.aeronave_id, form.pista_id, reportId.value]),
+  queryKey: computed(() => ['eligible-fuel-flights', form.report_date, form.aeronave_id, form.pista_id, form.piloto_id, reportId.value]),
   enabled: canLoadFlights,
   queryFn: async () => (await fuelControlsApi.eligibleFlights({
-    report_date: form.report_date, aeronave_id: form.aeronave_id!, pista_id: form.pista_id!,
+    report_date: form.report_date, aeronave_id: form.aeronave_id!, pista_id: form.pista_id!, piloto_id: form.piloto_id!,
     report_id: isEdit.value ? reportId.value : undefined,
   })).data,
 })
 const totals = computed(() => fuelControlTotals(form))
 
 watch(report, value => { if (value && !hydrated.value) hydrate(value) }, { immediate: true })
-watch(() => [form.report_date, form.aeronave_id, form.pista_id] as const, (filters, previousFilters) => {
+watch(() => [form.report_date, form.aeronave_id, form.pista_id, form.piloto_id] as const, (filters, previousFilters) => {
   if (hydrated.value || !previousFilters || filters.every((value, index) => value === previousFilters[index])) return
 
   form.entries.forEach(entry => {
@@ -274,7 +276,8 @@ function goBack() { router.push(isEdit.value ? { name: 'fuel-controls-detail', p
 function submit() {
   errors.value = {}; globalError.value = ''
   form.entries.forEach((entry, index) => { if (calculation(index).mismatch && !entry.balance_mismatch_reason?.trim()) errors.value['entries.' + index + '.balance_mismatch_reason'] = 'Justifique el descuadre.' })
-  if (Object.keys(errors.value).length) { globalError.value = 'Revise las filas con descuadres.'; return }
+  form.entries.forEach((entry, index) => { if (entry.load_wait_minutes > 8 && !entry.load_wait_reason?.trim()) errors.value['entries.' + index + '.load_wait_reason'] = 'Justifique la espera mayor a 8 minutos.' })
+  if (Object.keys(errors.value).length) { globalError.value = 'Revise las justificaciones obligatorias.'; return }
   const replacesSignature = !!report.value && (
     (!!report.value.mechanic_signature_url && !!mechanicSignature.value)
     || (!!report.value.pilot_signature_url && !!pilotSignature.value)

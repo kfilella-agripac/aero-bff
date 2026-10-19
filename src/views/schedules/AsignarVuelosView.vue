@@ -15,7 +15,7 @@
       <!-- Runway Info / Selector -->
       <div class="flex items-center gap-2 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 self-start sm:self-center">
         <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pista:</span>
-        <div v-if="authStore.isAdmin" class="w-48">
+        <div v-if="authStore.isAdmin || pistasOptions.length > 1" class="w-48">
           <Dropdown
             v-model="selectedPistaId"
             :options="pistasOptions"
@@ -312,7 +312,11 @@ const schedulesQuery = useQuery({
 const schedules = computed<FlightSchedule[]>(() => {
   const list = schedulesQuery.data.value || []
   if (selectedPistaId.value === 'all') {
-    return list
+    if (authStore.isAdmin) return list
+    const userPistaIds = authStore.user?.pistas?.map((p: any) => p.id)
+      || authStore.user?.pista_ids
+      || (authStore.user?.pista_id ? [authStore.user.pista_id] : [])
+    return list.filter((s: FlightSchedule) => userPistaIds.includes(s.pista_id))
   }
   if (!selectedPistaId.value) return []
   return list.filter((s: FlightSchedule) => s.pista_id === selectedPistaId.value)
@@ -343,7 +347,9 @@ const assignedAircraftsOtherPistas = computed<Record<number, string>>(() => {
 const schedulesLoading = computed(() => schedulesQuery.isLoading.value)
 
 const pistaName = computed(() => {
-  if (selectedPistaId.value === 'all') return 'Todas las pistas'
+  if (selectedPistaId.value === 'all') {
+    return authStore.isAdmin ? 'Todas las pistas' : 'Todas mis pistas'
+  }
   if (!selectedPistaId.value || !pistasQuery.data.value) return 'Cargando...'
   const pista = pistasQuery.data.value.find((p: any) => p.id === selectedPistaId.value)
   return pista ? pista.name : 'No asignada'
@@ -351,30 +357,50 @@ const pistaName = computed(() => {
 
 const pistasOptions = computed(() => {
   if (!pistasQuery.data.value) return []
-  const options = pistasQuery.data.value.map((p: any) => ({
+
+  let availablePistas = pistasQuery.data.value
+  if (!authStore.isAdmin && authStore.isJefePista) {
+    const userPistaIds = authStore.user?.pistas?.map((p: any) => p.id)
+      || authStore.user?.pista_ids
+      || (authStore.user?.pista_id ? [authStore.user.pista_id] : [])
+    availablePistas = availablePistas.filter((p: any) => userPistaIds.includes(p.id))
+  }
+
+  const options = availablePistas.map((p: any) => ({
     value: p.id,
-    label: p.name
+    label: p.name,
   }))
-  if (authStore.isAdmin) {
+
+  if (authStore.isAdmin || options.length > 1) {
     options.unshift({
       value: 'all',
-      label: 'Todos'
+      label: authStore.isAdmin ? 'Todas las pistas' : 'Todas mis pistas',
     })
   }
+
   return options
 })
 
-// Sincronizar selectedPistaId cuando el usuario sea cargado o cambie en Pinia
-watch(() => authStore.user, (newUser) => {
-  if (newUser && !authStore.isAdmin && newUser.pista_id) {
-    selectedPistaId.value = newUser.pista_id
-  }
-}, { immediate: true })
+// Sincronizar selectedPistaId cuando el usuario o las pistas sean cargadas
+watch([() => authStore.user, pistasQuery.data], ([newUser, newPistas]) => {
+  if (!newUser || !newPistas || newPistas.length === 0) return
 
-// Auto select 'all' (Todos) for Admin if none selected
-watch(pistasQuery.data, (newPistas) => {
-  if (authStore.isAdmin && !selectedPistaId.value && newPistas && newPistas.length > 0) {
-    selectedPistaId.value = 'all'
+  if (authStore.isAdmin) {
+    if (!selectedPistaId.value) {
+      selectedPistaId.value = 'all'
+    }
+  } else if (authStore.isJefePista) {
+    const userPistaIds = newUser.pistas?.map((p: any) => p.id)
+      || newUser.pista_ids
+      || (newUser.pista_id ? [newUser.pista_id] : [])
+
+    if (userPistaIds.length > 1) {
+      if (!selectedPistaId.value) {
+        selectedPistaId.value = 'all'
+      }
+    } else if (userPistaIds.length === 1) {
+      selectedPistaId.value = userPistaIds[0]
+    }
   }
 }, { immediate: true })
 
