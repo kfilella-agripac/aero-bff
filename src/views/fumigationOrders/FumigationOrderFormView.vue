@@ -57,7 +57,7 @@
             <InputNumber v-model="form.frequency_days" :min="1" class="w-full" fluid :invalid="!!errors.frequency_days" />
           </FormField>
           <FormField label="Técnico fitosanitario" :error="errors.phytosanitary_name" class="lg:col-span-2">
-            <InputText v-model="form.phytosanitary_name" class="w-full" :invalid="!!errors.phytosanitary_name" />
+            <InputText v-model="form.phytosanitary_name" :readonly="authStore.isFitosanitario || !!order?.phytosanitary_user_id" class="w-full" :invalid="!!errors.phytosanitary_name" />
           </FormField>
           <FormField label="Observaciones" :error="errors.observations" class="md:col-span-2 lg:col-span-3">
             <Textarea v-model="form.observations" rows="4" autoResize class="w-full" :invalid="!!errors.observations" />
@@ -189,7 +189,7 @@ const form = reactive({
   cycle_number: null as number | null,
   frequency_days: null as number | null,
   observations: '',
-  phytosanitary_name: '',
+  phytosanitary_name: authStore.isFitosanitario ? authStore.user?.name || '' : '',
   products: [] as Array<{ key: number; product_id: number | null; dose: number | null; hectares: number }>,
 })
 
@@ -313,6 +313,7 @@ async function submit() {
       observations: form.observations || null, phytosanitary_name: form.phytosanitary_name || null,
       products: sequenceProducts(form.products.map(({ product_id, dose, hectares }) => ({ product_id: product_id!, dose: Number(dose), hectares }))),
     }
+    if (authStore.isFitosanitario || order.value?.phytosanitary_user_id) delete payload.phytosanitary_name
     if (signature.value) payload.phytosanitary_signature = signature.value
     if (isEdit.value && removeSignature.value && !signature.value) payload.remove_phytosanitary_signature = true
     const saved = isEdit.value

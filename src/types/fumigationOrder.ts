@@ -43,6 +43,7 @@ export interface FumigationOrder {
   frequency_days?: number | null
   observations?: string | null
   phytosanitary_name?: string | null
+  phytosanitary_user_id?: number | null
   phytosanitary_signature_url?: string | null
   created_by_user_id: number
   created_by?: User | null
@@ -53,7 +54,7 @@ export interface FumigationOrder {
   finca_sector?: FincaSector | null
   fincaSector?: FincaSector | null
   products: FumigationOrderProduct[]
-  flight_schedules: FlightSchedule[]
+  flight_schedules?: FlightSchedule[]
   flightSchedules?: FlightSchedule[]
   planning_summary: PlanningSummary
   week_number?: number

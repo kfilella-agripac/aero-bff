@@ -65,7 +65,7 @@ export interface User {
   id: number
   name: string
   email: string
-  role: 'piloto' | 'mecanico' | 'admin' | 'jefe_pista'
+  role: 'piloto' | 'mecanico' | 'admin' | 'jefe_pista' | 'fitosanitario'
   pista_id?: number | null
   pistas?: Array<{ id: number; name: string }>
   pista_ids?: number[]
