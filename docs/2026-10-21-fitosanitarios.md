@@ -1,6 +1,8 @@
 # Acceso fitosanitario
 
-El rol `fitosanitario` dispone de un menú de órdenes y abre `/fumigation-orders` al iniciar sesión. Puede elaborar órdenes para cualquier finca, consultar sus propias órdenes, capturar su firma y descargar el PDF. El nombre del técnico se muestra como solo lectura y lo fija el backend. En órdenes con `phytosanitary_user_id`, también se conserva como solo lectura al editar como administrador.
+El rol `fitosanitario` dispone de los menús de órdenes y productos, y abre `/fumigation-orders` al iniciar sesión. Puede elaborar órdenes para cualquier finca, consultar sus propias órdenes, capturar su firma y descargar el PDF. El nombre del técnico se muestra como solo lectura y lo fija el backend. En órdenes con `phytosanitary_user_id`, también se conserva como solo lectura al editar como administrador.
+
+En **Productos** (`/products`) puede consultar el catálogo, crear productos y editar nombre, unidad y código SAP. No dispone de acciones para eliminar ni restaurar productos, y la API también bloquea esas acciones. Las unidades disponibles son LT, KG y GLS, conforme a la validación del backend. El catálogo se actualiza en los selectores de productos después de guardar.
 
 El detalle muestra el avance en hectáreas y estado, sin acciones ni datos de la planificación operativa para el fitosanitario. Administrador y jefe de pista mantienen esas acciones.
 

@@ -237,7 +237,7 @@
                 <span>Zonas</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin">
+            <li v-if="authStore.isAdmin || authStore.isFitosanitario">
               <router-link
                 to="/products"
                 class="nav-link"

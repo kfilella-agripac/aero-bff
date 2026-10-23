@@ -17,6 +17,10 @@
       <section class="rounded-xl border border-slate-200 bg-white p-6">
         <h2 class="mb-5 text-lg font-bold text-slate-800">Datos de la orden</h2>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <FormField label="Código de orden">
+            <InputText :modelValue="isEdit ? String(orderQuery.data.value?.code ?? '') : 'Se asignará al guardar'" disabled class="w-full" />
+            <small class="mt-1 block text-slate-500">Numeración automática del sistema.</small>
+          </FormField>
           <FormField label="Fecha de orden" required :error="errors.order_date">
             <DatePicker v-model="form.order_date" dateFormat="yy-mm-dd" showIcon class="w-full" :invalid="!!errors.order_date" />
           </FormField>

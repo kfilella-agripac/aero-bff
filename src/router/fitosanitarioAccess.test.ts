@@ -36,11 +36,11 @@ describe('fitosanitario navigation and session isolation', () => {
   it('opens orders as home, supports refresh destinations and blocks operational/admin pages', async () => {
     await session('fitosanitario')
     const router = (await import('@/router')).default
-    for (const path of ['/', '/login', '/dashboard', '/schedules/weekly', '/fitosanitarios', '/settings']) {
+    for (const path of ['/', '/login', '/dashboard', '/schedules/weekly', '/fitosanitarios', '/settings', '/reports/fitosanitarios']) {
       await router.push(path)
       expect(router.currentRoute.value.path).toBe('/fumigation-orders')
     }
-    for (const path of ['/fumigation-orders/new', '/fumigation-orders/42', '/fumigation-orders/42/edit']) {
+    for (const path of ['/fumigation-orders/new', '/fumigation-orders/42', '/fumigation-orders/42/edit', '/products']) {
       await router.push(path)
       expect(router.currentRoute.value.path).toBe(path)
     }
@@ -49,9 +49,26 @@ describe('fitosanitario navigation and session isolation', () => {
   it('requires authentication for orders and account administration', async () => {
     await session(null)
     const router = (await import('@/router')).default
-    for (const path of ['/fumigation-orders', '/fumigation-orders/42', '/fitosanitarios']) {
+    for (const path of ['/fumigation-orders', '/fumigation-orders/42', '/fitosanitarios', '/reports/fitosanitarios', '/products']) {
       await router.push(path)
       expect(router.currentRoute.value.path).toBe('/login')
+    }
+  })
+
+  it('allows product management for admin and fitosanitario while preserving restrictions for other roles', async () => {
+    const store = await session('admin')
+    const router = (await import('@/router')).default
+    for (const role of ['admin', 'fitosanitario'] as const) {
+      store.user = { ...store.user!, role }
+      await router.push('/login')
+      await router.push('/products')
+      expect(router.currentRoute.value.path).toBe('/products')
+    }
+    for (const role of ['jefe_pista', 'piloto', 'mecanico'] as const) {
+      store.user = { ...store.user!, role }
+      await router.push('/login')
+      await router.push('/products')
+      expect(router.currentRoute.value.path).toBe(role === 'jefe_pista' ? '/dashboard' : '/login')
     }
   })
 
@@ -60,9 +77,13 @@ describe('fitosanitario navigation and session isolation', () => {
     const router = (await import('@/router')).default
     await router.push('/fitosanitarios')
     expect(router.currentRoute.value.path).toBe('/fitosanitarios')
+    await router.push('/reports/fitosanitarios')
+    expect(router.currentRoute.value.path).toBe('/reports/fitosanitarios')
     store.user = { ...store.user!, role: 'jefe_pista' }
     await router.push('/fumigation-orders')
     expect(router.currentRoute.value.path).toBe('/fumigation-orders')
+    await router.push('/reports/fitosanitarios')
+    expect(router.currentRoute.value.path).toBe('/reports/fitosanitarios')
     await router.push('/fitosanitarios')
     expect(router.currentRoute.value.path).toBe('/dashboard')
   })

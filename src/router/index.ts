@@ -144,7 +144,7 @@ const router = createRouter({
           path: 'products',
           name: 'products',
           component: () => import('@/views/products/ProductsView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresProducts: true },
         },
         {
           path: 'settings',
@@ -213,6 +213,12 @@ const router = createRouter({
           meta: { requiresStaff: true },
         },
         {
+          path: 'reports/fitosanitarios',
+          name: 'fitosanitario-activity-report',
+          component: () => import('@/views/reports/FitosanitarioActivityReportView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
           path: 'reports/tachometer-jumps',
           name: 'tachometer-jumps-report',
           component: () => import('@/views/reports/TachometerJumpsReport.vue'),
@@ -246,12 +252,16 @@ router.beforeEach(async (to, _from, next) => {
     return next('/login')
   }
 
-  // Fitosanitarios have an independent home and only access the order module.
-  if (isAuthenticated && authStore.isFitosanitario && !to.meta.requiresOrders) {
+  // Fitosanitarios access orders and product management from their independent home.
+  if (isAuthenticated && authStore.isFitosanitario && !to.meta.requiresOrders && !to.meta.requiresProducts) {
     return next(authStore.homePath)
   }
 
   if (to.meta.requiresOrders && !isStaff && !authStore.isFitosanitario) {
+    return next('/login')
+  }
+
+  if (to.meta.requiresProducts && !isAdmin && !authStore.isFitosanitario) {
     return next('/login')
   }
 

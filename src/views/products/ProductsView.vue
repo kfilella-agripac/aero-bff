@@ -60,7 +60,7 @@
                 v-tooltip.top="'Editar'"
               />
               <Button
-                v-if="!data.deleted_at"
+                v-if="!auth.isFitosanitario && !data.deleted_at"
                 icon="pi pi-trash"
                 text
                 rounded
@@ -69,7 +69,7 @@
                 v-tooltip.top="'Eliminar'"
               />
               <Button
-                v-else
+                v-else-if="!auth.isFitosanitario && data.deleted_at"
                 icon="pi pi-refresh"
                 text
                 rounded
@@ -144,6 +144,7 @@
 import { ref, computed } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { productsApi } from '@/api/products'
+import { useAuthStore } from '@/stores/auth'
 import type { Product } from '@/types/product'
 import type { PaginatedResponse } from '@/types/api'
 import Button from 'primevue/button'
@@ -158,6 +159,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
 const queryClient = useQueryClient()
+const auth = useAuthStore()
 const confirm = useConfirm()
 const toast = useToast()
 
@@ -169,8 +171,7 @@ const editingProduct = ref<Product | null>(null)
 const unitOptions = [
   { label: 'Litros (LT)', value: 'LT' },
   { label: 'Kilogramos (KG)', value: 'KG' },
-  { label: 'Galones (GLS)', value: 'GLS' },
-  { label: 'Unidades (UN)', value: 'UN' }
+  { label: 'Galones (GLS)', value: 'GLS' }
 ]
 
 const formData = ref({
@@ -185,7 +186,7 @@ const errors = ref<Record<string, string>>({})
 const productsQuery = useQuery({
   queryKey: ['products-admin'],
   queryFn: async () => {
-    const response = await productsApi.getAll({ include_deleted: true })
+    const response = await productsApi.getAll({ include_deleted: !auth.isFitosanitario })
     return response.data
   }
 })
