@@ -2,19 +2,21 @@
 
 Vue 3 + TypeScript + PrimeVue frontend for the Flight Scheduling System.
 
-## Docker (desarrollo)
+## Docker (Desarrollo Autónomo)
 
-La forma recomendada de levantar el frontend es a través del stack de Docker de `aero-back` (requiere clonar ambos repositorios como carpetas hermanas):
+El repositorio incluye su propia configuración de Docker Compose para ejecutar el servidor de desarrollo Vite con hot-reload sin requerir Node.js instalado en el host:
 
 ```bash
-cd ../aero-back
+# 1. Configurar variables (opcional, defaults: puerto 5173 apuntando al BFF en 8000)
+cp .env.example .env
+
+# 2. Levantar el frontend con Docker
 docker compose up --build
 ```
 
-- Frontend: http://localhost:5173 (hot-reload con polling para WSL2)
-- API: http://localhost:8001/api
+- **Frontend:** http://localhost:5173 (hot-reload con polling para WSL2 y Linux)
+- **API Backend:** Consume el API Gateway (BFF) configurado en `VITE_API_BASE_URL` (por defecto `http://localhost:8000/api`).
 
-Guía completa: [`DOCKER.md`](./DOCKER.md) y [`aero-back/DOCKER.md`](../aero-back/DOCKER.md).
 
 ## Technology Stack
 
