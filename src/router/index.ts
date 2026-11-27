@@ -14,7 +14,7 @@ const router = createRouter({
     {
       path: '/',
       component: DashboardLayout,
-      meta: { requiresAuth: true, requiresStaff: true },
+      meta: { requiresAuth: true },
       children: [
         {
           path: '',
@@ -144,7 +144,7 @@ const router = createRouter({
           path: 'products',
           name: 'products',
           component: () => import('@/views/products/ProductsView.vue'),
-          meta: { requiresAdmin: true },
+          meta: { requiresProducts: true },
         },
         {
           path: 'settings',
@@ -180,30 +180,42 @@ const router = createRouter({
           path: 'fumigation-orders',
           name: 'fumigation-orders',
           component: () => import('@/views/fumigationOrders/FumigationOrdersListView.vue'),
-          meta: { requiresStaff: true },
+          meta: { requiresOrders: true },
         },
         {
           path: 'fumigation-orders/new',
           name: 'fumigation-orders-new',
           component: () => import('@/views/fumigationOrders/FumigationOrderFormView.vue'),
-          meta: { requiresStaff: true },
+          meta: { requiresOrders: true },
         },
         {
           path: 'fumigation-orders/:id',
           name: 'fumigation-orders-detail',
           component: () => import('@/views/fumigationOrders/FumigationOrderDetailView.vue'),
-          meta: { requiresStaff: true },
+          meta: { requiresOrders: true },
         },
         {
           path: 'fumigation-orders/:id/edit',
           name: 'fumigation-orders-edit',
           component: () => import('@/views/fumigationOrders/FumigationOrderFormView.vue'),
-          meta: { requiresStaff: true },
+          meta: { requiresOrders: true },
+        },
+        {
+          path: 'fitosanitarios',
+          name: 'fitosanitarios',
+          component: () => import('@/views/fitosanitarios/FitosanitariosView.vue'),
+          meta: { requiresAdmin: true },
         },
         {
           path: 'reports',
           name: 'reports',
           component: () => import('@/views/reports/ReportsLayoutView.vue'),
+          meta: { requiresStaff: true },
+        },
+        {
+          path: 'reports/fitosanitarios',
+          name: 'fitosanitario-activity-report',
+          component: () => import('@/views/reports/FitosanitarioActivityReportView.vue'),
           meta: { requiresStaff: true },
         },
         {
@@ -232,7 +244,7 @@ router.beforeEach(async (to, _from, next) => {
 
   // If going to login and already authenticated, redirect to dashboard
   if (to.path === '/login' && isAuthenticated) {
-    return next('/dashboard')
+    if (isStaff || authStore.isFitosanitario) return next(authStore.homePath)
   }
 
   // Check if route requires authentication
@@ -240,14 +252,27 @@ router.beforeEach(async (to, _from, next) => {
     return next('/login')
   }
 
+  // Fitosanitarios access orders and product management from their independent home.
+  if (isAuthenticated && authStore.isFitosanitario && !to.meta.requiresOrders && !to.meta.requiresProducts) {
+    return next(authStore.homePath)
+  }
+
+  if (to.meta.requiresOrders && !isStaff && !authStore.isFitosanitario) {
+    return next('/login')
+  }
+
+  if (to.meta.requiresProducts && !isAdmin && !authStore.isFitosanitario) {
+    return next('/login')
+  }
+
   // Check if route requires strictly Admin role
   if (to.meta.requiresAdmin && !isAdmin) {
-    return next('/dashboard')
+    return next(authStore.homePath)
   }
 
   // Check if route requires staff role (Admin or Jefe de Plataforma)
   if (to.meta.requiresStaff && !isStaff) {
-    return next('/dashboard')
+    return next(authStore.homePath)
   }
 
   next()

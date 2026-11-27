@@ -26,6 +26,9 @@
       <TabPanel value="7" header="Saltos Tacómetro">
         <TachometerJumpsReport />
       </TabPanel>
+      <TabPanel value="8" header="Actividad fitosanitaria">
+        <FitosanitarioActivityReport />
+      </TabPanel>
     </TabView>
   </div>
 </template>
@@ -42,6 +45,7 @@ import PlanningReport from './PlanningReportView.vue'
 import PistaPlanningReport from './PistaPlanningReport.vue'
 import TachometerJumpsReport from './TachometerJumpsReport.vue'
 import FuelAnomaliesReport from './FuelAnomaliesReportView.vue'
+import FitosanitarioActivityReport from './FitosanitarioActivityReportView.vue'
 const auth = useAuthStore()
 </script>
 

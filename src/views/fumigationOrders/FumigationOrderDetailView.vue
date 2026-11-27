@@ -65,7 +65,7 @@
         </DataTable>
       </section>
 
-      <section class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <section v-if="canPlan" class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
           <div><h2 class="text-lg font-bold text-slate-800">Planificaciones vinculadas</h2><p class="text-sm text-slate-500">Los productos se distribuyen proporcionalmente desde esta orden.</p></div>
           <div class="flex gap-2">
@@ -86,9 +86,9 @@
         </DataTable>
       </section>
 
-      <CreateScheduleDialog v-model:visible="showCreateSchedule" :fumigationOrder="order" @created="refreshOrder" />
+      <CreateScheduleDialog v-if="canPlan" v-model:visible="showCreateSchedule" :fumigationOrder="order" @created="refreshOrder" />
 
-      <Dialog v-model:visible="showLinkDialog" modal header="Vincular planificación pendiente" class="w-full max-w-2xl">
+      <Dialog v-if="canPlan" v-model:visible="showLinkDialog" modal header="Vincular planificación pendiente" class="w-full max-w-2xl">
         <Message severity="info" :closable="false" class="mb-4">La ubicación se reemplazará con la de la orden y los productos serán generados automáticamente.</Message>
         <div class="space-y-4">
           <div><label class="field-label">Planificación</label><Select v-model="linkForm.schedule_id" :options="candidateOptions" optionLabel="label" optionValue="value" filter class="w-full" :loading="candidatesQuery.isLoading.value" :invalid="!!linkErrors.fumigation_order_id" @change="selectCandidate" /><small v-if="linkErrors.fumigation_order_id" class="text-red-500">{{ linkErrors.fumigation_order_id }}</small></div>
@@ -122,24 +122,26 @@ const signatureImageUrl = computed(() => resolveApiAssetUrl(order.value?.phytosa
 const signatureLoadFailed = ref(false)
 watch(signatureImageUrl, () => { signatureLoadFailed.value = false })
 const schedules = computed(() => order.value?.flight_schedules || order.value?.flightSchedules || [])
+const canPlan = computed(() => authStore.isAdmin || authStore.isJefePista)
 const canEdit = computed(() => !!order.value && canMutateOrder(order.value, authStore.user))
 const statusLabel = computed(() => ({ unplanned: 'Sin planificar', partially_scheduled: 'Parcialmente planificada', fully_scheduled: 'Completamente planificada' })[summary.value.status])
 const statusSeverity = computed(() => summary.value.status === 'fully_scheduled' ? 'success' : summary.value.status === 'partially_scheduled' ? 'warn' : 'secondary')
 
 const candidatesQuery = useQuery({
   queryKey: ['schedules', 'link-candidates', id],
-  enabled: computed(() => showLinkDialog.value && !!order.value),
+  enabled: computed(() => canPlan.value && showLinkDialog.value && !!order.value),
   queryFn: async () => (await schedulesApi.getAll({
     linkable_for_fumigation_order_id: order.value!.id,
     per_page: 100,
   })).data,
 })
 const candidates = computed<FlightSchedule[]>(() => {
-  if (!order.value) return []
+  const currentOrder = order.value
+  if (!currentOrder) return []
   const response = candidatesQuery.data.value as any; const list = response?.data || response || []
   return list.filter((s: any) => !s.fumigation_order_id
-    && s.finca_id === order.value.finca_id
-    && dateOnly(s.scheduled_date) >= dateOnly(order.value.order_date)
+    && s.finca_id === currentOrder.finca_id
+    && dateOnly(s.scheduled_date) >= dateOnly(currentOrder.order_date)
     && !s.flights?.length && !s.prevuelo_cessna && !s.prevuelo_thrush && !s.vuelo_dia)
 })
 const candidateOptions = computed(() => candidates.value.map(s => ({ value: s.id, label: `${dateOnly(s.scheduled_date)} · ${s.code || `Planificación ${s.id}`} · ${s.finca?.name || 'Sin finca'} · ${s.hectares || 0} ha` })))

@@ -91,7 +91,7 @@ async function handleLogin() {
   })
 
   if (success) {
-    router.push('/dashboard')
+    router.push(authStore.homePath)
   }
 }
 </script>

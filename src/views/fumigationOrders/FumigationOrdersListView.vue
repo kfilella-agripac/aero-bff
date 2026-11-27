@@ -20,7 +20,7 @@
         <div><label class="filter-label">Sector geográfico</label><Select v-model="filters.sector_id" :options="filteredSectors" optionLabel="label" optionValue="value" filter showClear class="w-full" @change="applyFilters" /></div>
         <div><label class="filter-label">Sector de finca</label><Select v-model="filters.finca_sector_id" :options="fincaSectors" optionLabel="label" optionValue="value" filter showClear class="w-full" @change="applyFilters" /></div>
         <div><label class="filter-label">Producto</label><Select v-model="filters.product_id" :options="products" optionLabel="label" optionValue="value" filter showClear class="w-full" @change="applyFilters" /></div>
-        <div><label class="filter-label">ID del autor</label><InputNumber v-model="filters.created_by_user_id" class="w-full" fluid :useGrouping="false" @update:modelValue="applyFilters" /></div>
+        <div v-if="!authStore.isFitosanitario"><label class="filter-label">ID del autor</label><InputNumber v-model="filters.created_by_user_id" class="w-full" fluid :useGrouping="false" @update:modelValue="applyFilters" /></div>
       </div>
       <div class="mt-4 flex justify-end"><Button label="Limpiar filtros" icon="pi pi-filter-slash" text @click="clearFilters" /></div>
     </section>

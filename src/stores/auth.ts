@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { queryClient } from '@/utils/queryClient'
 import { authApi } from '@/api/auth'
 import type { User } from '@/types/common'
 import type { LoginRequest } from '@/types/api'
@@ -13,6 +14,8 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => !!token.value && !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
   const isJefePista = computed(() => user.value?.role === 'jefe_pista')
+  const isFitosanitario = computed(() => user.value?.role === 'fitosanitario')
+  const homePath = computed(() => isFitosanitario.value ? '/fumigation-orders' : '/dashboard')
   const isPilot = computed(() => user.value?.role === 'piloto')
   const isMechanic = computed(() => user.value?.role === 'mecanico')
 
@@ -24,6 +27,7 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null
     try {
       const response = await authApi.login(credentials)
+      queryClient.clear()
       token.value = response.data.api_token
       user.value = response.data.user
       localStorage.setItem('auth_token', response.data.api_token)
@@ -36,15 +40,20 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  function clearSession() {
+    queryClient.clear()
+    token.value = null
+    user.value = null
+    localStorage.removeItem('auth_token')
+  }
+
   async function logout() {
     try {
       await authApi.logout()
     } catch (err) {
       console.error('Logout error:', err)
     } finally {
-      token.value = null
-      user.value = null
-      localStorage.removeItem('auth_token')
+      clearSession()
       import('@/router').then((routerModule) => {
         routerModule.default.push('/login')
       })
@@ -77,11 +86,14 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isAdmin,
     isJefePista,
+    isFitosanitario,
+    homePath,
     isPilot,
     isMechanic,
     canApprove,
     canManageSettings,
     login,
+    clearSession,
     logout,
     fetchUser,
     checkAuth,

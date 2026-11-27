@@ -48,7 +48,7 @@
       >
         <nav class="p-3">
           <ul class="space-y-1">
-            <li>
+            <li v-if="authStore.isAdmin || authStore.isJefePista">
               <router-link
                 to="/dashboard"
                 class="nav-link"
@@ -118,7 +118,7 @@
                 <span>Novedades</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin || authStore.isJefePista">
+            <li v-if="authStore.isAdmin || authStore.isJefePista || authStore.isFitosanitario">
               <router-link
                 to="/fumigation-orders"
                 class="nav-link"
@@ -130,6 +130,12 @@
             </li>
             <li v-if="authStore.isAdmin" class="mt-4 pt-4 border-t border-slate-100 px-3 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
               Gestión de Base
+            </li>
+            <li v-if="authStore.isAdmin">
+              <router-link to="/fitosanitarios" class="nav-link" :class="{ 'nav-link-active': $route.path === '/fitosanitarios' }">
+                <i class="pi pi-user-edit text-lg"></i>
+                <span>Fitosanitarios</span>
+              </router-link>
             </li>
             <li v-if="authStore.isAdmin">
               <router-link
@@ -231,7 +237,7 @@
                 <span>Zonas</span>
               </router-link>
             </li>
-            <li v-if="authStore.isAdmin">
+            <li v-if="authStore.isAdmin || authStore.isFitosanitario">
               <router-link
                 to="/products"
                 class="nav-link"
