@@ -127,7 +127,7 @@
           <small class="text-slate-500">Reinicia los ciclos de tacómetro mensual y anual</small>
         </div>
 
-        <div v-if="!editingPilot">
+        <div>
           <label class="block text-sm font-semibold text-slate-700 mb-2">
             Correo <span class="text-red-500">*</span>
           </label>
@@ -334,15 +334,16 @@ async function handleSubmit() {
     errors.value.name = 'El nombre es requerido'
   }
 
-  if (!editingPilot.value) {
-    if (!formData.value.email.trim()) {
-      errors.value.email = 'El correo es requerido'
-    }
-    if (!formData.value.password) {
-      errors.value.password = 'La contraseña es requerida'
-    } else if (formData.value.password.length < 6) {
-      errors.value.password = 'La contraseña debe tener al menos 6 caracteres'
-    }
+  if (!formData.value.email.trim()) {
+    errors.value.email = 'El correo es requerido'
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.value.email)) {
+    errors.value.email = 'El formato del correo es inválido'
+  }
+
+  if (!editingPilot.value && !formData.value.password) {
+    errors.value.password = 'La contraseña es requerida'
+  } else if (formData.value.password && formData.value.password.length < 6) {
+    errors.value.password = 'La contraseña debe tener al menos 6 caracteres'
   }
 
   if (Object.keys(errors.value).length > 0) return
