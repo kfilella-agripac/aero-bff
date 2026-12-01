@@ -1,5 +1,8 @@
 .git/
-vendor/
-var/cache/
-var/log/
-.phpunit.result.cache
+.phpunit.cache/
+bff/vendor/
+bff/var/cache/
+bff/var/log/
+bff/.phpunit.result.cache
+frontend/node_modules/
+frontend/dist/

@@ -1,21 +1,23 @@
-/vendor/
-/var/
-/.env.local
-/.env.local.php
-/.env.*.local
-/.phpunit.result.cache
+/bff/vendor/
+/bff/var/
+/bff/.env.local
+/bff/.env.local.php
+/bff/.env.*.local
+/bff/.phpunit.result.cache
+/bff/.phpunit.cache/
+/bff/phpunit.xml
+/bff/config/secrets/prod/prod.decrypt.private.php
+/bff/public/bundles/
 
-###> symfony/framework-bundle ###
-/.env.local
-/.env.local.php
-/.env.*.local
-/config/secrets/prod/prod.decrypt.private.php
-/public/bundles/
-/var/
-/vendor/
-###< symfony/framework-bundle ###
-
-###> phpunit/phpunit ###
-/phpunit.xml
-/.phpunit.cache/
-###< phpunit/phpunit ###
+# Frontend (Vue 3 + Vite)
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.env
+/frontend/.env.*
+!/frontend/.env.example
+/frontend/*.tsbuildinfo
+/frontend/coverage/
+/frontend/vite.config.js.timestamp-*
+/frontend/vite.config.ts.timestamp-*
+.DS_Store
+*.log
