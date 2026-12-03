@@ -45,6 +45,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# Agente PHP de New Relic (tarball oficial; desactivado por defecto y habilitado en entrypoint si existe NEW_RELIC_LICENSE_KEY)
+RUN curl -fsSL https://download.newrelic.com/php_agent/release/newrelic-php5-12.13.0.43-linux.tar.gz -o /tmp/newrelic-php5.tar.gz \
+    && mkdir -p /opt/newrelic-php5 \
+    && tar -xzf /tmp/newrelic-php5.tar.gz -C /opt/newrelic-php5 --strip-components=1 \
+    && NR_INSTALL_SILENT=1 /opt/newrelic-php5/newrelic-install install \
+    && printf "newrelic.enabled = false\n" > /usr/local/etc/php/conf.d/zz-newrelic.ini \
+    && rm -f /tmp/newrelic-php5.tar.gz
+
 # Configuración PHP (variables de entorno, límites de subida 30MB/archivo y 55MB total, FPM env)
 RUN echo 'variables_order = "EGPCS"' > /usr/local/etc/php/conf.d/99-variables-order.ini \
     && printf "upload_max_filesize = 30M\npost_max_size = 55M\nmemory_limit = 256M\n" > /usr/local/etc/php/conf.d/99-uploads.ini \
